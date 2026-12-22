@@ -394,5 +394,50 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnAddIfCanceledWhileAddingAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(randomDateTimeOffset);
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertAuditEventAsync(someAuditEvent, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<AuditEvent> addAuditEventTask =
+                this.auditEventService.AddAuditEventAsync(
+                    someAuditEvent, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    addAuditEventTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertAuditEventAsync(someAuditEvent, inputCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
