@@ -4,7 +4,9 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -153,6 +155,22 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
                     message: GetRandomString(),
                     innerException)
             };
+        }
+
+        private static List<AuditEvent> CreateAuditTrail(Guid signingSessionId)
+        {
+            var auditTrail = new List<AuditEvent>();
+
+            foreach (AuditEventType type in Enum.GetValues<AuditEventType>())
+            {
+                auditTrail.Add(
+                    CreateLinkedAuditEvent(
+                        CreateRandomAuditEvent(signingSessionId, type),
+                        previousAuditEvent: auditTrail.LastOrDefault(),
+                        createdDate: GetRandomDateTimeOffset()));
+            }
+
+            return auditTrail;
         }
     }
 }

@@ -131,5 +131,10 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             return Convert.ToHexStringLower(
                 SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values)));
         }
+
+        public ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
