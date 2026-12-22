@@ -87,6 +87,23 @@ namespace Signaryx.Core.Services.Processings.Participants
             Message = "Does not match the existing participant"
         };
 
+        private static void ValidateOnComplete(
+            Guid signingSessionId,
+            Guid participantId,
+            ParticipantStatus status)
+        {
+            Validate(
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)),
+                (Rule: IsInvalid(participantId), Parameter: nameof(Participant.Id)),
+                (Rule: IsPending(status), Parameter: nameof(Participant.Status)));
+        }
+
+        private static dynamic IsPending(ParticipantStatus status) => new
+        {
+            Condition = status == ParticipantStatus.Pending,
+            Message = "Must be Signed or Declined"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =

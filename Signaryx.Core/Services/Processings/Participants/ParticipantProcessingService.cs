@@ -68,12 +68,15 @@ namespace Signaryx.Core.Services.Processings.Participants
             return ensuredParticipants;
         }, cancellationToken);
 
-        public async ValueTask<Participant> CompleteParticipantAsync(
+        public ValueTask<Participant> CompleteParticipantAsync(
             Guid signingSessionId,
             Guid participantId,
             ParticipantStatus status,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateOnComplete(signingSessionId, participantId, status);
+
             List<Participant> participants =
                 await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
@@ -93,6 +96,6 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             return await this.participantService.ModifyParticipantAsync(
                 participant, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
