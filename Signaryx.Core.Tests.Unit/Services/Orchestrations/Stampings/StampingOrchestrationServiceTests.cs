@@ -12,7 +12,10 @@ using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
+using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
 using Signaryx.Core.Services.Foundations.Approvals;
 using Signaryx.Core.Services.Foundations.Pdfs;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
@@ -102,6 +105,38 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
                 EffectiveDate = currentDate.AddDays(-GetRandomNumber()),
                 RevokedDate = null,
                 CreatedDate = currentDate.AddDays(-GetRandomNumber())
+            };
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SignatureIdentityValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureIdentityDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ApprovalValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ApprovalDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
             };
         }
     }
