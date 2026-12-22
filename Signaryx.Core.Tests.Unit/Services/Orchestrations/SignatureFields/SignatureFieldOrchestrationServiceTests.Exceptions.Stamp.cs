@@ -65,5 +65,54 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnStampIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someContent = new MemoryStream();
+            List<SignatureField> someSignatureFields = CreateRandomSignatureFields();
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SignatureFieldOrchestrationDependencyException(
+                    message: "Signature field orchestration dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.pdfServiceMock.InSequence(sequence).Setup(service =>
+                service.StampPdfAsync(
+                    someContent, It.Is(SameStampAs(someSignatureFields[0])), randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    someContent, someSignatureFields, randomCancellationToken);
+
+            SignatureFieldOrchestrationDependencyException actualException =
+                await Assert.ThrowsAsync<SignatureFieldOrchestrationDependencyException>(
+                    stampSignatureFieldsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.pdfServiceMock.Verify(service =>
+                service.StampPdfAsync(
+                    someContent, It.Is(SameStampAs(someSignatureFields[0])), randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }

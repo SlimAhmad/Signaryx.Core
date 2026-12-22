@@ -124,5 +124,29 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SignatureFieldDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }
