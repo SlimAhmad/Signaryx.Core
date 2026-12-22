@@ -1,0 +1,84 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.Approvals;
+using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
+{
+    public partial class ApprovalServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowCriticalDependencyExceptionOnAddIfDatabaseErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Approval someApproval = CreateRandomApproval(randomDateTimeOffset);
+            DbException dbException = CreateDbException();
+            dbException.Data.Add("ErrorCode", new List<string> { "DbException" });
+
+            var failedStorageApprovalException =
+                new FailedStorageApprovalException(
+                    message: "Failed approval storage error occurred, contact support.",
+                    innerException: dbException,
+                    data: dbException.Data);
+
+            var expectedApprovalDependencyException =
+                new ApprovalDependencyException(
+                    message: "Approval dependency error occurred, contact support.",
+                    innerException: failedStorageApprovalException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertApprovalAsync(someApproval, randomCancellationToken))
+                    .ThrowsAsync(dbException);
+
+            // when
+            ValueTask<Approval> addApprovalTask =
+                this.approvalService.AddApprovalAsync(
+                    someApproval, randomCancellationToken);
+
+            ApprovalDependencyException actualApprovalDependencyException =
+                await Assert.ThrowsAsync<ApprovalDependencyException>(
+                    addApprovalTask.AsTask);
+
+            // then
+            actualApprovalDependencyException.Should()
+                .BeEquivalentTo(expectedApprovalDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertApprovalAsync(someApproval, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogCriticalAsync(It.Is(SameExceptionAs(
+                    expectedApprovalDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
