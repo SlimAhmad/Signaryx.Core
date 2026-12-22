@@ -85,5 +85,45 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignedDocuments
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnCreateIfExceptionOccursAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+            var serviceException = new Exception(message: GetRandomString());
+
+            var failedSignedDocumentClientServiceException =
+                new FailedSignedDocumentClientServiceException(
+                    message: "Failed signed document client service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SignedDocumentClientServiceException(
+                    message: "Signed document client service error occurred, contact support.",
+                    innerException: failedSignedDocumentClientServiceException);
+
+            this.signingCompletionCoordinationServiceMock.Setup(service =>
+                service.CreateSignedDocumentAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Document> createSignedDocumentTask =
+                this.signedDocumentsClient.CreateSignedDocumentAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SignedDocumentClientServiceException actualException =
+                await Assert.ThrowsAsync<SignedDocumentClientServiceException>(
+                    createSignedDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
