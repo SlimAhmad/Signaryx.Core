@@ -67,5 +67,54 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnStampApprovedIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval();
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+
+            var expectedStampingOrchestrationDependencyException =
+                new StampingOrchestrationDependencyException(
+                    message: "Stamping orchestration dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someApproval.SignatureIdentityId, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    someApproval, someContent, someStamp, randomCancellationToken);
+
+            StampingOrchestrationDependencyException actualStampingOrchestrationDependencyException =
+                await Assert.ThrowsAsync<StampingOrchestrationDependencyException>(
+                    stampApprovedPdfTask.AsTask);
+
+            // then
+            actualStampingOrchestrationDependencyException.Should()
+                .BeEquivalentTo(expectedStampingOrchestrationDependencyException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someApproval.SignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedStampingOrchestrationDependencyException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }

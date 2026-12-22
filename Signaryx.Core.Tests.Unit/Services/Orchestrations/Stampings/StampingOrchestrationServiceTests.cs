@@ -139,5 +139,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SignatureIdentityDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureIdentityServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ApprovalDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ApprovalServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }
