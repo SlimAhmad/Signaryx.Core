@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -13,6 +14,10 @@ namespace Signaryx.Core.Brokers.Storages
     {
         ValueTask<Document> InsertDocumentAsync(
             Document document,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<Document> SelectDocumentByIdAsync(
+            Guid documentId,
             CancellationToken cancellationToken = default);
     }
 }
