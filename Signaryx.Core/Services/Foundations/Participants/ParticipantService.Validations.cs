@@ -33,7 +33,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 Parameter: nameof(Participant.Email)),
                 (Rule: IsLongerThan(participant.Role, maxLength: 255),
                 Parameter: nameof(Participant.Role)),
-                (Rule: IsNotEmail(participant.Email), Parameter: nameof(Participant.Email)));
+                (Rule: IsNotEmail(participant.Email), Parameter: nameof(Participant.Email)),
+                (Rule: IsNotPending(participant.Status), Parameter: nameof(Participant.Status)),
+                (Rule: IsCompleted(participant.CompletedDate),
+                Parameter: nameof(Participant.CompletedDate)));
         }
 
         private static void ValidateParticipantIsNotNull(Participant participant)
@@ -83,6 +86,18 @@ namespace Signaryx.Core.Services.Foundations.Participants
 
         private static bool IsEmail(string email) =>
             MailAddress.TryCreate(email, out MailAddress address) && address.Address == email;
+
+        private static dynamic IsNotPending(ParticipantStatus status) => new
+        {
+            Condition = status != ParticipantStatus.Pending,
+            Message = "Must be Pending when added"
+        };
+
+        private static dynamic IsCompleted(DateTimeOffset? completedDate) => new
+        {
+            Condition = completedDate is not null,
+            Message = "Must be empty when added"
+        };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
