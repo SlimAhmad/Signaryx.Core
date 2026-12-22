@@ -30,6 +30,7 @@ supports review and does not replace it.
 | `DocumentService` | `IStorageBroker` |
 | `SigningSessionService` | `IStorageBroker` |
 | `ParticipantService` | `IStorageBroker` |
+| `SignatureFieldService` | `IStorageBroker` |
 | `SignatureIdentityService` | `IStorageBroker` |
 | `ApprovalService` | `IStorageBroker` |
 | `AuditEventService` | `IStorageBroker` |
@@ -58,15 +59,18 @@ supports review and does not replace it.
 | `SigningProviderOrchestrationService` | ProviderAccount, SigningProvider foundations | Calls a provider with the right tenant account |
 | `ProviderEventOrchestrationService` | ProviderAccount, SigningProvider, ProviderEvent foundations | Verifies and stores a webhook |
 | `StampingOrchestrationService` | Approval, SignatureIdentity, Pdf foundations | Applies an approved company signature |
+| `SignatureFieldOrchestrationService` | SignatureField, Pdf foundations | Saves where participants sign and draws their signatures |
 
 ### Coordinations
 
 | Service | Orchestrations | Purpose |
 |---|---|---|
-| `SigningRequestCoordinationService` | Document, SigningSession, later SigningProvider | Checks the document, then runs its signing session |
-| `SigningCompletionCoordinationService` | Document, SigningSession, SigningProvider | Downloads and stores the signed document |
+| `SigningRequestCoordinationService` | Document, SigningSession, SignatureField | Checks the document and signatures, then runs its signing session |
+| `SigningCompletionCoordinationService` | Document, SigningSession, SignatureField | Creates and stores the signed document |
 | `ApprovalCoordinationService` | Document, Stamping, later SigningSession | Records an approval and stores the stamped version |
 | `ProviderEventCoordinationService` | ProviderEvent, SigningSession | Applies a stored webhook to its session |
+
+Both signing coordinations have three dependencies, so signing providers need a coordination of their own.
 
 ### Managements
 
@@ -85,6 +89,7 @@ supports review and does not replace it.
 | `SignatureIdentities` | `SignatureIdentityProcessingService` |
 | `Approvals` | `ApprovalCoordinationService` |
 | `SigningSessions` | `SigningRequestCoordinationService` |
+| `SignedDocuments` | `SigningCompletionCoordinationService` |
 | `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
 | `ProviderEvents` (not built) | `ProviderEventManagementService` |
 
@@ -160,8 +165,24 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - `SessionCreated` is recorded last when a session is created, so a session without it can't be started.
 - `SigningRequestCoordinationService` creates a session only if the document exists, belongs to the same tenant,
   has the same hash, and its stored file has not changed.
-- Signing records who signed. It does not yet change the PDF.
 - The application must confirm who the participant is before calling Signaryx.
+
+### Signatures on the PDF
+
+- A `SignatureField` is a place where one participant's signature is drawn: a page, and a position and size as
+  fractions of the page. A participant can have several, or none.
+- Creating a session tries every field on the real PDF with a blank image. A missing page, or a file that can't be
+  stamped, is found before anyone is asked to sign.
+- Fields are saved after the session, and only while it is Created. If creating a session fails, repeat the request
+  before starting the session, because its fields may be missing.
+- Signing tries the participant's image on the real PDF, records the signature, then saves the image in the
+  participant's fields. If the last step fails, repeating the request saves the image. A field keeps its first image.
+- The PDF is not changed while people sign. `SigningCompletionCoordinationService` draws every signature on the file
+  that people signed, once the session is completed, and stores the result as the next version.
+- The signed document has the id of its session, so repeating the request returns the same document. If two requests
+  run at the same moment, one can be refused and can be repeated.
+- The image is not part of the audit trail. The trail proves who signed and which file, not what the signature looks
+  like. Certificate signing will seal the finished PDF.
 
 ### Audit trail
 
