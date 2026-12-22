@@ -28,7 +28,13 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 (Rule: IsInvalid(signatureIdentity.EffectiveDate),
                 Parameter: nameof(SignatureIdentity.EffectiveDate)),
                 (Rule: IsInvalid(signatureIdentity.CreatedDate),
-                Parameter: nameof(SignatureIdentity.CreatedDate)));
+                Parameter: nameof(SignatureIdentity.CreatedDate)),
+                (Rule: IsLongerThan(signatureIdentity.UserId, maxLength: 255),
+                Parameter: nameof(SignatureIdentity.UserId)),
+                (Rule: IsLongerThan(signatureIdentity.Name, maxLength: 255),
+                Parameter: nameof(SignatureIdentity.Name)),
+                (Rule: IsLongerThan(signatureIdentity.Title, maxLength: 255),
+                Parameter: nameof(SignatureIdentity.Title)));
         }
 
         private static void ValidateSignatureIdentityIsNotNull(SignatureIdentity signatureIdentity)
@@ -62,6 +68,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         {
             Condition = date == default,
             Message = "Required"
+        };
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
