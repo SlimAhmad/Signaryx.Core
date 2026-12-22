@@ -59,6 +59,7 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await ValidateSigningCodeOnModifyAsync(signingCode);
 
             SigningCode maybeSigningCode =
