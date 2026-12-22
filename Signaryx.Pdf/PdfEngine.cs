@@ -35,6 +35,7 @@ namespace Signaryx.Pdf
             PdfCheckOptions checkOptions = null,
             HttpClient httpClient = null)
         {
+            ValidateSealOptions(sealOptions);
             this.sealOptions = sealOptions;
             this.checkOptions = checkOptions ?? new PdfCheckOptions();
             IEnumerable<Uri> privateAddresses = this.checkOptions.PrivateAddresses;
