@@ -20,8 +20,10 @@ using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients.Approvals;
 using Signaryx.Core.Clients.Documents;
 using Signaryx.Core.Clients.SignatureIdentities;
+using Signaryx.Core.Clients.SignedDocuments;
 using Signaryx.Core.Clients.SigningSessions;
 using Signaryx.Core.Services.Coordinations.Approvals;
+using Signaryx.Core.Services.Coordinations.SigningCompletions;
 using Signaryx.Core.Services.Coordinations.SigningRequests;
 using Signaryx.Core.Services.Foundations.Approvals;
 using Signaryx.Core.Services.Foundations.AuditEvents;
@@ -84,6 +86,7 @@ namespace Signaryx.Core.Clients
         public ISignatureIdentitiesClient SignatureIdentities { get; private set; }
         public IApprovalsClient Approvals { get; private set; }
         public ISigningSessionsClient SigningSessions { get; private set; }
+        public ISignedDocumentsClient SignedDocuments { get; private set; }
 
         private void MigrateDatabase()
         {
@@ -97,6 +100,7 @@ namespace Signaryx.Core.Clients
             this.SignatureIdentities = serviceProvider.GetRequiredService<ISignatureIdentitiesClient>();
             this.Approvals = serviceProvider.GetRequiredService<IApprovalsClient>();
             this.SigningSessions = serviceProvider.GetRequiredService<ISigningSessionsClient>();
+            this.SignedDocuments = serviceProvider.GetRequiredService<ISignedDocumentsClient>();
         }
 
         private IServiceProvider ConfigureDependencies()
@@ -159,6 +163,7 @@ namespace Signaryx.Core.Clients
         {
             services.AddTransient<IApprovalCoordinationService, ApprovalCoordinationService>();
             services.AddTransient<ISigningRequestCoordinationService, SigningRequestCoordinationService>();
+            services.AddTransient<ISigningCompletionCoordinationService, SigningCompletionCoordinationService>();
         }
 
         private static void RegisterClients(IServiceCollection services)
@@ -167,6 +172,7 @@ namespace Signaryx.Core.Clients
             services.AddSingleton<ISignatureIdentitiesClient, SignatureIdentitiesClient>();
             services.AddSingleton<IApprovalsClient, ApprovalsClient>();
             services.AddSingleton<ISigningSessionsClient, SigningSessionsClient>();
+            services.AddSingleton<ISignedDocumentsClient, SignedDocumentsClient>();
         }
     }
 }
