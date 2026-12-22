@@ -18,7 +18,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
     public partial class ApprovalServiceTests
     {
         [Fact]
-        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveByDocumentIdIfDatabaseErrorOccursAndLogItAsync()
+        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveByDocumentIfDatabaseErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -71,7 +71,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
         }
 
         [Fact]
-        public async Task ShouldThrowDependencyExceptionOnRetrieveByDocumentIdIfTimeoutOccursAndLogItAsync()
+        public async Task ShouldThrowDependencyExceptionOnRetrieveByDocumentIfTimeoutOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -126,7 +126,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
         }
 
         [Fact]
-        public async Task ShouldThrowServiceExceptionOnRetrieveByDocumentIdIfExceptionOccursAndLogItAsync()
+        public async Task ShouldThrowServiceExceptionOnRetrieveByDocumentIfExceptionOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -179,7 +179,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
         }
 
         [Fact]
-        public async Task ShouldRethrowOperationCanceledExceptionOnRetrieveByDocumentIdIfCanceledWhileRetrievingAsync()
+        public async Task ShouldRethrowOperationCanceledExceptionOnRetrieveByDocumentIfCanceledWhileRetrievingAsync()
         {
             // given
             using var cancellationTokenSource = new CancellationTokenSource();
@@ -215,7 +215,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
         }
 
         [Fact]
-        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveByDocumentIdIfAlreadyCanceledAsync()
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveByDocumentIfAlreadyCanceledAsync()
         {
             // given
             var canceledToken = new CancellationToken(canceled: true);
