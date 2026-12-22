@@ -120,5 +120,11 @@ namespace Signaryx.Core.Services.Processings.Participants
             return participants.Count > 0
                 && participants.All(participant => participant.Status == ParticipantStatus.Signed);
         }, cancellationToken);
+
+        public ValueTask<Participant> RetrieveSignerAsync(
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
