@@ -1,0 +1,82 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Abstractions.Pdfs;
+using Signaryx.Abstractions.Pdfs.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
+{
+    public partial class PdfServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnStampIfEngineRefusesPdfAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+
+            var pdfEngineValidationException =
+                new PdfEngineValidationException(
+                    message: GetRandomString(),
+                    innerException: new Xeption(message: GetRandomString()),
+                    data: new Dictionary<string, List<string>>
+                    {
+                        ["ErrorCode"] = ["EngineError"]
+                    });
+
+            var refusedPdfException =
+                new RefusedPdfException(
+                    message: "PDF engine refused the PDF, fix the errors and try again.",
+                    innerException: pdfEngineValidationException,
+                    data: pdfEngineValidationException.Data);
+
+            var expectedPdfDependencyValidationException =
+                new PdfDependencyValidationException(
+                    message: "PDF dependency validation error occurred, fix the errors and try again.",
+                    innerException: refusedPdfException);
+
+            this.pdfEngineBrokerMock.Setup(broker =>
+                broker.StampPdfAsync(someContent, someStamp, randomCancellationToken))
+                    .ThrowsAsync(pdfEngineValidationException);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfService.StampPdfAsync(
+                    someContent, someStamp, randomCancellationToken);
+
+            PdfDependencyValidationException actualPdfDependencyValidationException =
+                await Assert.ThrowsAsync<PdfDependencyValidationException>(
+                    stampPdfTask.AsTask);
+
+            // then
+            actualPdfDependencyValidationException.Should()
+                .BeEquivalentTo(expectedPdfDependencyValidationException);
+
+            this.pdfEngineBrokerMock.Verify(broker =>
+                broker.StampPdfAsync(someContent, someStamp, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedPdfDependencyValidationException))),
+                        Times.Once);
+
+            this.pdfEngineBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
