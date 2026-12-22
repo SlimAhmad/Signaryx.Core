@@ -48,8 +48,13 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
         {
             ValidateSigningSessionId(signingSessionId);
 
-            return await this.storageBroker.SelectSigningSessionByIdAsync(
-                signingSessionId, cancellationToken);
+            SigningSession maybeSigningSession =
+                await this.storageBroker.SelectSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateSigningSessionIsFound(maybeSigningSession, signingSessionId);
+
+            return maybeSigningSession;
         }, cancellationToken);
     }
 }

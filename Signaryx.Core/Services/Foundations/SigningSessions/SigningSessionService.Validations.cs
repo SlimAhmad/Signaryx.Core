@@ -58,6 +58,15 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
         private static void ValidateSigningSessionId(Guid signingSessionId) =>
             Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(SigningSession.Id)));
 
+        private static void ValidateSigningSessionIsFound(SigningSession maybeSigningSession, Guid signingSessionId)
+        {
+            if (maybeSigningSession is null)
+            {
+                throw new NotFoundSigningSessionException(
+                    message: $"Signing session with id {signingSessionId} was not found.");
+            }
+        }
+
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
         {
             if (signingSession is null)
