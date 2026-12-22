@@ -15,5 +15,9 @@ namespace Signaryx.Core.Brokers.Files
             string filePath,
             Stream content,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Stream> ReadFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default);
     }
 }

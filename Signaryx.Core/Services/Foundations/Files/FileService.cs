@@ -36,5 +36,17 @@ namespace Signaryx.Core.Services.Foundations.Files
             return await this.fileBroker.WriteFileAsync(
                 filePath, content, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Stream> RetrieveFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateFileReference(fileReference);
+
+            return await this.fileBroker.ReadFileAsync(
+                fileReference, cancellationToken);
+        }, cancellationToken);
     }
 }

@@ -22,6 +22,9 @@ namespace Signaryx.Core.Services.Foundations.Files
                 (Rule: IsNotAtStart(content), Parameter: nameof(Stream.Position)));
         }
 
+        private static void ValidateFileReference(string fileReference) =>
+            Validate((Rule: IsInvalid(fileReference), Parameter: nameof(fileReference)));
+
         private static void ValidateContentIsNotNull(Stream content)
         {
             if (content is null)

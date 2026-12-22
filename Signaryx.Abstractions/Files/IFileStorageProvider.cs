@@ -22,5 +22,15 @@ namespace Signaryx.Abstractions.Files
             string filePath,
             Stream content,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Opens a saved file by its reference. The stream must be readable, seekable and at its start.
+        /// The caller disposes it.
+        /// </summary>
+        /// <exception cref="IOException">The file is missing, or the storage failed.</exception>
+        /// <exception cref="System.UnauthorizedAccessException">The storage refused access.</exception>
+        ValueTask<Stream> OpenFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default);
     }
 }
