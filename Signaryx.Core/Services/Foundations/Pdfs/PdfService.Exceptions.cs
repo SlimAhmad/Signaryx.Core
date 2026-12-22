@@ -6,6 +6,7 @@
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
 using Xeptions;
 
@@ -35,6 +36,16 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidPdfException);
             }
+            catch (PdfEngineValidationException pdfEngineValidationException)
+            {
+                var refusedPdfException =
+                    new RefusedPdfException(
+                        message: "PDF engine refused the PDF, fix the errors and try again.",
+                        innerException: pdfEngineValidationException,
+                        data: pdfEngineValidationException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(refusedPdfException);
+            }
         }
 
         private async ValueTask<PdfValidationException>
@@ -48,6 +59,19 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             await this.loggingBroker.LogErrorAsync(pdfValidationException);
 
             return pdfValidationException;
+        }
+
+        private async ValueTask<PdfDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var pdfDependencyValidationException =
+                new PdfDependencyValidationException(
+                    message: "PDF dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(pdfDependencyValidationException);
+
+            return pdfDependencyValidationException;
         }
     }
 }
