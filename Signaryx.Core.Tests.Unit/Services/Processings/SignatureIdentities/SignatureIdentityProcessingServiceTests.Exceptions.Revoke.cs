@@ -164,5 +164,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnRevokeIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Guid someSignatureIdentityId = Guid.NewGuid();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, inputCancellationToken))
+                        .Callback(cancellationTokenSource.Cancel)
+                        .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
+                this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
+                    someSignatureIdentityId, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    revokeSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, inputCancellationToken),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
