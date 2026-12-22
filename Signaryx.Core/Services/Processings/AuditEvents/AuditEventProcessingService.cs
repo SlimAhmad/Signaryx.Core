@@ -131,5 +131,25 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             return Convert.ToHexStringLower(
                 SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values)));
         }
+
+        public ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningSessionId(signingSessionId);
+
+            List<AuditEvent> auditEvents =
+                await this.auditEventService.RetrieveAuditEventsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            List<AuditEvent> auditTrail =
+                auditEvents.OrderBy(auditEvent => auditEvent.SequenceNumber).ToList();
+
+            ValidateAuditTrail(auditTrail);
+
+            return auditTrail;
+        }, cancellationToken);
     }
 }
