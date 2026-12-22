@@ -13,6 +13,8 @@ using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.Stampings.Exceptions;
 using Signaryx.Core.Services.Coordinations.Approvals;
 using Signaryx.Core.Services.Orchestrations.Documents;
 using Signaryx.Core.Services.Orchestrations.Stampings;
@@ -91,6 +93,30 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
                 SignatureIdentityId = Guid.NewGuid(),
                 ApproverId = GetRandomString(),
                 CreatedDate = GetRandomDateTimeOffset()
+            };
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new DocumentOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new StampingOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new StampingOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
             };
         }
     }
