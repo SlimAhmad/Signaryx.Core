@@ -29,10 +29,13 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
+        public ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
             Guid signatureIdentityId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSignatureIdentityId(signatureIdentityId);
+
             SignatureIdentity signatureIdentity =
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
                     signatureIdentityId, cancellationToken);
@@ -47,6 +50,6 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
 
             return await this.signatureIdentityService.ModifySignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }

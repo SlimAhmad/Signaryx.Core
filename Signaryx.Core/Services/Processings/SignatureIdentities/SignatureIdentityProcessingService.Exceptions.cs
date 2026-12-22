@@ -1,0 +1,45 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Processings.SignatureIdentities.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Services.Processings.SignatureIdentities
+{
+    internal partial class SignatureIdentityProcessingService
+    {
+        private delegate ValueTask<SignatureIdentity> ReturningSignatureIdentityFunction();
+
+        private async ValueTask<SignatureIdentity> TryCatch(
+            ReturningSignatureIdentityFunction returningSignatureIdentityFunction,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await returningSignatureIdentityFunction();
+            }
+            catch (InvalidSignatureIdentityProcessingException invalidSignatureIdentityProcessingException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSignatureIdentityProcessingException);
+            }
+        }
+
+        private async ValueTask<SignatureIdentityProcessingValidationException>
+            CreateAndLogValidationExceptionAsync(Xeption exception)
+        {
+            var signatureIdentityProcessingValidationException =
+                new SignatureIdentityProcessingValidationException(
+                    message: "Signature identity processing validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureIdentityProcessingValidationException);
+
+            return signatureIdentityProcessingValidationException;
+        }
+    }
+}
