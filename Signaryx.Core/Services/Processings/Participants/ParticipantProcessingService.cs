@@ -143,6 +143,7 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             ValidateParticipantIsFound(participant, participantId);
             ValidateIsPending(participant);
+            ValidateTurn(participant, participants);
 
             return participant;
         }
