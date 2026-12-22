@@ -29,7 +29,7 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateSigningCodeMessageIsNotNull(signingCodeMessage);
+            ValidateSigningCodeMessage(signingCodeMessage);
 
             await this.signingCodeSenderBroker.SendSigningCodeAsync(
                 signingCodeMessage, cancellationToken);
