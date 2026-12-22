@@ -24,13 +24,16 @@ namespace Signaryx.Core.Services.Foundations.Files
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<string> AddFileAsync(
+        public ValueTask<string> AddFileAsync(
             string filePath,
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateContentIsNotNull(content);
+
             return await this.fileBroker.WriteFileAsync(
                 filePath, content, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
