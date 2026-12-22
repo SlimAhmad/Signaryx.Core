@@ -5,7 +5,6 @@
 
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -25,6 +24,7 @@ using Signaryx.Core.Services.Foundations.Approvals;
 using Signaryx.Core.Services.Foundations.Pdfs;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Services.Orchestrations.Stampings;
+using Signaryx.Core.Services.Processings.SignatureIdentities;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 using Signaryx.Pdf;
 using SkiaSharp;
@@ -95,12 +95,9 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
                 this.clientBroker.CreateStorageBroker(databaseName);
 
             SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(storageBroker, cancellationToken);
-            DateTimeOffset revokedDate = signatureIdentity.CreatedDate;
 
-            await storageBroker.SignatureIdentities
-                .Where(storedIdentity => storedIdentity.Id == signatureIdentity.Id)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(
-                        storedIdentity => storedIdentity.RevokedDate, revokedDate), cancellationToken);
+            await CreateSignatureIdentityProcessingService(storageBroker).RevokeSignatureIdentityAsync(
+                signatureIdentity.Id, cancellationToken);
 
             Approval inputApproval = CreateApproval(signatureIdentity);
 
@@ -186,6 +183,15 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
                 pdfService: new PdfService(new PdfEngineBroker(new PdfEngine()), loggingBroker),
                 dateTimeBroker: dateTimeBroker,
                 loggingBroker: loggingBroker);
+        }
+
+        private static SignatureIdentityProcessingService CreateSignatureIdentityProcessingService(
+            StorageBroker storageBroker)
+        {
+            return new SignatureIdentityProcessingService(
+                signatureIdentityService: CreateSignatureIdentityService(storageBroker),
+                dateTimeBroker: new DateTimeBroker(),
+                loggingBroker: CreateLoggingBroker());
         }
 
         private static SignatureIdentityService CreateSignatureIdentityService(StorageBroker storageBroker) =>
