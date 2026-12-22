@@ -3,7 +3,9 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Hashes.Exceptions;
 using Xeptions;
@@ -15,7 +17,8 @@ namespace Signaryx.Core.Services.Foundations.Hashes
         private delegate ValueTask<string> ReturningHashFunction();
 
         private async ValueTask<string> TryCatch(
-            ReturningHashFunction returningHashFunction)
+            ReturningHashFunction returningHashFunction,
+            CancellationToken cancellationToken)
         {
             try
             {
@@ -38,6 +41,20 @@ namespace Signaryx.Core.Services.Foundations.Hashes
                         data: ioException.Data);
 
                 throw await CreateAndLogDependencyExceptionAsync(failedHashContentException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutHashException =
+                    new TimeoutHashException(
+                        message: "Failed hash timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(timeoutHashException);
             }
         }
 

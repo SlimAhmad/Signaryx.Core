@@ -33,6 +33,6 @@ namespace Signaryx.Core.Services.Foundations.Hashes
 
             return await this.hashBroker.ComputeSha256HashAsync(
                 content, cancellationToken);
-        });
+        }, cancellationToken);
     }
 }
