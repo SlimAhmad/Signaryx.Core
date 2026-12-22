@@ -72,6 +72,8 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
 
                 (Rule: IsInvalid(signatureField.Image), Parameter: nameof(SignatureField.Image)),
 
+                (Rule: IsNotSupported(signatureField.Image), Parameter: nameof(SignatureField.Image)),
+
                 (Rule: IsInvalid(signatureField.SignedDate.GetValueOrDefault()),
                 Parameter: nameof(SignatureField.SignedDate)));
 
@@ -173,6 +175,18 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             Condition = image is null || image.Length == 0,
             Message = "Required"
         };
+
+        private static dynamic IsNotSupported(byte[] image) => new
+        {
+            Condition = image?.Length > 0 && IsPng(image) is false && IsJpeg(image) is false,
+            Message = "Must be a PNG or JPEG image"
+        };
+
+        private static bool IsPng(ReadOnlySpan<byte> image) =>
+            image.StartsWith<byte>([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+        private static bool IsJpeg(ReadOnlySpan<byte> image) =>
+            image.StartsWith<byte>([0xFF, 0xD8, 0xFF]);
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
         {
