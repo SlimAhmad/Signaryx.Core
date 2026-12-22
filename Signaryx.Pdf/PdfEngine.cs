@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,6 +11,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Signaryx.Abstractions.Pdfs;
+using Signaryx.Pdf.Models.Exceptions;
 
 namespace Signaryx.Pdf
 {
@@ -36,8 +38,22 @@ namespace Signaryx.Pdf
         private static PdfDocument OpenPdf(Stream pdf) =>
             PdfReader.Open(pdf, PdfDocumentOpenMode.Modify);
 
-        private static XImage OpenImage(byte[] image) =>
-            XImage.FromStream(new MemoryStream(image));
+        private static XImage OpenImage(byte[] image)
+        {
+            ValidateImageFormat(image);
+
+            try
+            {
+                return XImage.FromStream(new MemoryStream(image));
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidPdfStampException(
+                    message: "Stamp image must be a PNG or JPEG image.",
+                    innerException: exception,
+                    data: exception.Data);
+            }
+        }
 
         private static void DrawImage(PdfPage page, XImage image, PdfStamp stamp)
         {
