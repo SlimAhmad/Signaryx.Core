@@ -55,5 +55,44 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnApproveIfStampIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval(CreateRandomDocument());
+            PdfStamp nullStamp = null;
+            Guid someStampedDocumentId = Guid.NewGuid();
+
+            var nullApprovalCoordinationException =
+                new NullApprovalCoordinationException(
+                    message: "PDF stamp is null.");
+
+            var expectedException =
+                new ApprovalCoordinationValidationException(
+                    message: "Approval coordination validation error occurred, fix the errors and try again.",
+                    innerException: nullApprovalCoordinationException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, nullStamp, someStampedDocumentId, randomCancellationToken);
+
+            ApprovalCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<ApprovalCoordinationValidationException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(expectedException))),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
