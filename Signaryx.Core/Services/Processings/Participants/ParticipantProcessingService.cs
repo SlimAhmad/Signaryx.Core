@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -43,9 +44,13 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             foreach (Participant participant in participants)
             {
+                Participant existingParticipant =
+                    existingParticipants.SingleOrDefault(existing => existing.Id == participant.Id);
+
                 ensuredParticipants.Add(
-                    await this.participantService.AddParticipantAsync(
-                        participant, cancellationToken));
+                    existingParticipant
+                        ?? await this.participantService.AddParticipantAsync(
+                            participant, cancellationToken));
             }
 
             return ensuredParticipants;
