@@ -33,7 +33,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateParticipantIsNotNull(participant);
+            ValidateParticipantOnAdd(participant);
 
             return await this.storageBroker.InsertParticipantAsync(
                 participant, cancellationToken);

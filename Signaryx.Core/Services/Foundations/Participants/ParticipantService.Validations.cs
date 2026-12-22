@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Net.Mail;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
 
@@ -10,6 +12,23 @@ namespace Signaryx.Core.Services.Foundations.Participants
 {
     internal partial class ParticipantService
     {
+        private static void ValidateParticipantOnAdd(Participant participant)
+        {
+            ValidateParticipantIsNotNull(participant);
+
+            Validate(
+                (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
+                (Rule: IsInvalid(participant.TenantId), Parameter: nameof(Participant.TenantId)),
+                (Rule: IsInvalid(participant.SigningSessionId),
+                Parameter: nameof(Participant.SigningSessionId)),
+                (Rule: IsInvalid(participant.Name), Parameter: nameof(Participant.Name)),
+                (Rule: IsInvalid(participant.Email), Parameter: nameof(Participant.Email)),
+                (Rule: IsInvalid(participant.SigningOrder),
+                Parameter: nameof(Participant.SigningOrder)),
+                (Rule: IsInvalid(participant.CreatedDate),
+                Parameter: nameof(Participant.CreatedDate)));
+        }
+
         private static void ValidateParticipantIsNotNull(Participant participant)
         {
             if (participant is null)
@@ -17,6 +36,49 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 throw new NullParticipantException(
                     message: "Participant is null.");
             }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(int signingOrder) => new
+        {
+            Condition = signingOrder < 1,
+            Message = "Must be 1 or higher"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidParticipantException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidParticipantException.ThrowIfContainsErrors();
         }
     }
 }

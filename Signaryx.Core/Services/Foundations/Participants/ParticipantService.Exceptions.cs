@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
             {
                 throw await CreateAndLogValidationExceptionAsync(nullParticipantException);
             }
+            catch (InvalidParticipantException invalidParticipantException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidParticipantException);
+            }
         }
 
         private async ValueTask<ParticipantValidationException>
