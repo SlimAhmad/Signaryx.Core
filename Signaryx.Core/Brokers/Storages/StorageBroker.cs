@@ -88,5 +88,25 @@ namespace Signaryx.Core.Brokers.Storages
 
             return entity;
         }
+
+        private async ValueTask<T> UpdateAsync<T>(
+            T entity,
+            CancellationToken cancellationToken = default)
+            where T : class
+        {
+            this.Entry(entity).State = EntityState.Modified;
+
+            // A failed update must not be retried by the next save on this context.
+            try
+            {
+                await this.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                this.Entry(entity).State = EntityState.Detached;
+            }
+
+            return entity;
+        }
     }
 }
