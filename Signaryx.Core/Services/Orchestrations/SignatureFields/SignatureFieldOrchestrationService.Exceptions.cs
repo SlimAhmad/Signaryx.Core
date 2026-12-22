@@ -65,6 +65,11 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             {
                 throw await CreateAndLogDependencyExceptionAsync(pdfServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSignatureFieldOrchestrationServiceException =
