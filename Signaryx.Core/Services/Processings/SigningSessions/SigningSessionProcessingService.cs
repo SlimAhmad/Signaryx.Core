@@ -69,10 +69,22 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 signingSessionId, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<SigningSession> ChangeSigningSessionStatusAsync(
+        public async ValueTask<SigningSession> ChangeSigningSessionStatusAsync(
             Guid signingSessionId,
             SigningSessionStatus status,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            signingSession.Status = status;
+
+            signingSession.UpdatedDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            return await this.signingSessionService.ModifySigningSessionAsync(
+                signingSession, cancellationToken);
+        }
     }
 }
