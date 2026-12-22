@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -29,9 +28,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SignatureField> AddSignatureFieldAsync(
+        public async ValueTask<SignatureField> AddSignatureFieldAsync(
             SignatureField signatureField,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.storageBroker.InsertSignatureFieldAsync(
+                signatureField, cancellationToken);
+        }
     }
 }
