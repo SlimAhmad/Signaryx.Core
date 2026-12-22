@@ -85,5 +85,22 @@ namespace Signaryx.Pdf
                     message: "PDF is locked by an earlier signature, so it can't be sealed.");
             }
         }
+
+        private void ValidateCanSeal()
+        {
+            if (this.sealOptions is null)
+            {
+                throw new InvalidPdfSealOptionsException(
+                    message: "PDF engine has no certificate to seal with.");
+            }
+
+            DateTime now = DateTime.Now;
+
+            if (now < this.sealOptions.Certificate.NotBefore || now > this.sealOptions.Certificate.NotAfter)
+            {
+                throw new InvalidPdfSealOptionsException(
+                    message: "The certificate to seal with has expired or is not valid yet.");
+            }
+        }
     }
 }

@@ -25,6 +25,7 @@ namespace Signaryx.Pdf
         TryCatch<Stream>(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateCanSeal();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
             PdfInspectionResult inspection = await InspectPdfAsync(pdf, cancellationToken);
             ValidateCanBeSealed(inspection);
