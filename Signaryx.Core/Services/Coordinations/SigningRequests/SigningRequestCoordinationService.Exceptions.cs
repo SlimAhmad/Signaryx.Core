@@ -77,8 +77,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signatureFieldOrchestrationValidationException);
             }
-            catch (
-                SignatureFieldOrchestrationDependencyValidationException signatureFieldOrchestrationDependencyValidationException)
+            catch (SignatureFieldOrchestrationDependencyValidationException
+                signatureFieldOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signatureFieldOrchestrationDependencyValidationException);

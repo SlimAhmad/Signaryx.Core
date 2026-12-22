@@ -119,7 +119,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.EnsureSignatureFieldsAsync(
-                    inputSigningSession.Id, It.Is(SameSignatureFieldsAs(expectedSignatureFields)), randomCancellationToken))
+                    inputSigningSession.Id,
+                    It.Is(SameSignatureFieldsAs(expectedSignatureFields)),
+                    randomCancellationToken))
                     .ReturnsAsync(expectedSignatureFields);
 
             // when
@@ -151,7 +153,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             this.signatureFieldOrchestrationServiceMock.Verify(service =>
                 service.EnsureSignatureFieldsAsync(
-                    inputSigningSession.Id, It.Is(SameSignatureFieldsAs(expectedSignatureFields)), randomCancellationToken),
+                    inputSigningSession.Id,
+                    It.Is(SameSignatureFieldsAs(expectedSignatureFields)),
+                    randomCancellationToken),
                     Times.Once);
 
             VerifyNoOtherCalls();
