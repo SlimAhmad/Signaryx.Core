@@ -3,9 +3,11 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
@@ -33,6 +35,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
         ValueTask<SigningSession> DeclineDocumentAsync(
             SigningAction signingAction,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
+            Guid tenantId,
+            Guid signingSessionId,
             CancellationToken cancellationToken = default);
     }
 }
