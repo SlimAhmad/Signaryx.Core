@@ -51,6 +51,8 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     approval.DocumentId, cancellationToken);
 
+            ValidateApprovedDocument(document, approval);
+
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(
                     document, cancellationToken);

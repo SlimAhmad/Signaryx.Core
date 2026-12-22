@@ -5,6 +5,8 @@
 
 using System;
 using Signaryx.Core.Models.Services.Coordinations.Approvals.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Approvals;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 
 namespace Signaryx.Core.Services.Coordinations.Approvals
 {
@@ -21,6 +23,29 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
 
         private static void ValidateStampedDocumentId(Guid stampedDocumentId) =>
             Validate((Rule: IsInvalid(stampedDocumentId), Parameter: nameof(stampedDocumentId)));
+
+        // The approver approved exactly one file, so an approval never carries over to other content.
+        private static void ValidateApprovedDocument(Document document, Approval approval)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(document.TenantId, approval.TenantId),
+                Parameter: nameof(Approval.TenantId)),
+
+                (Rule: IsNotSameHash(document.Hash, approval.DocumentHash),
+                Parameter: nameof(Approval.DocumentHash)));
+        }
+
+        private static dynamic IsNotSameTenant(Guid documentTenantId, Guid approvalTenantId) => new
+        {
+            Condition = documentTenantId != approvalTenantId,
+            Message = "Document belongs to another tenant"
+        };
+
+        private static dynamic IsNotSameHash(string documentHash, string approvedHash) => new
+        {
+            Condition = documentHash != approvedHash,
+            Message = "Does not match the document"
+        };
 
         private static dynamic IsInvalid(Guid id) => new
         {
