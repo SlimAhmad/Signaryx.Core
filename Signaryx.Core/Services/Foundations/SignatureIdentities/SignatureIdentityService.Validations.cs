@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
 
@@ -11,7 +12,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
 {
     internal partial class SignatureIdentityService
     {
-        private static void ValidateSignatureIdentityOnAdd(SignatureIdentity signatureIdentity)
+        private async ValueTask ValidateSignatureIdentityOnAddAsync(SignatureIdentity signatureIdentity)
         {
             ValidateSignatureIdentityIsNotNull(signatureIdentity);
 
@@ -41,6 +42,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 Parameter: nameof(SignatureIdentity.Image)),
                 (Rule: IsRevoked(signatureIdentity.RevokedDate),
                 Parameter: nameof(SignatureIdentity.RevokedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signatureIdentity.CreatedDate),
+                Parameter: nameof(SignatureIdentity.CreatedDate)));
         }
 
         private static void ValidateSignatureIdentityIsNotNull(SignatureIdentity signatureIdentity)
@@ -105,6 +110,20 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             Condition = revokedDate is not null,
             Message = "Must be empty when added"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
