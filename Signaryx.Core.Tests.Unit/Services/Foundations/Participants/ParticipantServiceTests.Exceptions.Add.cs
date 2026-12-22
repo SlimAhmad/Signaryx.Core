@@ -1,0 +1,84 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
+{
+    public partial class ParticipantServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowCriticalDependencyExceptionOnAddIfDatabaseErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant someParticipant = CreateRandomParticipant(randomDateTimeOffset);
+            DbException dbException = CreateDbException();
+            dbException.Data.Add("ErrorCode", new List<string> { "DbException" });
+
+            var failedStorageParticipantException =
+                new FailedStorageParticipantException(
+                    message: "Failed participant storage error occurred, contact support.",
+                    innerException: dbException,
+                    data: dbException.Data);
+
+            var expectedParticipantDependencyException =
+                new ParticipantDependencyException(
+                    message: "Participant dependency error occurred, contact support.",
+                    innerException: failedStorageParticipantException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken))
+                    .ThrowsAsync(dbException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    someParticipant, randomCancellationToken);
+
+            ParticipantDependencyException actualParticipantDependencyException =
+                await Assert.ThrowsAsync<ParticipantDependencyException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantDependencyException.Should()
+                .BeEquivalentTo(expectedParticipantDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogCriticalAsync(It.Is(SameExceptionAs(
+                    expectedParticipantDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
