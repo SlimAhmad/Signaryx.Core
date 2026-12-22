@@ -6,43 +6,57 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.SignatureFields;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
 {
     internal partial class SigningRequestCoordinationService : ISigningRequestCoordinationService
     {
+        // The smallest PNG: one transparent pixel.
+        private static readonly byte[] BlankImage = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
+
         private readonly IDocumentOrchestrationService documentOrchestrationService;
         private readonly ISigningSessionOrchestrationService signingSessionOrchestrationService;
+        private readonly ISignatureFieldOrchestrationService signatureFieldOrchestrationService;
         private readonly ILoggingBroker loggingBroker;
 
         public SigningRequestCoordinationService(
             IDocumentOrchestrationService documentOrchestrationService,
             ISigningSessionOrchestrationService signingSessionOrchestrationService,
+            ISignatureFieldOrchestrationService signatureFieldOrchestrationService,
             ILoggingBroker loggingBroker)
         {
             this.documentOrchestrationService = documentOrchestrationService;
             this.signingSessionOrchestrationService = signingSessionOrchestrationService;
+            this.signatureFieldOrchestrationService = signatureFieldOrchestrationService;
             this.loggingBroker = loggingBroker;
         }
 
         public ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
+            List<SignatureField> signatureFields,
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningSessionIsNotNull(signingSession);
+            ValidateParticipantsAreNotNull(participants);
+            ValidateSignatureFieldsAreNotNull(signatureFields);
+            ValidateSignatureFields(signingSession, participants, signatureFields);
 
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
@@ -55,8 +69,21 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(
                     document, cancellationToken);
 
-            return await this.signingSessionOrchestrationService.CreateSigningSessionAsync(
-                signingSession, participants, cancellationToken);
+            await ValidateSignatureFieldsFitAsync(content, signatureFields, cancellationToken);
+
+            SigningSession createdSigningSession =
+                await this.signingSessionOrchestrationService.CreateSigningSessionAsync(
+                    signingSession, participants, cancellationToken);
+
+            // A repeated request must not add places to sign to a session that people already sign.
+            if (createdSigningSession.Status is SigningSessionStatus.Created
+                && signatureFields.Count > 0)
+            {
+                await this.signatureFieldOrchestrationService.EnsureSignatureFieldsAsync(
+                    createdSigningSession.Id, signatureFields, cancellationToken);
+            }
+
+            return createdSigningSession;
         }, cancellationToken);
 
         public ValueTask<SigningSession> StartSigningSessionAsync(
@@ -126,5 +153,43 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             return await this.signingSessionOrchestrationService.RetrieveAuditTrailAsync(
                 tenantId, signingSessionId, cancellationToken);
         }, cancellationToken);
+
+        // A trial stamp finds missing pages and files that cannot be stamped before anyone is asked to sign.
+        private async ValueTask ValidateSignatureFieldsFitAsync(
+            Stream content,
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken)
+        {
+            if (signatureFields.Count == 0)
+            {
+                return;
+            }
+
+            List<SignatureField> blankSignatureFields =
+                signatureFields.Select(CreateBlankSignatureField).ToList();
+
+            await using Stream stampedContent =
+                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    content, blankSignatureFields, cancellationToken);
+        }
+
+        private static SignatureField CreateBlankSignatureField(SignatureField signatureField)
+        {
+            return new SignatureField
+            {
+                Id = signatureField.Id,
+                TenantId = signatureField.TenantId,
+                SigningSessionId = signatureField.SigningSessionId,
+                ParticipantId = signatureField.ParticipantId,
+                PageNumber = signatureField.PageNumber,
+                Left = signatureField.Left,
+                Top = signatureField.Top,
+                Width = signatureField.Width,
+                Height = signatureField.Height,
+                Image = BlankImage,
+                SignedDate = signatureField.SignedDate,
+                CreatedDate = signatureField.CreatedDate
+            };
+        }
     }
 }

@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -25,7 +24,7 @@ using Signaryx.Core.Tests.Acceptance.Brokers;
 namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 {
     [Collection(nameof(ClientTestCollection))]
-    public class SigningSessionTests
+    public partial class SigningSessionTests
     {
         private readonly ClientBroker clientBroker;
 
@@ -240,7 +239,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 signaryxClient.SigningSessions.CreateSigningSessionAsync(
-                    signingSession, participants, cancellationToken);
+                    signingSession, participants, signatureFields: [], cancellationToken);
 
             await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 createSigningSessionTask.AsTask);
@@ -282,7 +281,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             CancellationToken cancellationToken)
         {
             await signaryxClient.SigningSessions.CreateSigningSessionAsync(
-                signingSession, participants, cancellationToken);
+                signingSession, participants, signatureFields: [], cancellationToken);
 
             await signaryxClient.SigningSessions.StartSigningSessionAsync(
                 CreateSigningAction(signingSession), cancellationToken);
@@ -308,7 +307,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 
             Document storedDocument =
                 await signaryxClient.Documents.AddDocumentAsync(
-                    document, new MemoryStream(Encoding.UTF8.GetBytes("Offer letter")), cancellationToken);
+                    document, new MemoryStream(CreatePdf()), cancellationToken);
 
             return new SigningSession
             {

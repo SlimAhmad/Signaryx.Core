@@ -12,12 +12,15 @@ using Moq;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Coordinations.SigningRequests;
 using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.SignatureFields;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 using Tynamix.ObjectFiller;
 using Xeptions;
@@ -28,6 +31,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
     {
         private readonly Mock<IDocumentOrchestrationService> documentOrchestrationServiceMock;
         private readonly Mock<ISigningSessionOrchestrationService> signingSessionOrchestrationServiceMock;
+        private readonly Mock<ISignatureFieldOrchestrationService> signatureFieldOrchestrationServiceMock;
         private readonly Mock<ILoggingBroker> loggingBrokerMock;
         private readonly ISigningRequestCoordinationService signingRequestCoordinationService;
 
@@ -36,11 +40,15 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             this.documentOrchestrationServiceMock = new Mock<IDocumentOrchestrationService>(MockBehavior.Strict);
             this.signingSessionOrchestrationServiceMock =
                 new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
+            this.signatureFieldOrchestrationServiceMock =
+                new Mock<ISignatureFieldOrchestrationService>(MockBehavior.Strict);
+
             this.loggingBrokerMock = new Mock<ILoggingBroker>();
 
             this.signingRequestCoordinationService = new SigningRequestCoordinationService(
                 documentOrchestrationService: this.documentOrchestrationServiceMock.Object,
                 signingSessionOrchestrationService: this.signingSessionOrchestrationServiceMock.Object,
+                signatureFieldOrchestrationService: this.signatureFieldOrchestrationServiceMock.Object,
                 loggingBroker: this.loggingBrokerMock.Object);
         }
 
@@ -48,6 +56,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
         {
             this.documentOrchestrationServiceMock.VerifyNoOtherCalls();
             this.signingSessionOrchestrationServiceMock.VerifyNoOtherCalls();
+            this.signatureFieldOrchestrationServiceMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
 
@@ -84,6 +93,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             return filler.Create(count: 2).ToList();
         }
 
+        private static List<SignatureField> CreateRandomSignatureFields(
+            SigningSession signingSession,
+            List<Participant> participants)
+        {
+            return participants.Select(participant => new SignatureField
+            {
+                Id = Guid.NewGuid(),
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participant.Id,
+                PageNumber = 1,
+                Left = 0.1,
+                Top = 0.8,
+                Width = 0.2,
+                Height = 0.05,
+                CreatedDate = GetRandomDateTimeOffset()
+            }).ToList();
+        }
+
         private static Document CreateRandomDocument(SigningSession signingSession)
         {
             var filler = new Filler<Document>();
@@ -118,6 +146,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
                 new SigningSessionOrchestrationDependencyValidationException(
                     message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
                     innerException)
             };
         }
@@ -142,6 +178,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
                 new SigningSessionOrchestrationServiceException(
                     message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationServiceException(
+                    message: GetRandomString(),
                     innerException)
             };
         }
@@ -155,6 +199,40 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 .OnType<Guid?>().Use(() => Guid.NewGuid());
 
             return filler.Create();
+        }
+
+        // The smallest PNG: one transparent pixel.
+        private static byte[] GetBlankImage() =>
+            Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
+
+        private static Expression<Func<List<SignatureField>, bool>> SameSignatureFieldsAs(
+            List<SignatureField> expectedSignatureFields)
+        {
+            return actualSignatureFields =>
+                new CompareLogic().Compare(expectedSignatureFields, actualSignatureFields).AreEqual;
+        }
+
+        public static TheoryData<Action<SignatureField>, string, string> MismatchedSignatureFields()
+        {
+            return new TheoryData<Action<SignatureField>, string, string>
+            {
+                {
+                    signatureField => signatureField.TenantId = Guid.NewGuid(),
+                    nameof(SignatureField.TenantId),
+                    "Does not match the signing session"
+                },
+                {
+                    signatureField => signatureField.SigningSessionId = Guid.NewGuid(),
+                    nameof(SignatureField.SigningSessionId),
+                    "Does not match the signing session"
+                },
+                {
+                    signatureField => signatureField.ParticipantId = Guid.NewGuid(),
+                    nameof(SignatureField.ParticipantId),
+                    "Is not a participant of the signing session"
+                }
+            };
         }
     }
 }

@@ -4,8 +4,12 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
@@ -42,6 +46,55 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
         {
             Condition = documentHash != sessionDocumentHash,
             Message = "Does not match the document"
+        };
+
+        private static void ValidateParticipantsAreNotNull(List<Participant> participants)
+        {
+            if (participants is null || participants.Contains(item: null))
+            {
+                throw new NullSigningRequestCoordinationException(
+                    message: "Participants are null.");
+            }
+        }
+
+        private static void ValidateSignatureFieldsAreNotNull(List<SignatureField> signatureFields)
+        {
+            if (signatureFields is null || signatureFields.Contains(item: null))
+            {
+                throw new NullSigningRequestCoordinationException(
+                    message: "Signature fields are null.");
+            }
+        }
+
+        private static void ValidateSignatureFields(
+            SigningSession signingSession,
+            List<Participant> participants,
+            List<SignatureField> signatureFields)
+        {
+            Validate(signatureFields.SelectMany(signatureField =>
+                new (dynamic Rule, string Parameter)[]
+                {
+                    (Rule: IsNotSameSession(signatureField.TenantId, signingSession.TenantId),
+                    Parameter: nameof(SignatureField.TenantId)),
+
+                    (Rule: IsNotSameSession(signatureField.SigningSessionId, signingSession.Id),
+                    Parameter: nameof(SignatureField.SigningSessionId)),
+
+                    (Rule: IsNotParticipant(signatureField.ParticipantId, participants),
+                    Parameter: nameof(SignatureField.ParticipantId))
+                }).ToArray());
+        }
+
+        private static dynamic IsNotSameSession(Guid signatureFieldValue, Guid signingSessionValue) => new
+        {
+            Condition = signatureFieldValue != signingSessionValue,
+            Message = "Does not match the signing session"
+        };
+
+        private static dynamic IsNotParticipant(Guid participantId, List<Participant> participants) => new
+        {
+            Condition = participants.All(participant => participant.Id != participantId),
+            Message = "Is not a participant of the signing session"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)

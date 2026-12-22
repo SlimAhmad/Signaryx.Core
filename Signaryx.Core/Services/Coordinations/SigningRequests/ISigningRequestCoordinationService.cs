@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -19,6 +20,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
         ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
+            List<SignatureField> signatureFields,
             CancellationToken cancellationToken = default);
 
         ValueTask<SigningSession> StartSigningSessionAsync(

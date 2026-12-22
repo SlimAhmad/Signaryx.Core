@@ -30,9 +30,11 @@ using Signaryx.Core.Services.Foundations.Files;
 using Signaryx.Core.Services.Foundations.Hashes;
 using Signaryx.Core.Services.Foundations.Participants;
 using Signaryx.Core.Services.Foundations.Pdfs;
+using Signaryx.Core.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.SignatureFields;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Stampings;
 using Signaryx.Core.Services.Processings.AuditEvents;
@@ -128,6 +130,7 @@ namespace Signaryx.Core.Clients
             services.AddTransient<IDocumentService, DocumentService>();
             services.AddTransient<IFileService, FileService>();
             services.AddTransient<IHashService, HashService>();
+            services.AddTransient<ISignatureFieldService, SignatureFieldService>();
             services.AddTransient<ISignatureIdentityService, SignatureIdentityService>();
             services.AddTransient<IApprovalService, ApprovalService>();
             services.AddTransient<IPdfService, PdfService>();
@@ -148,6 +151,7 @@ namespace Signaryx.Core.Clients
         {
             services.AddTransient<IDocumentOrchestrationService, DocumentOrchestrationService>();
             services.AddTransient<IStampingOrchestrationService, StampingOrchestrationService>();
+            services.AddTransient<ISignatureFieldOrchestrationService, SignatureFieldOrchestrationService>();
             services.AddTransient<ISigningSessionOrchestrationService, SigningSessionOrchestrationService>();
         }
 

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Coordinations.SigningRequests;
@@ -26,10 +27,13 @@ namespace Signaryx.Core.Clients.SigningSessions
         public async ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
+            List<SignatureField> signatureFields,
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.CreateSigningSessionAsync(signingSession, participants, cancellationToken), cancellationToken);
+                service.CreateSigningSessionAsync(
+                    signingSession, participants, signatureFields, cancellationToken),
+                cancellationToken);
         }
 
         public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
@@ -38,7 +42,8 @@ namespace Signaryx.Core.Clients.SigningSessions
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RetrieveSigningSessionByIdAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
+                service.RetrieveSigningSessionByIdAsync(tenantId, signingSessionId, cancellationToken),
+                cancellationToken);
         }
 
         public async ValueTask<SigningSession> StartSigningSessionAsync(
