@@ -1,0 +1,241 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+
+namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
+{
+    public partial class SigningSessionsClientTests
+    {
+        [Fact]
+        public async Task ShouldCreateSigningSessionAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningSession = new SigningSession();
+            var inputParticipants = new List<Participant>();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveSigningSessionByIdAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldStartSigningSessionAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningAction = new SigningAction();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.StartSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.StartSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.StartSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldSignDocumentAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningAction = new SigningAction();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.SignDocumentAsync(
+                    inputSigningAction, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.SignDocumentAsync(
+                    inputSigningAction, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.SignDocumentAsync(
+                    inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldDeclineDocumentAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningAction = new SigningAction();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.DeclineDocumentAsync(
+                    inputSigningAction, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.DeclineDocumentAsync(
+                    inputSigningAction, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.DeclineDocumentAsync(
+                    inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldCancelSigningSessionAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningAction = new SigningAction();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.CancelSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.CancelSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.CancelSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveAuditTrailAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            var expectedAuditTrail = new List<AuditEvent>();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.RetrieveAuditTrailAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                        .ReturnsAsync(expectedAuditTrail);
+
+            // when
+            List<AuditEvent> actualAuditTrail =
+                await this.signingSessionsClient.RetrieveAuditTrailAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualAuditTrail.Should().BeSameAs(expectedAuditTrail);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.RetrieveAuditTrailAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+    }
+}
