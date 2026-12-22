@@ -182,7 +182,24 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - The signed document has the id of its session, so repeating the request returns the same document. If two requests
   run at the same moment, one can be refused and can be repeated.
 - The image is not part of the audit trail. The trail proves who signed and which file, not what the signature looks
-  like. Certificate signing will seal the finished PDF.
+  like. The seal below covers the finished PDF, images included.
+
+### Sealing the signed PDF
+
+- The application gives its certificate to the PDF engine. No certificate or key reaches Signaryx.Core or its
+  database.
+- `SigningCompletionCoordinationService` asks the engine whether it can seal. If it can, it stamps first and seals
+  last, because any later change to the file would break the seal.
+- A session without signature fields is sealed too, if its document's content type is `application/pdf`. Otherwise
+  its original document is returned.
+- A PDF is never stored with a weaker seal than the application asked for. If the timestamp server is down, nothing
+  is stored and the request can be repeated.
+- The signed version is looked up before anything else is decided. A stored document therefore stays the same when a
+  certificate is added, replaced or removed.
+- A PDF that an earlier signature locked can't be sealed or stamped, and the request is refused.
+- The first seal allows no later changes to the PDF. Checking uses the same strict rule, so a sealed PDF that was
+  extended is reported as invalid.
+- `CheckDocumentSignaturesAsync` refuses a document of another tenant.
 
 ### Audit trail
 

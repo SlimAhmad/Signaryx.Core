@@ -13,8 +13,10 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Run a signing session for several people, in order or at the same time, with declines, cancelling and an
   audit trail.
 - Draw each person's signature in its place on the PDF, and store the signed PDF as a new version.
+- Seal the signed PDF with your certificate and a trusted timestamp, so that any later change is detected, and
+  check the certificate signatures in a PDF.
 
-Certificate-based (cryptographic) signatures, one-time codes, reminders and signing vendors are not built yet.
+One-time codes, reminders and signing vendors are not built yet.
 
 ## Use it
 
@@ -126,6 +128,42 @@ await using Stream signedPdf =
 `signatureImage` is a PNG or JPEG of up to 1 MB. A participant without a signature field can sign too, with
 `signatureImage: null`, and leaves no mark on the PDF.
 
+### Seal signed PDFs with a certificate
+
+Give the PDF engine a certificate, and `CreateSignedDocumentAsync` seals the PDF after drawing the signatures:
+
+```csharp
+var pdfEngine = new PdfEngine(
+    new PdfSealOptions
+    {
+        Certificate = certificate,
+        IssuerCertificates = [issuerCertificate],
+        TimestampServer = new Uri("http://timestamps.example.com")
+    });
+```
+
+- `certificate` must include its private key. If the key stays in a vault or hardware device, set `Key` to your
+  own `IPdfSealKey`, which signs a hash there.
+- The seal is your organization's. It shows that the finished PDF has not changed, not that each person signed with
+  a certificate of their own.
+- Every seal has a trusted timestamp unless `Level` is `PdfSealLevel.Basic`. If the timestamp server can't be
+  reached, nothing is stored and the request can be repeated.
+- `PdfSealLevel.LongTerm` also puts the proof that the certificate was not revoked into the PDF.
+- A signed document that is already stored stays as it is. Adding a certificate later does not seal it.
+
+List the certificate signatures in a stored PDF, and whether each one is valid:
+
+```csharp
+List<PdfSignature> pdfSignatures = await signaryxClient.SignedDocuments.CheckDocumentSignaturesAsync(
+    tenantId, signedDocument.Id, cancellationToken);
+```
+
+A signature is `Valid`, `Invalid`, or `Unconfirmed` when its certificate can't be traced to a trusted root or its
+revocation can't be checked. `StatusReason` says why. The operating system's roots are trusted. Add your own with
+`PdfCheckOptions.TrustedRoots`.
+
+### What your application must do
+
 Before calling Signaryx, your application must:
 
 - **Confirm who the person is.** Signaryx records the signer or approver it is given.
@@ -150,7 +188,7 @@ exception and can be repeated.
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines and storage providers |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
-| `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs |
+| `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
