@@ -5,6 +5,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
 using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
 using Xeptions;
 
@@ -30,6 +31,14 @@ namespace Signaryx.Core.Services.Processings.Participants
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidParticipantProcessingException);
             }
+            catch (ParticipantValidationException participantValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(participantValidationException);
+            }
+            catch (ParticipantDependencyValidationException participantDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(participantDependencyValidationException);
+            }
         }
 
         private async ValueTask<ParticipantProcessingValidationException>
@@ -43,6 +52,19 @@ namespace Signaryx.Core.Services.Processings.Participants
             await this.loggingBroker.LogErrorAsync(participantProcessingValidationException);
 
             return participantProcessingValidationException;
+        }
+
+        private async ValueTask<ParticipantProcessingDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var participantProcessingDependencyValidationException =
+                new ParticipantProcessingDependencyValidationException(
+                    message: "Participant processing dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(participantProcessingDependencyValidationException);
+
+            return participantProcessingDependencyValidationException;
         }
     }
 }
