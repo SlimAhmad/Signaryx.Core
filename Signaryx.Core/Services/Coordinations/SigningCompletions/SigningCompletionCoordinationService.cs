@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -150,5 +151,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
 
         private static bool IsPdf(Document document) =>
             string.Equals(document.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase);
+
+        public ValueTask<List<PdfSignature>> CheckDocumentSignaturesAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
