@@ -78,7 +78,10 @@ namespace Signaryx.Core.Services.Processings.Participants
                 Parameter: nameof(Participant.Role)),
 
                 (Rule: IsDifferent(participant.SigningOrder, existingParticipant.SigningOrder),
-                Parameter: nameof(Participant.SigningOrder)));
+                Parameter: nameof(Participant.SigningOrder)),
+
+                (Rule: IsDifferent(participant.RequiresCode, existingParticipant.RequiresCode),
+                Parameter: nameof(Participant.RequiresCode)));
         }
 
         private static dynamic IsDifferent<T>(T value, T existingValue) => new
