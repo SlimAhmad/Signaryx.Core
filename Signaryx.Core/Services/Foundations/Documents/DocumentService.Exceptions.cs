@@ -35,6 +35,10 @@ namespace Signaryx.Core.Services.Foundations.Documents
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidDocumentException);
             }
+            catch (NotFoundDocumentException notFoundDocumentException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundDocumentException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageDocumentException =

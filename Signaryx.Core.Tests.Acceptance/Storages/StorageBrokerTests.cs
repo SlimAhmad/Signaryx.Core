@@ -322,5 +322,32 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             actualSignatureIdentity.RevokedDate.Should().BeCloseTo(
                 signatureIdentity.RevokedDate.Value, precision: TimeSpan.FromMilliseconds(1));
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectDocumentByIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Document existingDocument = CreateDocument(DateTimeOffset.UtcNow);
+            await storageBroker.InsertDocumentAsync(existingDocument, cancellationToken);
+
+            // when
+            Document actualDocument =
+                await storageBroker.SelectDocumentByIdAsync(existingDocument.Id, cancellationToken);
+
+            Document missingDocument =
+                await storageBroker.SelectDocumentByIdAsync(Guid.NewGuid(), cancellationToken);
+
+            // then
+            actualDocument.Hash.Should().Be(existingDocument.Hash);
+            missingDocument.Should().BeNull();
+        }
     }
 }

@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -18,5 +19,11 @@ namespace Signaryx.Core.Brokers.Storages
             Document document,
             CancellationToken cancellationToken = default) =>
             await InsertAsync(document, cancellationToken);
+
+        public async ValueTask<Document> SelectDocumentByIdAsync(
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+            await SelectAsync<Document>(
+                document => document.Id == documentId, cancellationToken);
     }
 }
