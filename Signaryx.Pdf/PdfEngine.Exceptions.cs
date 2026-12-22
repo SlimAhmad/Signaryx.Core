@@ -21,6 +21,10 @@ namespace Signaryx.Pdf
             {
                 return await returningPdfFunction();
             }
+            catch (InvalidPdfException invalidPdfException)
+            {
+                throw CreateValidationException(invalidPdfException);
+            }
             catch (InvalidPdfStampException invalidPdfStampException)
             {
                 throw CreateValidationException(invalidPdfStampException);

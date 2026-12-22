@@ -35,8 +35,20 @@ namespace Signaryx.Pdf
             return await SavePdfAsync(document, cancellationToken);
         });
 
-        private static PdfDocument OpenPdf(Stream pdf) =>
-            PdfReader.Open(pdf, PdfDocumentOpenMode.Modify);
+        private static PdfDocument OpenPdf(Stream pdf)
+        {
+            try
+            {
+                return PdfReader.Open(pdf, PdfDocumentOpenMode.Modify);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF could not be opened. It may be damaged or password protected.",
+                    innerException: exception,
+                    data: exception.Data);
+            }
+        }
 
         private static XImage OpenImage(byte[] image)
         {
