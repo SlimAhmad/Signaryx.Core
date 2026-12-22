@@ -94,6 +94,10 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutDocumentException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedDocumentServiceException =
