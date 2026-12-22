@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
 
@@ -10,6 +11,28 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
 {
     internal partial class SignatureFieldService
     {
+        private static void ValidateSignatureFieldOnAdd(SignatureField signatureField)
+        {
+            ValidateSignatureFieldIsNotNull(signatureField);
+
+            Validate(
+                (Rule: IsInvalid(signatureField.Id), Parameter: nameof(SignatureField.Id)),
+                (Rule: IsInvalid(signatureField.TenantId),
+                Parameter: nameof(SignatureField.TenantId)),
+                (Rule: IsInvalid(signatureField.SigningSessionId),
+                Parameter: nameof(SignatureField.SigningSessionId)),
+                (Rule: IsInvalid(signatureField.ParticipantId),
+                Parameter: nameof(SignatureField.ParticipantId)),
+                (Rule: IsInvalid(signatureField.PageNumber),
+                Parameter: nameof(SignatureField.PageNumber)),
+                (Rule: IsInvalidLength(signatureField.Left, signatureField.Width),
+                Parameter: nameof(SignatureField.Width)),
+                (Rule: IsInvalidLength(signatureField.Top, signatureField.Height),
+                Parameter: nameof(SignatureField.Height)),
+                (Rule: IsInvalid(signatureField.CreatedDate),
+                Parameter: nameof(SignatureField.CreatedDate)));
+        }
+
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
         {
             if (signatureField is null)
@@ -17,6 +40,52 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 throw new NullSignatureFieldException(
                     message: "Signature field is null.");
             }
+        }
+
+        // Rounded fractions, such as 0.6666667 and 0.3333334, can add up to slightly more than 1.
+        private const double RoundingTolerance = 0.000001;
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(int pageNumber) => new
+        {
+            Condition = pageNumber < 1,
+            Message = "Must be 1 or higher"
+        };
+
+        private static dynamic IsInvalidLength(double position, double length) => new
+        {
+            Condition = length is not > 0 || position + length > 1 + RoundingTolerance,
+            Message = "Must be more than 0 and stay on the page"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSignatureFieldException =
+                new InvalidSignatureFieldException(
+                    message: "Signature field is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSignatureFieldException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSignatureFieldException.ThrowIfContainsErrors();
         }
     }
 }

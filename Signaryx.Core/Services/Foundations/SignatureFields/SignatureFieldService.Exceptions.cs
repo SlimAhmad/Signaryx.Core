@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSignatureFieldException);
             }
+            catch (InvalidSignatureFieldException invalidSignatureFieldException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSignatureFieldException);
+            }
         }
 
         private async ValueTask<SignatureFieldValidationException>

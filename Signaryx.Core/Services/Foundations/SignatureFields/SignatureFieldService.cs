@@ -33,7 +33,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateSignatureFieldIsNotNull(signatureField);
+            ValidateSignatureFieldOnAdd(signatureField);
 
             return await this.storageBroker.InsertSignatureFieldAsync(
                 signatureField, cancellationToken);
