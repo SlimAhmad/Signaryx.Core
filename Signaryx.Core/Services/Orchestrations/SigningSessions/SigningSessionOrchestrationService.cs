@@ -260,8 +260,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         {
             ValidateIds(tenantId, signingSessionId);
 
-            await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
-                signingSessionId, cancellationToken);
+            SigningSession signingSession =
+                await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateTenant(tenantId, signingSession);
 
             return await this.auditEventProcessingService.RetrieveAuditTrailAsync(
                 signingSessionId, cancellationToken);
