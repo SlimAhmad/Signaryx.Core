@@ -55,5 +55,45 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnCreateIfParticipantsIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            List<Participant> nullParticipants = null;
+
+            var nullSigningSessionOrchestrationException =
+                new NullSigningSessionOrchestrationException(
+                    message: "Participants are null.");
+
+            var expectedException =
+                new SigningSessionOrchestrationValidationException(
+                    message: "Signing session orchestration validation error occurred, fix the errors and try again.",
+                    innerException: nullSigningSessionOrchestrationException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingSessionOrchestrationService.CreateSigningSessionAsync(
+                    someSigningSession, nullParticipants, randomCancellationToken);
+
+            SigningSessionOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningSessionOrchestrationValidationException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
