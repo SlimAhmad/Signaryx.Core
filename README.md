@@ -13,6 +13,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines and storage providers |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
+| `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
@@ -24,8 +25,8 @@ The architecture is described in
 
 ## Build and test
 
-You need the .NET 10 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server in
-a container for them.
+You need the .NET 10 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server and
+PostgreSQL in containers for them.
 
 ```
 dotnet build Signaryx.slnx

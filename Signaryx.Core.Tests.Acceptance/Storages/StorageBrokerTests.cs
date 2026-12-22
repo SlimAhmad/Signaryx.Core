@@ -1,0 +1,127 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
+using FluentAssertions;
+using FluentAssertions.Extensions;
+using Force.DeepCloner;
+using Microsoft.EntityFrameworkCore;
+using Signaryx.Core.Brokers.Storages;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Tests.Acceptance.Brokers;
+
+namespace Signaryx.Core.Tests.Acceptance.Storages
+{
+    [Collection(nameof(ClientTestCollection))]
+    public class StorageBrokerTests
+    {
+        private readonly ClientBroker clientBroker;
+
+        public StorageBrokerTests(ClientBroker clientBroker) =>
+            this.clientBroker = clientBroker;
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertDocumentAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            DateTimeOffset localDate = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(1));
+            Document inputDocument = CreateDocument(localDate);
+            Document expectedDocument = inputDocument.DeepClone();
+
+            // when
+            await storageBroker.InsertDocumentAsync(inputDocument, cancellationToken);
+
+            Document actualDocument =
+                await storageBroker.Documents.SingleAsync(
+                    document => document.Id == inputDocument.Id, cancellationToken);
+
+            // then
+            actualDocument.Should().BeEquivalentTo(expectedDocument, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowDuplicateKeyExceptionOnInsertIfDocumentIdExistsAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Document existingDocument = CreateDocument(DateTimeOffset.UtcNow);
+            Document duplicateDocument = CreateDocument(DateTimeOffset.UtcNow);
+            duplicateDocument.Id = existingDocument.Id;
+            await storageBroker.InsertDocumentAsync(existingDocument, cancellationToken);
+
+            // when
+            ValueTask<Document> insertDocumentTask =
+                storageBroker.InsertDocumentAsync(duplicateDocument, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DuplicateKeyException>(insertDocumentTask.AsTask);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowUniqueIndexExceptionOnInsertIfVersionExistsAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Document existingDocument = CreateDocument(DateTimeOffset.UtcNow);
+            Document duplicateDocument = CreateDocument(DateTimeOffset.UtcNow);
+            duplicateDocument.OriginalDocumentId = existingDocument.OriginalDocumentId;
+            await storageBroker.InsertDocumentAsync(existingDocument, cancellationToken);
+
+            // when
+            ValueTask<Document> insertDocumentTask =
+                storageBroker.InsertDocumentAsync(duplicateDocument, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DuplicateKeyWithUniqueIndexException>(insertDocumentTask.AsTask);
+        }
+
+        private static Document CreateDocument(DateTimeOffset createdDate)
+        {
+            Guid documentId = Guid.NewGuid();
+
+            return new Document
+            {
+                Id = documentId,
+                TenantId = Guid.NewGuid(),
+                OriginalDocumentId = documentId,
+                Version = 1,
+                Name = "Offer letter.pdf",
+                ContentType = "application/pdf",
+                FileReference = documentId.ToString(),
+                Hash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                Size = 1,
+                CreatedDate = createdDate
+            };
+        }
+    }
+}

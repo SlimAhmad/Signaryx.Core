@@ -3,21 +3,35 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
-using EFxceptions;
+using EFxceptions.Brokers.DbErrors;
+using EFxceptions.Core;
+using EFxceptions.Services;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 
 namespace Signaryx.Core.Brokers.Storages
 {
-    internal partial class StorageBroker : EFxceptionsContext, IStorageBroker
+    internal partial class StorageBroker : DbContextBase<DbException>, IDbErrorBroker<DbException>, IStorageBroker
     {
         private readonly IStorageBrokerProvider storageBrokerProvider;
 
         public StorageBroker(IStorageBrokerProvider storageBrokerProvider) =>
             this.storageBrokerProvider = storageBrokerProvider;
+
+        public int GetSqlErrorCode(DbException exception) =>
+            this.storageBrokerProvider.GetSqlErrorCode(exception);
+
+        protected override IDbErrorBroker<DbException> CreateErrorBroker() => this;
+
+        protected override IEFxceptionService CreateEFxceptionService(
+            IDbErrorBroker<DbException> errorBroker)
+        {
+            return new EFxceptionService<DbException>(errorBroker);
+        }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

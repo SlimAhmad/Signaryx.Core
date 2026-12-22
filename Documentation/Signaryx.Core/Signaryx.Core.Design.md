@@ -91,7 +91,8 @@ Signing providers, PDF engines and databases are plugged in through contracts in
 its own, with its own brokers, services and exposers.
 
 `Signaryx.Core` ships no database engine. As in EventHighway, a storage provider package supplies the
-engine and its migrations.
+engine, its migrations and the meaning of its error codes. `Signaryx.SqlServer` and `Signaryx.PostgreSql`
+report the same exceptions for the same problem, so services never need to know which one is in use.
 
 ## Documents
 
@@ -101,10 +102,11 @@ engine and its migrations.
 - The row holds the file's reference, size and SHA-256 hash. The file itself is stored through `IFileBroker`.
 - `TenantId` says who owns the document.
 
-To add a migration, install `dotnet-ef` and run:
+To add a migration, install `dotnet-ef` and run it for every storage provider:
 
 ```
 dotnet ef migrations add <Name> --project Signaryx.SqlServer --startup-project Signaryx.SqlServer
+dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project Signaryx.PostgreSql
 ```
 
 ## Cancellation
@@ -125,6 +127,6 @@ dotnet ef migrations add <Name> --project Signaryx.SqlServer --startup-project S
 - Acceptance tests use only the public client through a `ClientBroker`, against a real database and
   emulated vendor APIs. `ClientBroker` starts them with .NET Aspire from `Signaryx.Core.Tests.AppHost`,
   once per test run.
-- The host starts SQL Server only. PostgreSQL joins it with the PostgreSQL storage provider.
-- `DatabaseTests` checks the host until client tests exist, and is then removed.
+- The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
+- Provider packages are tested here too, because they need the real resource.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.

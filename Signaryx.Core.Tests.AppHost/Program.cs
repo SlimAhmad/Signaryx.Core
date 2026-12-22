@@ -16,9 +16,13 @@ namespace Signaryx.Core.Tests.AppHost
                 DistributedApplication.CreateBuilder(args);
 
             IResourceBuilder<SqlServerServerResource> sqlServer =
-                builder.AddSqlServer(name: "sql");
+                builder.AddSqlServer(name: "sqlserver");
 
-            sqlServer.AddDatabase(name: "SignaryxDB");
+            IResourceBuilder<PostgresServerResource> postgreSql =
+                builder.AddPostgres(name: "postgresql");
+
+            sqlServer.AddDatabase(name: "SqlServerDB", databaseName: "SignaryxDB");
+            postgreSql.AddDatabase(name: "PostgreSqlDB", databaseName: "SignaryxDB");
 
             builder.Build().Run();
         }

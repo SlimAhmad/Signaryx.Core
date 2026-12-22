@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Abstractions.Storages;
 
@@ -27,5 +29,8 @@ namespace Signaryx.SqlServer
 
         public void ConfigureModel(ModelBuilder modelBuilder)
         { }
+
+        public int GetSqlErrorCode(DbException dbException) =>
+            (dbException as SqlException)?.Number ?? 0;
     }
 }
