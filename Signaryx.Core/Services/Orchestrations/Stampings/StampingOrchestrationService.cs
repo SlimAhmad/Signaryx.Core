@@ -47,6 +47,7 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateIsNotNull(approval, name: "Approval");
             ValidateIsNotNull(content, name: "PDF content");
             ValidateIsNotNull(stamp, name: "PDF stamp");
