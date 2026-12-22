@@ -268,5 +268,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SignatureIdentity someSignatureIdentity = CreateRandomSignatureIdentity(randomDateTimeOffset);
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSignatureIdentityServiceException =
+                new FailedSignatureIdentityServiceException(
+                    message: "Failed signature identity service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedSignatureIdentityServiceException =
+                new SignatureIdentityServiceException(
+                    message: "Signature identity service error occurred, contact support.",
+                    innerException: failedSignatureIdentityServiceException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSignatureIdentityAsync(someSignatureIdentity, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentityService.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityServiceException actualSignatureIdentityServiceException =
+                await Assert.ThrowsAsync<SignatureIdentityServiceException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualSignatureIdentityServiceException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityServiceException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureIdentityAsync(someSignatureIdentity, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityServiceException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
