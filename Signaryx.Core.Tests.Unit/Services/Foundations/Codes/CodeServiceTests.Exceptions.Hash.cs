@@ -99,5 +99,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Codes
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnHashIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            string someCode = GetRandomString();
+
+            // when
+            ValueTask<string> hashCodeTask =
+                this.codeService.HashCodeAsync(
+                    someCode, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                hashCodeTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
