@@ -158,6 +158,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 await this.auditEventProcessingService.RetrieveAuditTrailAsync(
                     signingSession.Id, cancellationToken);
 
+            ValidateCreationIsComplete(auditTrail);
+
             signingSession =
                 await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
                     signingSession.Id, SigningSessionStatus.InProgress, cancellationToken);
