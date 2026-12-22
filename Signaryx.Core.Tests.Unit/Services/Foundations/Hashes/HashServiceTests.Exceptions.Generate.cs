@@ -208,5 +208,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Hashes
             this.hashBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnGenerateIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Stream someContent = CreateRandomStream();
+
+            // when
+            ValueTask<string> generateHashTask =
+                this.hashService.GenerateHashAsync(
+                    someContent, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                generateHashTask.AsTask);
+
+            this.hashBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
