@@ -161,5 +161,40 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnRecordIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Guid someSigningSessionId = Guid.NewGuid();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(someSigningSessionId);
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.auditEventServiceMock.Setup(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<AuditEvent> recordAuditEventTask =
+                this.auditEventProcessingService.RecordAuditEventAsync(
+                    someAuditEvent, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    recordAuditEventTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.auditEventServiceMock.Verify(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
