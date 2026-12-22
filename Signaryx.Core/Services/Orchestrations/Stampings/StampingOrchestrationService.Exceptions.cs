@@ -58,6 +58,30 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(pdfDependencyValidationException);
             }
+            catch (SignatureIdentityDependencyException signatureIdentityDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureIdentityDependencyException);
+            }
+            catch (SignatureIdentityServiceException signatureIdentityServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureIdentityServiceException);
+            }
+            catch (ApprovalDependencyException approvalDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(approvalDependencyException);
+            }
+            catch (ApprovalServiceException approvalServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(approvalServiceException);
+            }
+            catch (PdfDependencyException pdfDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(pdfDependencyException);
+            }
+            catch (PdfServiceException pdfServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(pdfServiceException);
+            }
         }
 
         private async ValueTask<StampingOrchestrationValidationException>
@@ -84,6 +108,19 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             await this.loggingBroker.LogErrorAsync(stampingOrchestrationDependencyValidationException);
 
             return stampingOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<StampingOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var stampingOrchestrationDependencyException =
+                new StampingOrchestrationDependencyException(
+                    message: "Stamping orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(stampingOrchestrationDependencyException);
+
+            return stampingOrchestrationDependencyException;
         }
     }
 }
