@@ -84,7 +84,8 @@ namespace Signaryx.Core.Services.Processings.Participants
         {
             var participantProcessingDependencyValidationException =
                 new ParticipantProcessingDependencyValidationException(
-                    message: "Participant processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Participant processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(participantProcessingDependencyValidationException);
