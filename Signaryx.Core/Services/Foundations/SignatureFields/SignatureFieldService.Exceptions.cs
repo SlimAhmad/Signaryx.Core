@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSignatureFieldException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageSignatureFieldException =
+                    new FailedStorageSignatureFieldException(
+                        message: "Failed signature field storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageSignatureFieldException);
+            }
         }
 
         private async ValueTask<SignatureFieldValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             await this.loggingBroker.LogErrorAsync(signatureFieldValidationException);
 
             return signatureFieldValidationException;
+        }
+
+        private async ValueTask<SignatureFieldDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var signatureFieldDependencyException =
+                new SignatureFieldDependencyException(
+                    message: "Signature field dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(signatureFieldDependencyException);
+
+            return signatureFieldDependencyException;
         }
     }
 }
