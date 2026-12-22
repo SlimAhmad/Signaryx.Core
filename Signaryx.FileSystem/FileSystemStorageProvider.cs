@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,9 +26,20 @@ namespace Signaryx.FileSystem
             string fullPath = Path.GetFullPath(Path.Combine(this.rootPath, filePath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
 
-            await using (var fileStream = new FileStream(fullPath, FileMode.Create))
+            string temporaryPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+
+            try
             {
-                await content.CopyToAsync(fileStream, cancellationToken);
+                await using (var fileStream = new FileStream(temporaryPath, FileMode.CreateNew))
+                {
+                    await content.CopyToAsync(fileStream, cancellationToken);
+                }
+
+                File.Move(sourceFileName: temporaryPath, destFileName: fullPath, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporaryPath);
             }
 
             return filePath;
