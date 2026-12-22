@@ -23,7 +23,7 @@ namespace Signaryx.FileSystem
             Stream content,
             CancellationToken cancellationToken = default)
         {
-            string fullPath = Path.GetFullPath(Path.Combine(this.rootPath, filePath));
+            string fullPath = GetFullPath(filePath);
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
 
             string temporaryPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
@@ -43,6 +43,20 @@ namespace Signaryx.FileSystem
             }
 
             return filePath;
+        }
+
+        private string GetFullPath(string filePath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(this.rootPath, filePath));
+            string rootFolder = Path.TrimEndingDirectorySeparator(this.rootPath) + Path.DirectorySeparatorChar;
+
+            if (fullPath.StartsWith(rootFolder, StringComparison.Ordinal) is false)
+            {
+                throw new UnauthorizedAccessException(
+                    message: "The file path is outside the storage folder.");
+            }
+
+            return fullPath;
         }
     }
 }
