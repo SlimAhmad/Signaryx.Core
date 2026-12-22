@@ -29,7 +29,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsInvalid(signingSession.CreatedDate),
                 Parameter: nameof(SigningSession.CreatedDate)),
                 (Rule: IsInvalid(signingSession.UpdatedDate),
-                Parameter: nameof(SigningSession.UpdatedDate)));
+                Parameter: nameof(SigningSession.UpdatedDate)),
+                (Rule: IsLongerThan(signingSession.CreatedBy, maxLength: 255),
+                Parameter: nameof(SigningSession.CreatedBy)));
         }
 
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
@@ -67,6 +69,12 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
         private static bool IsSha256Hash(string hash) =>
             hash is { Length: 64 } && hash.All(Char.IsAsciiHexDigitLower);
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
+        };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
