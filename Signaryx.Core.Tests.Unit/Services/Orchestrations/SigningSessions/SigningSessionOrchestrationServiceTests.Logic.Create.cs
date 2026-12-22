@@ -88,5 +88,49 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnSigningSessionOnCreateIfAlreadyCreatedAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession inputSigningSession = CreateRandomSigningSession();
+            List<Participant> inputParticipants = CreateRandomParticipants(inputSigningSession);
+            SigningSession ensuredSigningSession = inputSigningSession.DeepClone();
+            SigningSession expectedSigningSession = ensuredSigningSession.DeepClone();
+
+            List<AuditEvent> auditTrail =
+                [new AuditEvent { Type = AuditEventType.SessionCreated }];
+
+            var sequence = new MockSequence();
+
+            this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.EnsureSigningSessionAsync(inputSigningSession, randomCancellationToken))
+                    .ReturnsAsync(ensuredSigningSession);
+
+            this.auditEventProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveAuditTrailAsync(inputSigningSession.Id, randomCancellationToken))
+                    .ReturnsAsync(auditTrail);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionOrchestrationService.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);
+
+            this.signingSessionProcessingServiceMock.Verify(service =>
+                service.EnsureSigningSessionAsync(inputSigningSession, randomCancellationToken),
+                    Times.Once);
+
+            this.auditEventProcessingServiceMock.Verify(service =>
+                service.RetrieveAuditTrailAsync(inputSigningSession.Id, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
