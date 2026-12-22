@@ -9,6 +9,7 @@ using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf.Models.Exceptions;
 using SimpleSign.PAdES.Inspection;
+using SimpleSign.PAdES.Signing;
 
 namespace Signaryx.Pdf
 {
@@ -62,5 +63,14 @@ namespace Signaryx.Pdf
 
         private static bool IsJpeg(ReadOnlySpan<byte> image) =>
             image.StartsWith<byte>([0xFF, 0xD8, 0xFF]);
+
+        private static void ValidateSealLevel(PadesSigningResult signingResult)
+        {
+            if (signingResult.AchievedLevel != signingResult.RequestedLevel)
+            {
+                throw new InvalidOperationException(
+                    message: "The seal is weaker than the level that was asked for.");
+            }
+        }
     }
 }
