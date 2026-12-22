@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -80,6 +81,46 @@ namespace Signaryx.Core.Tests.Unit.Clients.Documents
 
             DocumentClientDependencyException actualException =
                 await Assert.ThrowsAsync<DocumentClientDependencyException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someDocument = new Document();
+            Stream someContent = new MemoryStream();
+            var serviceException = new Exception(message: GetRandomString());
+
+            var failedDocumentClientServiceException =
+                new FailedDocumentClientServiceException(
+                    message: "Failed document client service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new DocumentClientServiceException(
+                    message: "Document client service error occurred, contact support.",
+                    innerException: failedDocumentClientServiceException);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.AddDocumentAsync(
+                    someDocument, someContent, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentsClient.AddDocumentAsync(
+                    someDocument, someContent, randomCancellationToken);
+
+            DocumentClientServiceException actualException =
+                await Assert.ThrowsAsync<DocumentClientServiceException>(
                     addDocumentTask.AsTask);
 
             // then
