@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,10 +25,13 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Stream> StampPdfAsync(
+        public async ValueTask<Stream> StampPdfAsync(
             Stream content,
             PdfStamp stamp,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.pdfEngineBroker.StampPdfAsync(
+                content, stamp, cancellationToken);
+        }
     }
 }
