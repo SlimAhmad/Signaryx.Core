@@ -64,5 +64,55 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnRetrieveByIdIfSigningSessionIsNotFoundAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            SigningSession noSigningSession = null;
+
+            var notFoundSigningSessionException =
+                new NotFoundSigningSessionException(
+                    message: $"Signing session with id {someSigningSessionId} was not found.");
+
+            var expectedSigningSessionValidationException =
+                new SigningSessionValidationException(
+                    message: "Signing session validation error occurred, fix the errors and try again.",
+                    innerException: notFoundSigningSessionException);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(noSigningSession);
+
+            // when
+            ValueTask<SigningSession> retrieveSigningSessionByIdTask =
+                this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    someSigningSessionId, randomCancellationToken);
+
+            SigningSessionValidationException actualSigningSessionValidationException =
+                await Assert.ThrowsAsync<SigningSessionValidationException>(
+                    retrieveSigningSessionByIdTask.AsTask);
+
+            // then
+            actualSigningSessionValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
