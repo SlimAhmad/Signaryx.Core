@@ -39,7 +39,7 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateDocumentIsNotNull(document);
+            ValidateDocumentOnAdd(document, content);
 
             string hash =
                 await this.hashService.GenerateHashAsync(content, cancellationToken);
