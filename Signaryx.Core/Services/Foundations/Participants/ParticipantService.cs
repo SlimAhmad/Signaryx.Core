@@ -54,9 +54,16 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 signingSessionId, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<Participant> ModifyParticipantAsync(
+        public async ValueTask<Participant> ModifyParticipantAsync(
             Participant participant,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Participant storageParticipant =
+                await this.storageBroker.SelectParticipantByIdAsync(
+                    participant.Id, cancellationToken);
+
+            return await this.storageBroker.UpdateParticipantAsync(
+                participant, storageParticipant, cancellationToken);
+        }
     }
 }
