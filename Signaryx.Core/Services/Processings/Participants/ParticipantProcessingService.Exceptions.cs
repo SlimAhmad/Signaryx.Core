@@ -39,6 +39,14 @@ namespace Signaryx.Core.Services.Processings.Participants
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(participantDependencyValidationException);
             }
+            catch (ParticipantDependencyException participantDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(participantDependencyException);
+            }
+            catch (ParticipantServiceException participantServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(participantServiceException);
+            }
         }
 
         private async ValueTask<ParticipantProcessingValidationException>
@@ -65,6 +73,19 @@ namespace Signaryx.Core.Services.Processings.Participants
             await this.loggingBroker.LogErrorAsync(participantProcessingDependencyValidationException);
 
             return participantProcessingDependencyValidationException;
+        }
+
+        private async ValueTask<ParticipantProcessingDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var participantProcessingDependencyException =
+                new ParticipantProcessingDependencyException(
+                    message: "Participant processing dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(participantProcessingDependencyException);
+
+            return participantProcessingDependencyException;
         }
     }
 }
