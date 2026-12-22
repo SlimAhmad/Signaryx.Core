@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -13,6 +14,10 @@ namespace Signaryx.Core.Brokers.Storages
     {
         ValueTask<SigningSession> InsertSigningSessionAsync(
             SigningSession signingSession,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> SelectSigningSessionByIdAsync(
+            Guid signingSessionId,
             CancellationToken cancellationToken = default);
     }
 }
