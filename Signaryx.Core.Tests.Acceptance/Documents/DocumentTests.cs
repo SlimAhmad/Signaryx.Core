@@ -109,6 +109,57 @@ namespace Signaryx.Core.Tests.Acceptance.Documents
             actualException.InnerException.Should().BeOfType<AlreadyExistsDocumentException>();
         }
 
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldRetrieveDocumentContentUnlessChangedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            byte[] inputContent = Encoding.UTF8.GetBytes("Offer letter");
+
+            IDocumentOrchestrationService documentOrchestrationService =
+                CreateDocumentOrchestrationService(storageBroker);
+
+            Document addedDocument =
+                await documentOrchestrationService.AddDocumentAsync(
+                    CreateDocument(), new MemoryStream(inputContent), cancellationToken);
+
+            // when
+            Document retrievedDocument =
+                await documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    addedDocument.Id, cancellationToken);
+
+            using var actualContent = new MemoryStream();
+
+            await using (Stream retrievedContent =
+                await documentOrchestrationService.RetrieveDocumentContentAsync(
+                    retrievedDocument, cancellationToken))
+            {
+                await retrievedContent.CopyToAsync(actualContent, cancellationToken);
+            }
+
+            await File.WriteAllTextAsync(
+                Path.Combine(this.rootFolder, retrievedDocument.FileReference), "Changed", cancellationToken);
+
+            ValueTask<Stream> retrieveChangedContentTask =
+                documentOrchestrationService.RetrieveDocumentContentAsync(
+                    retrievedDocument, cancellationToken);
+
+            DocumentOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<DocumentOrchestrationValidationException>(
+                    retrieveChangedContentTask.AsTask);
+
+            // then
+            actualContent.ToArray().Should().Equal(inputContent);
+            actualException.InnerException.Data.Contains(nameof(Document.Hash)).Should().BeTrue();
+        }
+
         public void Dispose() =>
             Directory.Delete(this.rootFolder, recursive: true);
 
