@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningCode> AddSigningCodeAsync(
+        public ValueTask<SigningCode> AddSigningCodeAsync(
             SigningCode signingCode,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningCodeIsNotNull(signingCode);
+
             return await this.storageBroker.InsertSigningCodeAsync(
                 signingCode, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
