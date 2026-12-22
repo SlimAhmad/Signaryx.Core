@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -107,6 +108,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             invalidParticipantException.AddData(
                 key: nameof(Participant.CreatedDate),
                 values: "Required");
+
+            var expectedParticipantValidationException =
+                new ParticipantValidationException(
+                    message: "Participant validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    invalidParticipant, randomCancellationToken);
+
+            ParticipantValidationException actualParticipantValidationException =
+                await Assert.ThrowsAsync<ParticipantValidationException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantValidationException.Should()
+                .BeEquivalentTo(expectedParticipantValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(
+                    It.IsAny<Participant>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfTextIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Participant invalidParticipant = CreateRandomParticipant(GetRandomDateTimeOffset());
+            invalidParticipant.Name = GetRandomStringWithLengthOf(256);
+            invalidParticipant.Email = $"{new string('a', count: 309)}@example.com";
+            invalidParticipant.Role = GetRandomStringWithLengthOf(256);
+
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Name),
+                values: "Must be 255 characters or fewer");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Email),
+                values: "Must be 320 characters or fewer");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Role),
+                values: "Must be 255 characters or fewer");
 
             var expectedParticipantValidationException =
                 new ParticipantValidationException(
