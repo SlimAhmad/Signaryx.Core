@@ -33,7 +33,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
         public SigningRequestCoordinationServiceTests()
         {
             this.documentOrchestrationServiceMock = new Mock<IDocumentOrchestrationService>(MockBehavior.Strict);
-            this.signingSessionOrchestrationServiceMock = new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
+            this.signingSessionOrchestrationServiceMock =
+                new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
             this.loggingBrokerMock = new Mock<ILoggingBroker>();
 
             this.signingRequestCoordinationService = new SigningRequestCoordinationService(

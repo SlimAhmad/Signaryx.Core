@@ -37,17 +37,22 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationValidationException);
             }
-            catch (DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            catch (
+                DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    documentOrchestrationDependencyValidationException);
             }
             catch (SigningSessionOrchestrationValidationException signingSessionOrchestrationValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingSessionOrchestrationValidationException);
             }
-            catch (SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+            catch (
+                SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingSessionOrchestrationDependencyValidationException);
             }
             catch (DocumentOrchestrationDependencyException documentOrchestrationDependencyException)
             {
@@ -101,7 +106,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
         {
             var signingRequestCoordinationDependencyValidationException =
                 new SigningRequestCoordinationDependencyValidationException(
-                    message: "Signing request coordination dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing request coordination dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signingRequestCoordinationDependencyValidationException);
