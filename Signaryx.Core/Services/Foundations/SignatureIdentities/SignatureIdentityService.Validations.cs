@@ -34,7 +34,9 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 (Rule: IsLongerThan(signatureIdentity.Name, maxLength: 255),
                 Parameter: nameof(SignatureIdentity.Name)),
                 (Rule: IsLongerThan(signatureIdentity.Title, maxLength: 255),
-                Parameter: nameof(SignatureIdentity.Title)));
+                Parameter: nameof(SignatureIdentity.Title)),
+                (Rule: IsNotSupported(signatureIdentity.Image),
+                Parameter: nameof(SignatureIdentity.Image)));
         }
 
         private static void ValidateSignatureIdentityIsNotNull(SignatureIdentity signatureIdentity)
@@ -75,6 +77,18 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             Condition = text?.Length > maxLength,
             Message = $"Must be {maxLength} characters or fewer"
         };
+
+        private static dynamic IsNotSupported(byte[] image) => new
+        {
+            Condition = image?.Length > 0 && IsPng(image) is false && IsJpeg(image) is false,
+            Message = "Must be a PNG or JPEG image"
+        };
+
+        private static bool IsPng(ReadOnlySpan<byte> image) =>
+            image.StartsWith<byte>([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+        private static bool IsJpeg(ReadOnlySpan<byte> image) =>
+            image.StartsWith<byte>([0xFF, 0xD8, 0xFF]);
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
