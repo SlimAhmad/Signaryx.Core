@@ -100,6 +100,7 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSignatureFieldsAreNotNull(signatureFields);
 
             List<SignatureField> existingSignatureFields =
