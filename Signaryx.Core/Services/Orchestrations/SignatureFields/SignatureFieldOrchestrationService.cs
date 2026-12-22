@@ -42,6 +42,7 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
         TryCatch(async () =>
         {
             ValidateContentIsNotNull(content);
+            ValidateSignatureFieldsAreNotNull(signatureFields);
             Stream stampedContent = content;
 
             foreach (SignatureField signatureField in signatureFields)
