@@ -64,5 +64,53 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnEnsureIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            List<Participant> someParticipants =
+                [CreateRandomParticipant(someSigningSessionId)];
+
+            var expectedException =
+                new ParticipantProcessingDependencyException(
+                    message: "Participant processing dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<List<Participant>> ensureParticipantsTask =
+                this.participantProcessingService.EnsureParticipantsAsync(
+                    someSigningSessionId, someParticipants, randomCancellationToken);
+
+            ParticipantProcessingDependencyException actualException =
+                await Assert.ThrowsAsync<ParticipantProcessingDependencyException>(
+                    ensureParticipantsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
