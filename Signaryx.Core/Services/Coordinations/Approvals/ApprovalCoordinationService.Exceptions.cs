@@ -38,7 +38,8 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationValidationException);
             }
-            catch (DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            catch (
+                DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     documentOrchestrationDependencyValidationException);
@@ -47,7 +48,8 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(stampingOrchestrationValidationException);
             }
-            catch (StampingOrchestrationDependencyValidationException stampingOrchestrationDependencyValidationException)
+            catch (
+                StampingOrchestrationDependencyValidationException stampingOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     stampingOrchestrationDependencyValidationException);
@@ -104,7 +106,8 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
         {
             var approvalCoordinationDependencyValidationException =
                 new ApprovalCoordinationDependencyValidationException(
-                    message: "Approval coordination dependency validation error occurred, fix the errors and try again.",
+                    message: "Approval coordination dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(approvalCoordinationDependencyValidationException);
