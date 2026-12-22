@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
@@ -19,6 +20,46 @@ namespace Signaryx.Core.Services.Processings.Participants
                 throw new NullParticipantProcessingException(
                     message: "Participants are null.");
             }
+        }
+
+        private static void ValidateParticipantsOnEnsure(Guid signingSessionId, List<Participant> participants)
+        {
+            ValidateParticipantsAreNotNull(participants);
+
+            Validate(
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)),
+                (Rule: IsEmpty(participants), Parameter: nameof(participants)));
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsEmpty(List<Participant> participants) => new
+        {
+            Condition = participants.Count == 0,
+            Message = "At least one is required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidParticipantProcessingException =
+                new InvalidParticipantProcessingException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidParticipantProcessingException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidParticipantProcessingException.ThrowIfContainsErrors();
         }
     }
 }
