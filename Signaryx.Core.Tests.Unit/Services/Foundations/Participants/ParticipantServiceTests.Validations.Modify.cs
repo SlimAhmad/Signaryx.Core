@@ -257,6 +257,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             Participant storageParticipant =
                 CreateRandomParticipant(randomDateTimeOffset.AddDays(-2));
 
+            storageParticipant.RequiresCode = invalidParticipant.RequiresCode;
             storageParticipant.Id = invalidParticipant.Id;
 
             var invalidParticipantException =

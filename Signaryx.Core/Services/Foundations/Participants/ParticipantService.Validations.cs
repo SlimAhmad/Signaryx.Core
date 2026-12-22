@@ -136,6 +136,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsChanged(participant.SigningOrder, storageParticipant.SigningOrder),
                 Parameter: nameof(Participant.SigningOrder)),
 
+                (Rule: IsChanged(participant.RequiresCode, storageParticipant.RequiresCode),
+                Parameter: nameof(Participant.RequiresCode)),
+
                 (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
                 Parameter: nameof(Participant.CreatedDate)),
 
