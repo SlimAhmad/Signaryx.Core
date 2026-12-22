@@ -164,5 +164,14 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
 
             return signedSignatureFields;
         }, cancellationToken);
+
+        public ValueTask<bool> CanSealPdfsAsync(
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.pdfService.CanSealPdfsAsync(cancellationToken);
+        }, cancellationToken);
     }
 }
