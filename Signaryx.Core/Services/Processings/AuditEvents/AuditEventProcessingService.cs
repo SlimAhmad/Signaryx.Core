@@ -14,12 +14,14 @@ using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
 using Signaryx.Core.Services.Foundations.AuditEvents;
 
 namespace Signaryx.Core.Services.Processings.AuditEvents
 {
     internal partial class AuditEventProcessingService : IAuditEventProcessingService
     {
+        private const int MaximumAttempts = 3;
         private readonly IAuditEventService auditEventService;
         private readonly IDateTimeBroker dateTimeBroker;
         private readonly ILoggingBroker loggingBroker;
@@ -38,24 +40,37 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             AuditEvent auditEvent,
             CancellationToken cancellationToken = default)
         {
-            List<AuditEvent> auditEvents =
-                await this.auditEventService.RetrieveAuditEventsBySigningSessionIdAsync(
-                    auditEvent.SigningSessionId, cancellationToken);
-
-            AuditEvent recordedAuditEvent = auditEvents.FirstOrDefault(existing =>
-                existing.Type == auditEvent.Type
-                    && existing.ParticipantId == auditEvent.ParticipantId);
-
-            if (recordedAuditEvent is not null)
+            for (int attempt = 1; ; attempt++)
             {
-                return recordedAuditEvent;
+                List<AuditEvent> auditEvents =
+                    await this.auditEventService.RetrieveAuditEventsBySigningSessionIdAsync(
+                        auditEvent.SigningSessionId, cancellationToken);
+
+                AuditEvent recordedAuditEvent = auditEvents.FirstOrDefault(existing =>
+                    existing.Type == auditEvent.Type
+                        && existing.ParticipantId == auditEvent.ParticipantId);
+
+                if (recordedAuditEvent is not null)
+                {
+                    return recordedAuditEvent;
+                }
+
+                AuditEvent linkedAuditEvent =
+                    await LinkAuditEventAsync(auditEvent, auditEvents);
+
+                try
+                {
+                    return await this.auditEventService.AddAuditEventAsync(
+                        linkedAuditEvent, cancellationToken);
+                }
+                catch (AuditEventDependencyValidationException auditEventDependencyValidationException)
+                    when (attempt < MaximumAttempts
+                        && auditEventDependencyValidationException.InnerException
+                            is AlreadyExistsAuditEventException)
+                {
+                    // Another request recorded an event first, so this one must follow that event instead.
+                }
             }
-
-            AuditEvent linkedAuditEvent =
-                await LinkAuditEventAsync(auditEvent, auditEvents);
-
-            return await this.auditEventService.AddAuditEventAsync(
-                linkedAuditEvent, cancellationToken);
         }
 
         private async ValueTask<AuditEvent> LinkAuditEventAsync(
