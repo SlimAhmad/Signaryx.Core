@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,6 +34,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
 
         ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+            Guid tenantId,
+            Guid signingSessionId,
             CancellationToken cancellationToken = default);
     }
 }
