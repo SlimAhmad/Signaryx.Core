@@ -5,6 +5,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 
@@ -12,7 +13,7 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 {
     internal partial class SigningSessionService
     {
-        private static void ValidateSigningSessionOnAdd(SigningSession signingSession)
+        private async ValueTask ValidateSigningSessionOnAddAsync(SigningSession signingSession)
         {
             ValidateSigningSessionIsNotNull(signingSession);
 
@@ -38,6 +39,10 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 Parameter: nameof(SigningSession.ExpirationDate)),
                 (Rule: IsNotSame(signingSession.UpdatedDate, signingSession.CreatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signingSession.CreatedDate),
+                Parameter: nameof(SigningSession.CreatedDate)));
         }
 
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
@@ -99,6 +104,20 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             Condition = updatedDate != createdDate,
             Message = $"Must be the same as {nameof(SigningSession.CreatedDate)}"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
