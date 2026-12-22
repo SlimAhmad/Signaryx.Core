@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.Participants
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Participant> AddParticipantAsync(
+        public ValueTask<Participant> AddParticipantAsync(
             Participant participant,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateParticipantIsNotNull(participant);
+
             return await this.storageBroker.InsertParticipantAsync(
                 participant, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
