@@ -54,6 +54,17 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsApprovalException);
             }
+            catch (DuplicateKeyWithUniqueIndexException duplicateKeyWithUniqueIndexException)
+            {
+                var alreadyExistsApprovalException =
+                    new AlreadyExistsApprovalException(
+                        message: "Document is already approved.",
+                        innerException: duplicateKeyWithUniqueIndexException,
+                        data: duplicateKeyWithUniqueIndexException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsApprovalException);
+            }
         }
 
         private async ValueTask<ApprovalValidationException>
