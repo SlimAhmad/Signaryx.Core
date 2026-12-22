@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
@@ -200,6 +201,38 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
             this.signingRequestCoordinationServiceMock.Verify(service =>
                 service.CancelSigningSessionAsync(
                     inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveAuditTrailAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            var expectedAuditTrail = new List<AuditEvent>();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.RetrieveAuditTrailAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                        .ReturnsAsync(expectedAuditTrail);
+
+            // when
+            List<AuditEvent> actualAuditTrail =
+                await this.signingSessionsClient.RetrieveAuditTrailAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualAuditTrail.Should().BeSameAs(expectedAuditTrail);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.RetrieveAuditTrailAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
                         Times.Once);
 
             this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
