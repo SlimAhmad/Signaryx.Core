@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -25,5 +26,11 @@ namespace Signaryx.Core.Brokers.Storages
             CancellationToken cancellationToken = default) =>
             await SelectAsync<Document>(
                 document => document.Id == documentId, cancellationToken);
+
+        public async ValueTask<List<Document>> SelectDocumentsByOriginalDocumentIdAsync(
+            Guid originalDocumentId,
+            CancellationToken cancellationToken = default) =>
+            await SelectAllAsync<Document>(
+                document => document.OriginalDocumentId == originalDocumentId, cancellationToken);
     }
 }

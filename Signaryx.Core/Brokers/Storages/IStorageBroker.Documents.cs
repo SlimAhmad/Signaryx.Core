@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -18,6 +19,10 @@ namespace Signaryx.Core.Brokers.Storages
 
         ValueTask<Document> SelectDocumentByIdAsync(
             Guid documentId,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<Document>> SelectDocumentsByOriginalDocumentIdAsync(
+            Guid originalDocumentId,
             CancellationToken cancellationToken = default);
     }
 }
