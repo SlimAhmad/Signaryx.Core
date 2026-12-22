@@ -83,6 +83,11 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             {
                 throw await CreateAndLogDependencyExceptionAsync(pdfServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedStampingOrchestrationServiceException =
