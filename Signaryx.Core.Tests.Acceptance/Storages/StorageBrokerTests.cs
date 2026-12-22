@@ -954,5 +954,61 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             actualSigningCodes.Should().ContainSingle()
                 .Which.Id.Should().Be(existingSigningCode.Id);
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldUpdateSigningCodeAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningCode storageSigningCode = CreateSigningCode(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSigningCodeAsync(storageSigningCode, cancellationToken);
+            SigningCode signingCode = storageSigningCode.DeepClone();
+            signingCode.Status = SigningCodeStatus.Used;
+            signingCode.AttemptedDate = DateTimeOffset.UtcNow;
+
+            // when
+            await storageBroker.UpdateSigningCodeAsync(signingCode, storageSigningCode, cancellationToken);
+
+            SigningCode actualSigningCode =
+                await storageBroker.SigningCodes.SingleAsync(
+                    storedSigningCode => storedSigningCode.Id == signingCode.Id, cancellationToken);
+
+            // then
+            actualSigningCode.Status.Should().Be(signingCode.Status);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowConcurrencyExceptionOnUpdateIfSigningCodeStatusChangedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningCode storageSigningCode = CreateSigningCode(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSigningCodeAsync(storageSigningCode, cancellationToken);
+            SigningCode signingCode = storageSigningCode.DeepClone();
+            signingCode.Status = SigningCodeStatus.Used;
+            signingCode.AttemptedDate = DateTimeOffset.UtcNow;
+            await storageBroker.UpdateSigningCodeAsync(signingCode, storageSigningCode, cancellationToken);
+
+            // when
+            ValueTask<SigningCode> updateSigningCodeTask =
+                storageBroker.UpdateSigningCodeAsync(signingCode, storageSigningCode, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateSigningCodeTask.AsTask);
+        }
     }
 }

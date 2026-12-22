@@ -24,5 +24,10 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<SigningCode> SelectSigningCodeByIdAsync(
             Guid signingCodeId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningCode> UpdateSigningCodeAsync(
+            SigningCode signingCode,
+            SigningCode storageSigningCode,
+            CancellationToken cancellationToken = default);
     }
 }
