@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -107,6 +108,57 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
             invalidApprovalException.AddData(
                 key: nameof(Approval.CreatedDate),
                 values: "Required");
+
+            var expectedApprovalValidationException =
+                new ApprovalValidationException(
+                    message: "Approval validation error occurred, fix the errors and try again.",
+                    innerException: invalidApprovalException);
+
+            // when
+            ValueTask<Approval> addApprovalTask =
+                this.approvalService.AddApprovalAsync(
+                    invalidApproval, randomCancellationToken);
+
+            ApprovalValidationException actualApprovalValidationException =
+                await Assert.ThrowsAsync<ApprovalValidationException>(
+                    addApprovalTask.AsTask);
+
+            // then
+            actualApprovalValidationException.Should()
+                .BeEquivalentTo(expectedApprovalValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertApprovalAsync(
+                    It.IsAny<Approval>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedApprovalValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfApproverIdIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval invalidApproval = CreateRandomApproval(GetRandomDateTimeOffset());
+            invalidApproval.ApproverId = GetRandomStringWithLengthOf(256);
+
+            var invalidApprovalException =
+                new InvalidApprovalException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            invalidApprovalException.AddData(
+                key: nameof(Approval.ApproverId),
+                values: "Must be 255 characters or fewer");
 
             var expectedApprovalValidationException =
                 new ApprovalValidationException(
