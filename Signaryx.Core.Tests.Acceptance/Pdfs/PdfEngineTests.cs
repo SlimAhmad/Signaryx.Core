@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using PDFtoImage;
+using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf;
 using SkiaSharp;
@@ -112,6 +113,18 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             return int.Abs(first.Red - second.Red) < 60
                 && int.Abs(first.Green - second.Green) < 60
                 && int.Abs(first.Blue - second.Blue) < 60;
+        }
+
+        private static byte[] CreateProtectedPdf(string userPassword, string ownerPassword)
+        {
+            using var document = new PdfDocument();
+            document.AddPage();
+            document.SecuritySettings.UserPassword = userPassword;
+            document.SecuritySettings.OwnerPassword = ownerPassword;
+            using var pdf = new MemoryStream();
+            document.Save(pdf);
+
+            return pdf.ToArray();
         }
     }
 }

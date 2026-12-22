@@ -82,5 +82,46 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             return new TheoryData<byte[]>(invalidImages);
         }
+
+        [Theory]
+        [MemberData(nameof(InvalidPdfs))]
+        public async Task ShouldThrowValidationExceptionOnStampIfPdfCanNotBeOpenedAsync(byte[] invalidPdf)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(invalidPdf);
+            PdfStamp stamp = CreateStamp(CreateImage());
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+            PdfEngineValidationException actualPdfEngineValidationException =
+                await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
+
+            // then
+            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+
+            actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfException>()
+                .Which.Message.Should().Be("PDF could not be opened. It may be damaged or password protected.");
+        }
+
+        public static TheoryData<byte[]> InvalidPdfs()
+        {
+            byte[] pdf = CreatePdf();
+
+            byte[][] invalidPdfs =
+            [
+                [],
+                [1, 2, 3],
+                pdf[..(pdf.Length / 2)],
+                CreateProtectedPdf(userPassword: "user", ownerPassword: "owner"),
+                CreateProtectedPdf(userPassword: "", ownerPassword: "owner")
+            ];
+
+            return new TheoryData<byte[]>(invalidPdfs);
+        }
     }
 }
