@@ -26,7 +26,9 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 (Rule: IsInvalid(signingCode.ExpirationDate),
                 Parameter: nameof(SigningCode.ExpirationDate)),
                 (Rule: IsInvalid(signingCode.CreatedDate),
-                Parameter: nameof(SigningCode.CreatedDate)));
+                Parameter: nameof(SigningCode.CreatedDate)),
+                (Rule: IsLongerThan(signingCode.Hash, maxLength: 255),
+                Parameter: nameof(SigningCode.Hash)));
         }
 
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
@@ -54,6 +56,12 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         {
             Condition = date == default,
             Message = "Required"
+        };
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
