@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.Approvals.Exceptions;
@@ -67,6 +68,17 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             {
                 throw await CreateAndLogDependencyExceptionAsync(stampingOrchestrationServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedApprovalCoordinationServiceException =
+                    new FailedApprovalCoordinationServiceException(
+                        message: "Failed approval coordination service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedApprovalCoordinationServiceException);
+            }
         }
 
         private async ValueTask<ApprovalCoordinationValidationException>
@@ -106,6 +118,19 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             await this.loggingBroker.LogErrorAsync(approvalCoordinationDependencyException);
 
             return approvalCoordinationDependencyException;
+        }
+
+        private async ValueTask<ApprovalCoordinationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var approvalCoordinationServiceException =
+                new ApprovalCoordinationServiceException(
+                    message: "Approval coordination service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(approvalCoordinationServiceException);
+
+            return approvalCoordinationServiceException;
         }
     }
 }
