@@ -34,6 +34,10 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningSessionException);
             }
+            catch (NotFoundSigningSessionException notFoundSigningSessionException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundSigningSessionException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageSigningSessionException =

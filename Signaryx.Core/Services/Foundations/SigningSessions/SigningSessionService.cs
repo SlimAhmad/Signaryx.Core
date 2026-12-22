@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -38,6 +39,23 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
             return await this.storageBroker.InsertSigningSessionAsync(
                 signingSession, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningSessionId(signingSessionId);
+
+            SigningSession maybeSigningSession =
+                await this.storageBroker.SelectSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateSigningSessionIsFound(maybeSigningSession, signingSessionId);
+
+            return maybeSigningSession;
         }, cancellationToken);
     }
 }
