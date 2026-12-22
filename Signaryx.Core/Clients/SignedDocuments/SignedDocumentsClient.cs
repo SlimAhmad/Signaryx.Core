@@ -22,7 +22,22 @@ namespace Signaryx.Core.Clients.SignedDocuments
         public async ValueTask<Document> CreateSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.CreateSignedDocumentAsync(tenantId, signingSessionId, cancellationToken));
+        }
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(Func<ISigningCompletionCoordinationService, ValueTask<T>> operation)
+        {
+            await using AsyncServiceScope serviceScope =
+                this.serviceScopeFactory.CreateAsyncScope();
+
+            ISigningCompletionCoordinationService signingCompletionCoordinationService =
+                serviceScope.ServiceProvider.GetRequiredService<ISigningCompletionCoordinationService>();
+
+            return await operation(signingCompletionCoordinationService);
+        }
     }
 }
