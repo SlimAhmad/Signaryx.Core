@@ -18,7 +18,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
     public partial class SigningCodeServiceTests
     {
         [Fact]
-        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveByParticipantIdIfDatabaseErrorOccursAndLogItAsync()
+        public async Task
+            ShouldThrowCriticalDependencyExceptionOnRetrieveByParticipantIdIfDatabaseErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -72,6 +73,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyExceptionOnRetrieveByParticipantIdIfTimeoutOccursAndLogItAsync()
+
         {
             // given
             CancellationToken randomCancellationToken =
@@ -127,6 +129,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowServiceExceptionOnRetrieveByParticipantIdIfExceptionOccursAndLogItAsync()
+
         {
             // given
             CancellationToken randomCancellationToken =
@@ -179,7 +182,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
         }
 
         [Fact]
-        public async Task ShouldRethrowOperationCanceledExceptionOnRetrieveByParticipantIdIfCanceledWhileRetrievingAsync()
+        public async Task
+            ShouldRethrowOperationCanceledExceptionOnRetrieveByParticipantIdIfCanceledWhileRetrievingAsync()
         {
             // given
             using var cancellationTokenSource = new CancellationTokenSource();
@@ -216,6 +220,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowOperationCanceledExceptionOnRetrieveByParticipantIdIfAlreadyCanceledAsync()
+
         {
             // given
             var canceledToken = new CancellationToken(canceled: true);

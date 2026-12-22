@@ -18,6 +18,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
     {
         [Fact]
         public async Task ShouldThrowValidationExceptionOnRetrieveByParticipantIdIfParticipantIdIsInvalidAndLogItAsync()
+
         {
             // given
             CancellationToken randomCancellationToken =
