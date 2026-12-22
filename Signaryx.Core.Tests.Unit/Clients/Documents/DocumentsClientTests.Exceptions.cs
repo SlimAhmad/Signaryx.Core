@@ -50,5 +50,40 @@ namespace Signaryx.Core.Tests.Unit.Clients.Documents
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnAddIfDependencyErrorOccursAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someDocument = new Document();
+            Stream someContent = new MemoryStream();
+
+            var expectedException =
+                new DocumentClientDependencyException(
+                    message: "Document client dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.AddDocumentAsync(
+                    someDocument, someContent, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentsClient.AddDocumentAsync(
+                    someDocument, someContent, randomCancellationToken);
+
+            DocumentClientDependencyException actualException =
+                await Assert.ThrowsAsync<DocumentClientDependencyException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
