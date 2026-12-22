@@ -59,7 +59,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task ShouldThrowValidationExceptionOnDeclineIfSigningActionIsInvalidAndLogItAsync(string invalidText)
+        public async Task ShouldThrowValidationExceptionOnDeclineIfSigningActionIsInvalidAndLogItAsync(
+            string invalidText)
         {
             // given
             CancellationToken randomCancellationToken =
@@ -173,7 +174,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
         [InlineData(SigningSessionStatus.Completed)]
         [InlineData(SigningSessionStatus.Expired)]
         [InlineData(SigningSessionStatus.Cancelled)]
-        public async Task ShouldThrowValidationExceptionOnDeclineIfSigningSessionIsNotInProgressAndLogItAsync(SigningSessionStatus invalidStatus)
+        public async Task ShouldThrowValidationExceptionOnDeclineIfSigningSessionIsNotInProgressAndLogItAsync(
+            SigningSessionStatus invalidStatus)
         {
             // given
             CancellationToken randomCancellationToken =
