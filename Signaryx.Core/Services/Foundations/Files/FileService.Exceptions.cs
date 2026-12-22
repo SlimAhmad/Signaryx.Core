@@ -66,6 +66,16 @@ namespace Signaryx.Core.Services.Foundations.Files
 
                 throw await CreateAndLogDependencyExceptionAsync(timeoutFileException);
             }
+            catch (Exception serviceException)
+            {
+                var failedFileServiceException =
+                    new FailedFileServiceException(
+                        message: "Failed file service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(failedFileServiceException);
+            }
         }
 
         private async ValueTask<FileValidationException>
@@ -105,6 +115,19 @@ namespace Signaryx.Core.Services.Foundations.Files
             await this.loggingBroker.LogErrorAsync(fileDependencyException);
 
             return fileDependencyException;
+        }
+
+        private async ValueTask<FileServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var fileServiceException =
+                new FileServiceException(
+                    message: "File service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(fileServiceException);
+
+            return fileServiceException;
         }
     }
 }
