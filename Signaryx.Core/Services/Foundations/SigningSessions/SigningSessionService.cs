@@ -57,5 +57,24 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
             return maybeSigningSession;
         }, cancellationToken);
+
+        public ValueTask<SigningSession> ModifySigningSessionAsync(
+            SigningSession signingSession,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await ValidateSigningSessionOnModifyAsync(signingSession);
+
+            SigningSession maybeSigningSession =
+                await this.storageBroker.SelectSigningSessionByIdAsync(
+                    signingSession.Id, cancellationToken);
+
+            ValidateSigningSessionIsFound(maybeSigningSession, signingSession.Id);
+            ValidateAgainstStorageSigningSession(signingSession, maybeSigningSession);
+
+            return await this.storageBroker.UpdateSigningSessionAsync(
+                signingSession, maybeSigningSession, cancellationToken);
+        }, cancellationToken);
     }
 }

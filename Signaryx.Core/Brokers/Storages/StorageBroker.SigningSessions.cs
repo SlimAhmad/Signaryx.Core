@@ -25,5 +25,11 @@ namespace Signaryx.Core.Brokers.Storages
             CancellationToken cancellationToken = default) =>
             await SelectAsync<SigningSession>(
                 signingSession => signingSession.Id == signingSessionId, cancellationToken);
+
+        public async ValueTask<SigningSession> UpdateSigningSessionAsync(
+            SigningSession signingSession,
+            SigningSession storageSigningSession,
+            CancellationToken cancellationToken = default) =>
+            await UpdateAsync(signingSession, storageSigningSession, cancellationToken);
     }
 }

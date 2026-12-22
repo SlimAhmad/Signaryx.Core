@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSigningSessionException);
             }
+            catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
+            {
+                var lockedSigningSessionException =
+                    new LockedSigningSessionException(
+                        message: "Signing session was changed by another request, try again.",
+                        innerException: dbUpdateConcurrencyException,
+                        data: dbUpdateConcurrencyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    lockedSigningSessionException);
+            }
             catch (DbUpdateException dbUpdateException)
             {
                 var failedStorageSigningSessionException =
