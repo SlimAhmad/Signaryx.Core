@@ -32,5 +32,8 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
         ValueTask<List<SignatureField>> SignSignatureFieldsAsync(
             List<SignatureField> signatureFields,
             CancellationToken cancellationToken = default);
+
+        ValueTask<bool> CanSealPdfsAsync(
+            CancellationToken cancellationToken = default);
     }
 }
