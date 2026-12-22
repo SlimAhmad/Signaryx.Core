@@ -74,6 +74,8 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
 
                 (Rule: IsNotSupported(signatureField.Image), Parameter: nameof(SignatureField.Image)),
 
+                (Rule: IsTooLarge(signatureField.Image), Parameter: nameof(SignatureField.Image)),
+
                 (Rule: IsInvalid(signatureField.SignedDate.GetValueOrDefault()),
                 Parameter: nameof(SignatureField.SignedDate)));
 
@@ -187,6 +189,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
 
         private static bool IsJpeg(ReadOnlySpan<byte> image) =>
             image.StartsWith<byte>([0xFF, 0xD8, 0xFF]);
+
+        private static dynamic IsTooLarge(byte[] image) => new
+        {
+            Condition = image?.Length > 1024 * 1024,
+            Message = "Must be 1 MB or smaller"
+        };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
         {
