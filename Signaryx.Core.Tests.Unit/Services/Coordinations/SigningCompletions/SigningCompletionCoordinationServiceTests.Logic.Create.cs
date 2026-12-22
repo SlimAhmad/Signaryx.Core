@@ -72,6 +72,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
                     inputTenantId, inputSigningSessionId, randomCancellationToken))
                     .ReturnsAsync(retrievedSignatureFields);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.CanSealPdfsAsync(randomCancellationToken))
+                    .ReturnsAsync(false);
+
             this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.RetrieveDocumentsByOriginalDocumentIdAsync(
                     retrievedDocument.OriginalDocumentId, randomCancellationToken))
@@ -117,6 +121,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
             this.signatureFieldOrchestrationServiceMock.Verify(service =>
                 service.RetrieveSignatureFieldsAsync(
                     inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.CanSealPdfsAsync(randomCancellationToken),
                     Times.Once);
 
             this.documentOrchestrationServiceMock.Verify(service =>
@@ -181,6 +189,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
                     inputTenantId, inputSigningSessionId, randomCancellationToken))
                     .ReturnsAsync(retrievedSignatureFields);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.CanSealPdfsAsync(randomCancellationToken))
+                    .ReturnsAsync(false);
+
             this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.RetrieveDocumentsByOriginalDocumentIdAsync(
                     retrievedDocument.OriginalDocumentId, randomCancellationToken))
@@ -206,6 +218,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
             this.signatureFieldOrchestrationServiceMock.Verify(service =>
                 service.RetrieveSignatureFieldsAsync(
                     inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.CanSealPdfsAsync(randomCancellationToken),
                     Times.Once);
 
             this.documentOrchestrationServiceMock.Verify(service =>
@@ -247,6 +263,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
                     inputTenantId, inputSigningSessionId, randomCancellationToken))
                     .ReturnsAsync(noSignatureFields);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.CanSealPdfsAsync(randomCancellationToken))
+                    .ReturnsAsync(false);
+
             // when
             Document actualDocument =
                 await this.signingCompletionCoordinationService.CreateSignedDocumentAsync(
@@ -267,6 +287,151 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
             this.signatureFieldOrchestrationServiceMock.Verify(service =>
                 service.RetrieveSignatureFieldsAsync(
                     inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.CanSealPdfsAsync(randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldSealSignedDocumentOnCreateIfPdfsCanBeSealedAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession = CreateCompletedSigningSession();
+            Guid inputTenantId = retrievedSigningSession.TenantId;
+            Guid inputSigningSessionId = retrievedSigningSession.Id;
+            Document retrievedDocument = CreateRandomDocument(retrievedSigningSession);
+
+            List<SignatureField> retrievedSignatureFields =
+                CreateSignedSignatureFields(retrievedSigningSession);
+
+            List<Document> retrievedDocuments = [retrievedDocument];
+            var retrievedContent = new MemoryStream();
+            var stampedContent = new MemoryStream();
+            var sealedContent = new MemoryStream();
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+
+            var newDocument = new Document
+            {
+                Id = inputSigningSessionId,
+                TenantId = retrievedDocument.TenantId,
+                OriginalDocumentId = retrievedDocument.OriginalDocumentId,
+                Version = retrievedDocument.Version + 1,
+                Name = retrievedDocument.Name,
+                ContentType = retrievedDocument.ContentType,
+                CreatedDate = randomDateTimeOffset
+            };
+
+            Document addedDocument = newDocument.DeepClone();
+            Document expectedDocument = addedDocument.DeepClone();
+
+            var sequence = new MockSequence();
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentByIdAsync(retrievedSigningSession.DocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSignatureFields);
+
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.CanSealPdfsAsync(randomCancellationToken))
+                    .ReturnsAsync(true);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocuments);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentContentAsync(retrievedDocument, randomCancellationToken))
+                    .ReturnsAsync(retrievedContent);
+
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.StampSignatureFieldsAsync(
+                    retrievedContent, retrievedSignatureFields, randomCancellationToken))
+                    .ReturnsAsync(stampedContent);
+
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.SealPdfAsync(stampedContent, randomCancellationToken))
+                    .ReturnsAsync(sealedContent);
+
+            this.dateTimeBrokerMock.InSequence(sequence).Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.AddDocumentAsync(
+                    It.Is(SameDocumentAs(newDocument)), sealedContent, randomCancellationToken))
+                    .ReturnsAsync(addedDocument);
+
+            // when
+            Document actualDocument =
+                await this.signingCompletionCoordinationService.CreateSignedDocumentAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualDocument.Should().BeEquivalentTo(expectedDocument);
+            retrievedContent.CanRead.Should().BeFalse();
+            stampedContent.CanRead.Should().BeFalse();
+            sealedContent.CanRead.Should().BeFalse();
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(retrievedSigningSession.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.CanSealPdfsAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentContentAsync(retrievedDocument, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.StampSignatureFieldsAsync(
+                    retrievedContent, retrievedSignatureFields, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.SealPdfAsync(stampedContent, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.AddDocumentAsync(
+                    It.Is(SameDocumentAs(newDocument)), sealedContent, randomCancellationToken),
                     Times.Once);
 
             VerifyNoOtherCalls();
