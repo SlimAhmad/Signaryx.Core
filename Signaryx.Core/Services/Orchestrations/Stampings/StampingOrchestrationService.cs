@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -49,16 +50,28 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
                     approval.SignatureIdentityId, cancellationToken);
 
-            await this.approvalService.RetrieveApprovalsByDocumentIdAsync(
-                approval.DocumentId, cancellationToken);
-
-            await this.approvalService.AddApprovalAsync(
-                approval, cancellationToken);
+            await EnsureApprovalAsync(approval, cancellationToken);
 
             return await this.pdfService.StampPdfAsync(
                 content,
                 CreateSignatureStamp(stamp, signatureIdentity.Image),
                 cancellationToken);
+        }
+
+        // A stamp that failed halfway can be tried again: the approval that was already recorded is used.
+        private async ValueTask EnsureApprovalAsync(
+            Approval approval,
+            CancellationToken cancellationToken)
+        {
+            List<Approval> existingApprovals =
+                await this.approvalService.RetrieveApprovalsByDocumentIdAsync(
+                    approval.DocumentId, cancellationToken);
+
+            if (existingApprovals.Count == 0)
+            {
+                await this.approvalService.AddApprovalAsync(
+                    approval, cancellationToken);
+            }
         }
 
         private static PdfStamp CreateSignatureStamp(PdfStamp stamp, byte[] image)
