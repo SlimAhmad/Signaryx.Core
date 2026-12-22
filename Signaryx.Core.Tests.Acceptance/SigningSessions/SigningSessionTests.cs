@@ -5,27 +5,21 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using Signaryx.Core.Brokers.DateTimes;
-using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Brokers.Storages;
+using Signaryx.Core.Clients;
+using Signaryx.Core.Models.Clients.SigningSessions.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
-using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
-using Signaryx.Core.Services.Foundations.AuditEvents;
-using Signaryx.Core.Services.Foundations.Participants;
-using Signaryx.Core.Services.Foundations.SigningSessions;
-using Signaryx.Core.Services.Orchestrations.SigningSessions;
-using Signaryx.Core.Services.Processings.AuditEvents;
-using Signaryx.Core.Services.Processings.Participants;
-using Signaryx.Core.Services.Processings.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 
 namespace Signaryx.Core.Tests.Acceptance.SigningSessions
@@ -47,42 +41,40 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            await using StorageBroker storageBroker =
-                this.clientBroker.CreateStorageBroker(databaseName);
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
 
-            ISigningSessionOrchestrationService signingSessionOrchestrationService =
-                CreateSigningSessionOrchestrationService(storageBroker);
-
-            SigningSession signingSession = CreateSigningSession();
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
 
             List<Participant> participants =
                 CreateParticipants(signingSession, signingOrders: [1, 2]);
 
             await StartSigningSessionAsync(
-                signingSessionOrchestrationService, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, cancellationToken);
 
             // when
             ValueTask<SigningSession> signOutOfTurnTask =
-                signingSessionOrchestrationService.SignDocumentAsync(
+                signaryxClient.SigningSessions.SignDocumentAsync(
                     CreateSigningAction(signingSession, participants[1]), cancellationToken);
 
-            await Assert.ThrowsAsync<SigningSessionOrchestrationDependencyValidationException>(
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 signOutOfTurnTask.AsTask);
 
             SigningSession partlySignedSession =
-                await signingSessionOrchestrationService.SignDocumentAsync(
+                await signaryxClient.SigningSessions.SignDocumentAsync(
                     CreateSigningAction(signingSession, participants[0]), cancellationToken);
 
             SigningSession completedSession =
-                await signingSessionOrchestrationService.SignDocumentAsync(
+                await signaryxClient.SigningSessions.SignDocumentAsync(
                     CreateSigningAction(signingSession, participants[1]), cancellationToken);
 
             SigningSession repeatedSession =
-                await signingSessionOrchestrationService.SignDocumentAsync(
+                await signaryxClient.SigningSessions.SignDocumentAsync(
                     CreateSigningAction(signingSession, participants[1]), cancellationToken);
 
             List<AuditEvent> auditTrail =
-                await signingSessionOrchestrationService.RetrieveAuditTrailAsync(
+                await signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
                     signingSession.TenantId, signingSession.Id, cancellationToken);
 
             // then
@@ -107,34 +99,32 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            await using StorageBroker storageBroker =
-                this.clientBroker.CreateStorageBroker(databaseName);
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
 
-            ISigningSessionOrchestrationService signingSessionOrchestrationService =
-                CreateSigningSessionOrchestrationService(storageBroker);
-
-            SigningSession signingSession = CreateSigningSession();
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
 
             List<Participant> participants =
                 CreateParticipants(signingSession, signingOrders: [1, 2]);
 
             await StartSigningSessionAsync(
-                signingSessionOrchestrationService, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, cancellationToken);
 
             // when
             SigningSession declinedSession =
-                await signingSessionOrchestrationService.DeclineDocumentAsync(
+                await signaryxClient.SigningSessions.DeclineDocumentAsync(
                     CreateSigningAction(signingSession, participants[0]), cancellationToken);
 
             ValueTask<SigningSession> signAfterDeclineTask =
-                signingSessionOrchestrationService.SignDocumentAsync(
+                signaryxClient.SigningSessions.SignDocumentAsync(
                     CreateSigningAction(signingSession, participants[1]), cancellationToken);
 
-            await Assert.ThrowsAsync<SigningSessionOrchestrationValidationException>(
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 signAfterDeclineTask.AsTask);
 
             List<AuditEvent> auditTrail =
-                await signingSessionOrchestrationService.RetrieveAuditTrailAsync(
+                await signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
                     signingSession.TenantId, signingSession.Id, cancellationToken);
 
             // then
@@ -151,37 +141,29 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            await using StorageBroker firstStorageBroker =
-                this.clientBroker.CreateStorageBroker(databaseName);
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
 
-            await using StorageBroker secondStorageBroker =
-                this.clientBroker.CreateStorageBroker(databaseName);
-
-            ISigningSessionOrchestrationService firstService =
-                CreateSigningSessionOrchestrationService(firstStorageBroker);
-
-            ISigningSessionOrchestrationService secondService =
-                CreateSigningSessionOrchestrationService(secondStorageBroker);
-
-            SigningSession signingSession = CreateSigningSession();
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
 
             List<Participant> participants =
                 CreateParticipants(signingSession, signingOrders: [1, 1]);
 
             await StartSigningSessionAsync(
-                firstService, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, cancellationToken);
 
             // when
             await Task.WhenAll(
-                SignWithRetryAsync(firstService, signingSession, participants[0], cancellationToken),
-                SignWithRetryAsync(secondService, signingSession, participants[1], cancellationToken));
+                SignWithRetryAsync(signaryxClient, signingSession, participants[0], cancellationToken),
+                SignWithRetryAsync(signaryxClient, signingSession, participants[1], cancellationToken));
 
             SigningSession storedSession =
-                await firstStorageBroker.SelectSigningSessionByIdAsync(
-                    signingSession.Id, cancellationToken);
+                await signaryxClient.SigningSessions.RetrieveSigningSessionByIdAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken);
 
             List<AuditEvent> auditTrail =
-                await firstService.RetrieveAuditTrailAsync(
+                await signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
                     signingSession.TenantId, signingSession.Id, cancellationToken);
 
             // then
@@ -206,16 +188,17 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             await using StorageBroker storageBroker =
                 this.clientBroker.CreateStorageBroker(databaseName);
 
-            ISigningSessionOrchestrationService signingSessionOrchestrationService =
-                CreateSigningSessionOrchestrationService(storageBroker);
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
 
-            SigningSession signingSession = CreateSigningSession();
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
 
             List<Participant> participants =
                 CreateParticipants(signingSession, signingOrders: [1]);
 
             await StartSigningSessionAsync(
-                signingSessionOrchestrationService, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, cancellationToken);
 
             await storageBroker.AuditEvents
                 .Where(auditEvent => auditEvent.SigningSessionId == signingSession.Id
@@ -226,17 +209,54 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 
             // when
             ValueTask<List<AuditEvent>> retrieveAuditTrailTask =
-                signingSessionOrchestrationService.RetrieveAuditTrailAsync(
+                signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
                     signingSession.TenantId, signingSession.Id, cancellationToken);
 
             // then
-            await Assert.ThrowsAsync<SigningSessionOrchestrationDependencyValidationException>(
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 retrieveAuditTrailTask.AsTask);
         }
 
-        // A request that loses a race is refused with a dependency validation error and can be repeated.
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldRefuseSessionIfDocumentIsNotTheStoredOneAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
+
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
+
+            signingSession.DocumentHash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
+
+            List<Participant> participants =
+                CreateParticipants(signingSession, signingOrders: [1]);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                signaryxClient.SigningSessions.CreateSigningSessionAsync(
+                    signingSession, participants, cancellationToken);
+
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
+                createSigningSessionTask.AsTask);
+
+            ValueTask<SigningSession> retrieveSigningSessionTask =
+                signaryxClient.SigningSessions.RetrieveSigningSessionByIdAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
+                retrieveSigningSessionTask.AsTask);
+        }
+
+        // A request that loses a race is refused with a validation error and can be repeated.
         private static async Task SignWithRetryAsync(
-            ISigningSessionOrchestrationService signingSessionOrchestrationService,
+            ISignaryxClient signaryxClient,
             SigningSession signingSession,
             Participant participant,
             CancellationToken cancellationToken)
@@ -245,65 +265,57 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 
             try
             {
-                await signingSessionOrchestrationService.SignDocumentAsync(
+                await signaryxClient.SigningSessions.SignDocumentAsync(
                     signingAction, cancellationToken);
             }
-            catch (SigningSessionOrchestrationDependencyValidationException)
+            catch (SigningSessionClientValidationException)
             {
-                await signingSessionOrchestrationService.SignDocumentAsync(
+                await signaryxClient.SigningSessions.SignDocumentAsync(
                     signingAction, cancellationToken);
             }
         }
 
         private static async ValueTask StartSigningSessionAsync(
-            ISigningSessionOrchestrationService signingSessionOrchestrationService,
+            ISignaryxClient signaryxClient,
             SigningSession signingSession,
             List<Participant> participants,
             CancellationToken cancellationToken)
         {
-            await signingSessionOrchestrationService.CreateSigningSessionAsync(
+            await signaryxClient.SigningSessions.CreateSigningSessionAsync(
                 signingSession, participants, cancellationToken);
 
-            await signingSessionOrchestrationService.StartSigningSessionAsync(
+            await signaryxClient.SigningSessions.StartSigningSessionAsync(
                 CreateSigningAction(signingSession), cancellationToken);
         }
 
-        private static ISigningSessionOrchestrationService CreateSigningSessionOrchestrationService(
-            StorageBroker storageBroker)
-        {
-            var dateTimeBroker = new DateTimeBroker();
-            var loggingBroker = new LoggingBroker(NullLogger<LoggingBroker>.Instance);
-
-            return new SigningSessionOrchestrationService(
-                signingSessionProcessingService: new SigningSessionProcessingService(
-                    new SigningSessionService(storageBroker, dateTimeBroker, loggingBroker),
-                    dateTimeBroker,
-                    loggingBroker),
-
-                participantProcessingService: new ParticipantProcessingService(
-                    new ParticipantService(storageBroker, dateTimeBroker, loggingBroker),
-                    dateTimeBroker,
-                    loggingBroker),
-
-                auditEventProcessingService: new AuditEventProcessingService(
-                    new AuditEventService(storageBroker, dateTimeBroker, loggingBroker),
-                    dateTimeBroker,
-                    loggingBroker),
-
-                dateTimeBroker: dateTimeBroker,
-                loggingBroker: loggingBroker);
-        }
-
-        private static SigningSession CreateSigningSession()
+        private static async ValueTask<SigningSession> CreateSigningSessionAsync(
+            ISignaryxClient signaryxClient,
+            CancellationToken cancellationToken)
         {
             DateTimeOffset currentDate = DateTimeOffset.UtcNow;
+            Guid documentId = Guid.NewGuid();
+
+            var document = new Document
+            {
+                Id = documentId,
+                TenantId = Guid.NewGuid(),
+                OriginalDocumentId = documentId,
+                Version = 1,
+                Name = "Offer letter.pdf",
+                ContentType = "application/pdf",
+                CreatedDate = currentDate
+            };
+
+            Document storedDocument =
+                await signaryxClient.Documents.AddDocumentAsync(
+                    document, new MemoryStream(Encoding.UTF8.GetBytes("Offer letter")), cancellationToken);
 
             return new SigningSession
             {
                 Id = Guid.NewGuid(),
-                TenantId = Guid.NewGuid(),
-                DocumentId = Guid.NewGuid(),
-                DocumentHash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                TenantId = storedDocument.TenantId,
+                DocumentId = storedDocument.Id,
+                DocumentHash = storedDocument.Hash,
                 Status = SigningSessionStatus.Created,
                 ExpirationDate = currentDate.AddDays(7),
                 CreatedBy = Guid.NewGuid().ToString(),
