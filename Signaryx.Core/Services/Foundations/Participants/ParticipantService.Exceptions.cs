@@ -82,6 +82,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutParticipantException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedParticipantServiceException =
