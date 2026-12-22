@@ -72,7 +72,9 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 await this.signingSessionOrchestrationService.CreateSigningSessionAsync(
                     signingSession, participants, cancellationToken);
 
-            if (signatureFields.Count > 0)
+            // A repeated request must not add places to sign to a session that people already sign.
+            if (createdSigningSession.Status is SigningSessionStatus.Created
+                && signatureFields.Count > 0)
             {
                 await this.signatureFieldOrchestrationService.EnsureSignatureFieldsAsync(
                     createdSigningSession.Id, signatureFields, cancellationToken);
