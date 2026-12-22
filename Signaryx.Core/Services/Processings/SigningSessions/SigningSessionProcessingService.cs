@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Processings.SigningSessions
@@ -32,8 +33,18 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             SigningSession signingSession,
             CancellationToken cancellationToken = default)
         {
-            return await this.signingSessionService.AddSigningSessionAsync(
-                signingSession, cancellationToken);
+            try
+            {
+                return await this.signingSessionService.AddSigningSessionAsync(
+                    signingSession, cancellationToken);
+            }
+            catch (SigningSessionDependencyValidationException signingSessionDependencyValidationException)
+                when (signingSessionDependencyValidationException.InnerException
+                    is AlreadyExistsSigningSessionException)
+            {
+                return await this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    signingSession.Id, cancellationToken);
+            }
         }
     }
 }
