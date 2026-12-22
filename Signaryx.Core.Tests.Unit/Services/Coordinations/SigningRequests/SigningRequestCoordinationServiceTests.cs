@@ -15,6 +15,7 @@ using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Coordinations.SigningRequests;
@@ -144,6 +145,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                     innerException),
 
                 new SigningSessionOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationDependencyValidationException(
                     message: GetRandomString(),
                     innerException)
             };
