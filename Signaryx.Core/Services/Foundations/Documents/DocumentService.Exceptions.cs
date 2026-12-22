@@ -17,15 +17,15 @@ namespace Signaryx.Core.Services.Foundations.Documents
 {
     internal partial class DocumentService
     {
-        private delegate ValueTask<Document> ReturningDocumentFunction();
+        private delegate ValueTask<T> ReturningFunction<T>();
 
-        private async ValueTask<Document> TryCatch(
-            ReturningDocumentFunction returningDocumentFunction,
+        private async ValueTask<T> TryCatch<T>(
+            ReturningFunction<T> returningFunction,
             CancellationToken cancellationToken)
         {
             try
             {
-                return await returningDocumentFunction();
+                return await returningFunction();
             }
             catch (NullDocumentException nullDocumentException)
             {
