@@ -219,5 +219,10 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return signingSession;
         }, cancellationToken);
+
+        public ValueTask<SigningSession> DeclineDocumentAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
