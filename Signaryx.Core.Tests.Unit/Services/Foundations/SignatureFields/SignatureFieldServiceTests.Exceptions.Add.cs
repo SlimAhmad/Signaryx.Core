@@ -268,5 +268,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SignatureField someSignatureField = CreateRandomSignatureField(randomDateTimeOffset);
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSignatureFieldServiceException =
+                new FailedSignatureFieldServiceException(
+                    message: "Failed signature field service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedSignatureFieldServiceException =
+                new SignatureFieldServiceException(
+                    message: "Signature field service error occurred, contact support.",
+                    innerException: failedSignatureFieldServiceException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSignatureFieldAsync(someSignatureField, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SignatureField> addSignatureFieldTask =
+                this.signatureFieldService.AddSignatureFieldAsync(
+                    someSignatureField, randomCancellationToken);
+
+            SignatureFieldServiceException actualSignatureFieldServiceException =
+                await Assert.ThrowsAsync<SignatureFieldServiceException>(
+                    addSignatureFieldTask.AsTask);
+
+            // then
+            actualSignatureFieldServiceException.Should()
+                .BeEquivalentTo(expectedSignatureFieldServiceException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureFieldAsync(someSignatureField, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureFieldServiceException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
