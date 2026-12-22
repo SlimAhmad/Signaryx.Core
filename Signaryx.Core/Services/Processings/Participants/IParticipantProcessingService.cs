@@ -1,0 +1,21 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+
+namespace Signaryx.Core.Services.Processings.Participants
+{
+    internal interface IParticipantProcessingService
+    {
+        ValueTask<List<Participant>> EnsureParticipantsAsync(
+            Guid signingSessionId,
+            List<Participant> participants,
+            CancellationToken cancellationToken = default);
+    }
+}
