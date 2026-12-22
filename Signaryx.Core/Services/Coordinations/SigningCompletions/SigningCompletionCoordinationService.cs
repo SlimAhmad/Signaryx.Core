@@ -158,6 +158,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(documentId, cancellationToken);
 
