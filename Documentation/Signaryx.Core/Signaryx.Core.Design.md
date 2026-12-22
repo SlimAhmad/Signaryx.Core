@@ -115,6 +115,19 @@ dotnet ef migrations add <Name> --project Signaryx.SqlServer --startup-project S
 dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project Signaryx.PostgreSql
 ```
 
+## Saved signatures and approvals
+
+- A `SignatureIdentity` row is one person's saved signature, with its image. A new signature is a new row, so
+  an old approval always points to the image it used.
+- An `Approval` row records who approved which document version, its hash, the signature used and when. The
+  database allows one approval per document version, so a changed document needs a new one.
+- `StampingOrchestrationService` stamps only if the approver owns the signature, both belong to the same tenant,
+  and the signature is effective and not revoked. It records the approval before stamping.
+- Repeating the same approval stamps again and adds no second approval, so a failed stamp can be retried.
+  Approving the same version with other details is refused.
+- It does not check that the content matches `DocumentHash`. `ApprovalCoordinationService` must do that,
+  because it reads the document. The application must confirm who the approver is before calling Signaryx.
+
 ## Cancellation
 
 - Every asynchronous method on a broker, service or client ends with a `CancellationToken`. Support
@@ -135,5 +148,5 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
-- `DocumentTests` builds the services itself until the public client exists.
+- `DocumentTests` and `StampingTests` build the services themselves until the public client exists.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
