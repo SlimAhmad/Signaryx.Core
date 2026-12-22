@@ -23,10 +23,11 @@ namespace Signaryx.Core.Services.Foundations.Codes
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<string> GenerateCodeAsync(
-            CancellationToken cancellationToken = default)
+        public ValueTask<string> GenerateCodeAsync(
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             return await this.codeBroker.GenerateCodeAsync(cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
