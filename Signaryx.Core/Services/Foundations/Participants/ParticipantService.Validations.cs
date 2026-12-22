@@ -64,10 +64,16 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             ValidateParticipantIsNotNull(participant);
 
+            if (participant.Status is not ParticipantStatus.Pending)
+            {
+                await ValidateCompletionAsync(participant);
+            }
+        }
+
+        private async ValueTask ValidateCompletionAsync(Participant participant)
+        {
             Validate(
                 (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
-
-                (Rule: IsPending(participant.Status), Parameter: nameof(Participant.Status)),
 
                 (Rule: IsInvalid(participant.CompletedDate.GetValueOrDefault()),
                 Parameter: nameof(Participant.CompletedDate)));
@@ -86,7 +92,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
             }
         }
 
-        // A participant completes once, so only the status and its date may ever change.
+        // A participant completes once, so only the status and the dates that Signaryx fills in may change.
         private static void ValidateAgainstStorageParticipant(
             Participant participant,
             Participant storageParticipant)
@@ -175,12 +181,6 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = date is not null,
             Message = "Must be empty when added"
-        };
-
-        private static dynamic IsPending(ParticipantStatus status) => new
-        {
-            Condition = status == ParticipantStatus.Pending,
-            Message = "Must be Signed or Declined"
         };
 
         private static dynamic IsAlreadyCompleted(ParticipantStatus storageStatus) => new
