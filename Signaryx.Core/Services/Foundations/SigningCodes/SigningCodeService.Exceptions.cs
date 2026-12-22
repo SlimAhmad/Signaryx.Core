@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageSigningCodeException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsSigningCodeException =
+                    new AlreadyExistsSigningCodeException(
+                        message: "Signing code with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsSigningCodeException);
+            }
         }
 
         private async ValueTask<SigningCodeValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             await this.loggingBroker.LogCriticalAsync(signingCodeDependencyException);
 
             return signingCodeDependencyException;
+        }
+
+        private async ValueTask<SigningCodeDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingCodeDependencyValidationException =
+                new SigningCodeDependencyValidationException(
+                    message: "Signing code dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeDependencyValidationException);
+
+            return signingCodeDependencyValidationException;
         }
     }
 }
