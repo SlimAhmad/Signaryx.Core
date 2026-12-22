@@ -123,5 +123,58 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             return new TheoryData<byte[]>(invalidPdfs);
         }
+
+        [Theory]
+        [MemberData(nameof(SignedPdfs))]
+        public async Task ShouldThrowValidationExceptionOnStampIfPdfIsSignedAsync(byte[] signedPdf)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(signedPdf);
+            PdfStamp stamp = CreateStamp(CreateImage());
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+            PdfEngineValidationException actualPdfEngineValidationException =
+                await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
+
+            // then
+            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+
+            actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfException>()
+                .Which.Message.Should().Be("PDF is already signed. Stamping it would break its signatures.");
+        }
+
+        public static TheoryData<byte[]> SignedPdfs()
+        {
+            const string Signature =
+                "<< /Type /Sig /Filter /Adobe.PPKLite /ByteRange [0 0 0 0] /Contents <00> >>";
+
+            byte[][] signedPdfs =
+            [
+                CreatePdf(
+                    catalogEntries: "/AcroForm << /Fields [5 0 R] >>",
+                    extraObjects: ["<< /FT /Sig /T (Company) /V 6 0 R >>", Signature]),
+
+                CreatePdf(
+                    catalogEntries: "/AcroForm << /Fields [5 0 R] >>",
+                    extraObjects:
+                    [
+                        "<< /FT /Sig /T (Company) /Kids [6 0 R] >>",
+                        "<< /T (First) /Parent 5 0 R /V 7 0 R >>",
+                        Signature
+                    ]),
+
+                CreatePdf(
+                    catalogEntries: "/Perms << /DocMDP 5 0 R >>",
+                    extraObjects: [Signature])
+            ];
+
+            return new TheoryData<byte[]>(signedPdfs);
+        }
     }
 }
