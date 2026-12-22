@@ -35,5 +35,9 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
 
         ValueTask<bool> CanSealPdfsAsync(
             CancellationToken cancellationToken = default);
+
+        ValueTask<Stream> SealPdfAsync(
+            Stream content,
+            CancellationToken cancellationToken = default);
     }
 }
