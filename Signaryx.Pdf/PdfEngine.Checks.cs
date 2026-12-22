@@ -3,14 +3,18 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
+using Signaryx.Pdf.Models.Exceptions;
 using SimpleSign.Core.Policies;
 using SimpleSign.Core.Validation;
+using SimpleSign.PAdES.Inspection;
 using SimpleSign.PAdES.Validation;
 
 namespace Signaryx.Pdf
@@ -26,6 +30,8 @@ namespace Signaryx.Pdf
         {
             cancellationToken.ThrowIfCancellationRequested();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
+            PdfInspectionResult inspection = await InspectPdfAsync(pdf, cancellationToken);
+            ValidateIsNotEncrypted(inspection);
 
             var validator = new PdfSignatureValidator(
                 this.httpClientProvider,
@@ -57,6 +63,39 @@ namespace Signaryx.Pdf
                 policy.With(
                     $"SignatureConstraints/BasicSignatureConstraints/{constraint}",
                     new PolicyConstraint(ConstraintLevel.Fail)));
+        }
+
+        private static async ValueTask<PdfInspectionResult> InspectPdfAsync(
+            byte[] pdf,
+            CancellationToken cancellationToken)
+        {
+            PdfInspectionResult inspection = await FindSignaturesAsync(pdf, cancellationToken);
+
+            // The signing library finds no signatures in a PDF that is cut short, instead of refusing it.
+            if (inspection.HasSignatures is false)
+            {
+                using PdfDocument document = OpenPdf(new MemoryStream(pdf));
+            }
+
+            return inspection;
+        }
+
+        private static async ValueTask<PdfInspectionResult> FindSignaturesAsync(
+            byte[] pdf,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await PdfSignatureInspector.InspectAsync(
+                    new MemoryStream(pdf), cancellationToken: cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF could not be opened. It may be damaged or password protected.",
+                    innerException: exception,
+                    data: exception.Data);
+            }
         }
 
         private static async ValueTask<byte[]> ReadPdfAsync(Stream content, CancellationToken cancellationToken)
