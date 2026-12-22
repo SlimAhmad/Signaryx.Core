@@ -28,7 +28,15 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 Parameter: nameof(AuditEvent.DocumentHash)),
                 (Rule: IsInvalidHash(auditEvent.Hash), Parameter: nameof(AuditEvent.Hash)),
                 (Rule: IsInvalid(auditEvent.CreatedDate),
-                Parameter: nameof(AuditEvent.CreatedDate)));
+                Parameter: nameof(AuditEvent.CreatedDate)),
+                (Rule: IsLongerThan(auditEvent.ActorId, maxLength: 255),
+                Parameter: nameof(AuditEvent.ActorId)),
+                (Rule: IsLongerThan(auditEvent.Detail, maxLength: 1000),
+                Parameter: nameof(AuditEvent.Detail)),
+                (Rule: IsLongerThan(auditEvent.IpAddress, maxLength: 45),
+                Parameter: nameof(AuditEvent.IpAddress)),
+                (Rule: IsLongerThan(auditEvent.UserAgent, maxLength: 512),
+                Parameter: nameof(AuditEvent.UserAgent)));
         }
 
         private static void ValidateAuditEventIsNotNull(AuditEvent auditEvent)
@@ -72,6 +80,12 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
 
         private static bool IsSha256Hash(string hash) =>
             hash is { Length: 64 } && hash.All(Char.IsAsciiHexDigitLower);
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
+        };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
