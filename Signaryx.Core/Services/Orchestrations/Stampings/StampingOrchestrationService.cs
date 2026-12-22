@@ -49,6 +49,7 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         {
             ValidateIsNotNull(approval, name: "Approval");
             ValidateIsNotNull(content, name: "PDF content");
+            ValidateIsNotNull(stamp, name: "PDF stamp");
 
             SignatureIdentity signatureIdentity =
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
