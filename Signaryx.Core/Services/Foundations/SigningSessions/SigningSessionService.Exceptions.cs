@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageSigningSessionException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsSigningSessionException =
+                    new AlreadyExistsSigningSessionException(
+                        message: "Signing session with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsSigningSessionException);
+            }
         }
 
         private async ValueTask<SigningSessionValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             await this.loggingBroker.LogCriticalAsync(signingSessionDependencyException);
 
             return signingSessionDependencyException;
+        }
+
+        private async ValueTask<SigningSessionDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingSessionDependencyValidationException =
+                new SigningSessionDependencyValidationException(
+                    message: "Signing session dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionDependencyValidationException);
+
+            return signingSessionDependencyValidationException;
         }
     }
 }
