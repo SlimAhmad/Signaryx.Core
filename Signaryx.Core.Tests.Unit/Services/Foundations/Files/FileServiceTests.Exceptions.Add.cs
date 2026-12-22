@@ -68,5 +68,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Files
             this.fileBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnAddIfStorageErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someFilePath = GetRandomString();
+            Stream someContent = CreateRandomStream();
+            var ioException = new IOException(message: GetRandomString());
+            ioException.Data.Add("ErrorCode", new List<string> { "IOError" });
+
+            var failedFileStorageException =
+                new FailedFileStorageException(
+                    message: "Failed file storage error occurred, contact support.",
+                    innerException: ioException,
+                    data: ioException.Data);
+
+            var expectedFileDependencyException =
+                new FileDependencyException(
+                    message: "File dependency error occurred, contact support.",
+                    innerException: failedFileStorageException);
+
+            this.fileBrokerMock.Setup(broker =>
+                broker.WriteFileAsync(someFilePath, someContent, randomCancellationToken))
+                    .ThrowsAsync(ioException);
+
+            // when
+            ValueTask<string> addFileTask =
+                this.fileService.AddFileAsync(
+                    someFilePath, someContent, randomCancellationToken);
+
+            FileDependencyException actualFileDependencyException =
+                await Assert.ThrowsAsync<FileDependencyException>(
+                    addFileTask.AsTask);
+
+            // then
+            actualFileDependencyException.Should()
+                .BeEquivalentTo(expectedFileDependencyException);
+
+            this.fileBrokerMock.Verify(broker =>
+                broker.WriteFileAsync(someFilePath, someContent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedFileDependencyException))),
+                        Times.Once);
+
+            this.fileBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
