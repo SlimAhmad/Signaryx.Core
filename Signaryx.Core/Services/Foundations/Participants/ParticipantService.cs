@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -39,5 +41,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
             return await this.storageBroker.InsertParticipantAsync(
                 participant, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<List<Participant>> RetrieveParticipantsBySigningSessionIdAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
