@@ -80,5 +80,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfParticipantAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant someParticipant = CreateRandomParticipant(randomDateTimeOffset);
+            var duplicateKeyException = new DuplicateKeyException(GetRandomString());
+            duplicateKeyException.Data.Add("ErrorCode", new List<string> { "DuplicateKeyException" });
+
+            var alreadyExistsParticipantException =
+                new AlreadyExistsParticipantException(
+                    message: "Participant with the same id already exists.",
+                    innerException: duplicateKeyException,
+                    data: duplicateKeyException.Data);
+
+            var expectedParticipantDependencyValidationException =
+                new ParticipantDependencyValidationException(
+                    message: "Participant dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsParticipantException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    someParticipant, randomCancellationToken);
+
+            ParticipantDependencyValidationException actualParticipantDependencyValidationException =
+                await Assert.ThrowsAsync<ParticipantDependencyValidationException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantDependencyValidationException.Should()
+                .BeEquivalentTo(expectedParticipantDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantDependencyValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
