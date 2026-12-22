@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,7 +38,9 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
                 content, stamp, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<bool> CanSealPdfsAsync(CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        public async ValueTask<bool> CanSealPdfsAsync(CancellationToken cancellationToken = default)
+        {
+            return await this.pdfEngineBroker.CanSealPdfsAsync(cancellationToken);
+        }
     }
 }
