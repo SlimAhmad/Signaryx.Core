@@ -4,7 +4,9 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Data.Common;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -54,6 +56,12 @@ namespace Signaryx.Core.Brokers.Storages
 
             this.storageBrokerProvider.ConfigureModel(modelBuilder);
         }
+
+        private async ValueTask<List<T>> SelectAllAsync<T>(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            where T : class =>
+            await this.Set<T>().Where(predicate).ToListAsync(cancellationToken);
 
         private async ValueTask<T> SelectAsync<T>(
             Expression<Func<T, bool>> predicate,
