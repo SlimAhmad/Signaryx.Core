@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants;
@@ -13,6 +15,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
     {
         ValueTask<Participant> AddParticipantAsync(
             Participant participant,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<Participant>> RetrieveParticipantsBySigningSessionIdAsync(
+            Guid signingSessionId,
             CancellationToken cancellationToken = default);
     }
 }
