@@ -28,7 +28,12 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             Validate(
                 (Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)),
-                (Rule: IsEmpty(participants), Parameter: nameof(participants)));
+                (Rule: IsEmpty(participants), Parameter: nameof(participants)),
+
+                (Rule: IsOutside(participants, signingSessionId),
+                Parameter: nameof(Participant.SigningSessionId)),
+
+                (Rule: IsRepeated(participants), Parameter: nameof(Participant.Id)));
         }
 
         private static dynamic IsInvalid(Guid id) => new
@@ -41,6 +46,18 @@ namespace Signaryx.Core.Services.Processings.Participants
         {
             Condition = participants.Count == 0,
             Message = "At least one is required"
+        };
+
+        private static dynamic IsOutside(List<Participant> participants, Guid signingSessionId) => new
+        {
+            Condition = participants.Any(participant => participant.SigningSessionId != signingSessionId),
+            Message = "Must be the same for every participant"
+        };
+
+        private static dynamic IsRepeated(List<Participant> participants) => new
+        {
+            Condition = participants.Select(participant => participant.Id).Distinct().Count() != participants.Count,
+            Message = "Must be different for every participant"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
