@@ -80,6 +80,14 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationDependencyValidationException);
             }
+            catch (SignatureFieldOrchestrationDependencyException signatureFieldOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldOrchestrationDependencyException);
+            }
+            catch (SignatureFieldOrchestrationServiceException signatureFieldOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldOrchestrationServiceException);
+            }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
