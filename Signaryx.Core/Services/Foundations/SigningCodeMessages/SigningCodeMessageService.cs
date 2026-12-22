@@ -24,14 +24,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningCodeMessage> SendSigningCodeMessageAsync(
+        public ValueTask<SigningCodeMessage> SendSigningCodeMessageAsync(
             SigningCodeMessage signingCodeMessage,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningCodeMessageIsNotNull(signingCodeMessage);
+
             await this.signingCodeSenderBroker.SendSigningCodeAsync(
                 signingCodeMessage, cancellationToken);
 
             return signingCodeMessage;
-        }
+        }, cancellationToken);
     }
 }

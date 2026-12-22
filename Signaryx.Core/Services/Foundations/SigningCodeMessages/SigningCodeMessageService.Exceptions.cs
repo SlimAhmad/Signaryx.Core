@@ -1,0 +1,44 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.SigningCodeMessages.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
+{
+    internal partial class SigningCodeMessageService
+    {
+        private delegate ValueTask<T> ReturningFunction<T>();
+
+        private async ValueTask<T> TryCatch<T>(
+            ReturningFunction<T> returningFunction,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await returningFunction();
+            }
+            catch (NullSigningCodeMessageException nullSigningCodeMessageException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(nullSigningCodeMessageException);
+            }
+        }
+
+        private async ValueTask<SigningCodeMessageValidationException>
+            CreateAndLogValidationExceptionAsync(Xeption exception)
+        {
+            var signingCodeMessageValidationException =
+                new SigningCodeMessageValidationException(
+                    message: "Signing code message validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeMessageValidationException);
+
+            return signingCodeMessageValidationException;
+        }
+    }
+}
