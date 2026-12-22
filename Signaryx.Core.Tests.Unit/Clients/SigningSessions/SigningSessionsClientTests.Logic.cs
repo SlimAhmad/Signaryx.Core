@@ -123,24 +123,25 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
                 TestContext.Current.CancellationToken;
 
             var inputSigningAction = new SigningAction();
+            byte[] inputImage = Guid.NewGuid().ToByteArray();
             var expectedSigningSession = new SigningSession();
 
             this.signingRequestCoordinationServiceMock.Setup(service =>
                 service.SignDocumentAsync(
-                    inputSigningAction, randomCancellationToken))
+                    inputSigningAction, inputImage, randomCancellationToken))
                         .ReturnsAsync(expectedSigningSession);
 
             // when
             SigningSession actualSigningSession =
                 await this.signingSessionsClient.SignDocumentAsync(
-                    inputSigningAction, randomCancellationToken);
+                    inputSigningAction, inputImage, randomCancellationToken);
 
             // then
             actualSigningSession.Should().BeSameAs(expectedSigningSession);
 
             this.signingRequestCoordinationServiceMock.Verify(service =>
                 service.SignDocumentAsync(
-                    inputSigningAction, randomCancellationToken),
+                    inputSigningAction, inputImage, randomCancellationToken),
                         Times.Once);
 
             this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();

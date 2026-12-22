@@ -99,6 +99,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
 
         public ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
+            byte[] signatureImage,
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {

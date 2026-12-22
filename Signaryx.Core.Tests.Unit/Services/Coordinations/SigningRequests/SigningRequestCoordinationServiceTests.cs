@@ -190,6 +190,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             };
         }
 
+        private static byte[] GetRandomImage() =>
+            Guid.NewGuid().ToByteArray();
+
         private static SigningAction CreateRandomSigningAction()
         {
             var filler = new Filler<SigningAction>();

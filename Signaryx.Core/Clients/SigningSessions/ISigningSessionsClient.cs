@@ -40,6 +40,7 @@ namespace Signaryx.Core.Clients.SigningSessions
         /// </summary>
         ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
+            byte[] signatureImage,
             CancellationToken cancellationToken = default);
 
         /// <summary>Records that a participant declined, which closes the session.</summary>

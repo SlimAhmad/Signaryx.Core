@@ -55,22 +55,22 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             // when
             ValueTask<SigningSession> signOutOfTurnTask =
                 signaryxClient.SigningSessions.SignDocumentAsync(
-                    CreateSigningAction(signingSession, participants[1]), cancellationToken);
+                    CreateSigningAction(signingSession, participants[1]), signatureImage: null, cancellationToken);
 
             await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 signOutOfTurnTask.AsTask);
 
             SigningSession partlySignedSession =
                 await signaryxClient.SigningSessions.SignDocumentAsync(
-                    CreateSigningAction(signingSession, participants[0]), cancellationToken);
+                    CreateSigningAction(signingSession, participants[0]), signatureImage: null, cancellationToken);
 
             SigningSession completedSession =
                 await signaryxClient.SigningSessions.SignDocumentAsync(
-                    CreateSigningAction(signingSession, participants[1]), cancellationToken);
+                    CreateSigningAction(signingSession, participants[1]), signatureImage: null, cancellationToken);
 
             SigningSession repeatedSession =
                 await signaryxClient.SigningSessions.SignDocumentAsync(
-                    CreateSigningAction(signingSession, participants[1]), cancellationToken);
+                    CreateSigningAction(signingSession, participants[1]), signatureImage: null, cancellationToken);
 
             List<AuditEvent> auditTrail =
                 await signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
@@ -117,7 +117,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 
             ValueTask<SigningSession> signAfterDeclineTask =
                 signaryxClient.SigningSessions.SignDocumentAsync(
-                    CreateSigningAction(signingSession, participants[1]), cancellationToken);
+                    CreateSigningAction(signingSession, participants[1]), signatureImage: null, cancellationToken);
 
             await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 signAfterDeclineTask.AsTask);
@@ -265,12 +265,12 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             try
             {
                 await signaryxClient.SigningSessions.SignDocumentAsync(
-                    signingAction, cancellationToken);
+                    signingAction, signatureImage: null, cancellationToken);
             }
             catch (SigningSessionClientValidationException)
             {
                 await signaryxClient.SigningSessions.SignDocumentAsync(
-                    signingAction, cancellationToken);
+                    signingAction, signatureImage: null, cancellationToken);
             }
         }
 

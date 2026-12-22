@@ -23,6 +23,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 TestContext.Current.CancellationToken;
 
             SigningAction inputAction = CreateRandomSigningAction();
+            byte[] inputImage = GetRandomImage();
             SigningSession changedSigningSession = CreateRandomSigningSession();
             SigningSession expectedSigningSession = changedSigningSession.DeepClone();
 
@@ -35,7 +36,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             SigningSession actualSigningSession =
                 await this.signingRequestCoordinationService.SignDocumentAsync(
-                    inputAction, randomCancellationToken);
+                    inputAction, inputImage, randomCancellationToken);
 
             // then
             actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);

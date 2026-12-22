@@ -56,10 +56,11 @@ namespace Signaryx.Core.Clients.SigningSessions
 
         public async ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
+            byte[] signatureImage,
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.SignDocumentAsync(signingAction, cancellationToken), cancellationToken);
+                service.SignDocumentAsync(signingAction, signatureImage, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<SigningSession> DeclineDocumentAsync(

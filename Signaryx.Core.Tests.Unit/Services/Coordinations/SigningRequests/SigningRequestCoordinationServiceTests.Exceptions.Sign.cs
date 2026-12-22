@@ -28,6 +28,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 TestContext.Current.CancellationToken;
 
             SigningAction someAction = CreateRandomSigningAction();
+            byte[] someImage = GetRandomImage();
             var sequence = new MockSequence();
 
             var expectedException =
@@ -43,7 +44,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             ValueTask<SigningSession> signDocumentTask =
                 this.signingRequestCoordinationService.SignDocumentAsync(
-                    someAction, randomCancellationToken);
+                    someAction, someImage, randomCancellationToken);
 
             SigningRequestCoordinationDependencyValidationException actualException =
                 await Assert.ThrowsAsync<SigningRequestCoordinationDependencyValidationException>(
@@ -75,6 +76,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 TestContext.Current.CancellationToken;
 
             SigningAction someAction = CreateRandomSigningAction();
+            byte[] someImage = GetRandomImage();
             var sequence = new MockSequence();
 
             var expectedException =
@@ -89,7 +91,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             ValueTask<SigningSession> signDocumentTask =
                 this.signingRequestCoordinationService.SignDocumentAsync(
-                    someAction, randomCancellationToken);
+                    someAction, someImage, randomCancellationToken);
 
             SigningRequestCoordinationDependencyException actualException =
                 await Assert.ThrowsAsync<SigningRequestCoordinationDependencyException>(
@@ -119,6 +121,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 TestContext.Current.CancellationToken;
 
             SigningAction someAction = CreateRandomSigningAction();
+            byte[] someImage = GetRandomImage();
             var sequence = new MockSequence();
             var serviceException = new Exception(message: GetRandomString());
             serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
@@ -141,7 +144,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             ValueTask<SigningSession> signDocumentTask =
                 this.signingRequestCoordinationService.SignDocumentAsync(
-                    someAction, randomCancellationToken);
+                    someAction, someImage, randomCancellationToken);
 
             SigningRequestCoordinationServiceException actualException =
                 await Assert.ThrowsAsync<SigningRequestCoordinationServiceException>(
@@ -170,6 +173,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             using var cancellationTokenSource = new CancellationTokenSource();
             CancellationToken inputCancellationToken = cancellationTokenSource.Token;
             SigningAction someAction = CreateRandomSigningAction();
+            byte[] someImage = GetRandomImage();
             var sequence = new MockSequence();
             var operationCanceledException = new OperationCanceledException();
             OperationCanceledException expectedException = operationCanceledException;
@@ -182,7 +186,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             ValueTask<SigningSession> signDocumentTask =
                 this.signingRequestCoordinationService.SignDocumentAsync(
-                    someAction, inputCancellationToken);
+                    someAction, someImage, inputCancellationToken);
 
             OperationCanceledException actualException =
                 await Assert.ThrowsAsync<OperationCanceledException>(
@@ -204,12 +208,13 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // given
             var canceledToken = new CancellationToken(canceled: true);
             SigningAction someAction = CreateRandomSigningAction();
+            byte[] someImage = GetRandomImage();
             var sequence = new MockSequence();
 
             // when
             ValueTask<SigningSession> signDocumentTask =
                 this.signingRequestCoordinationService.SignDocumentAsync(
-                    someAction, canceledToken);
+                    someAction, someImage, canceledToken);
 
             // then
             await Assert.ThrowsAsync<OperationCanceledException>(
