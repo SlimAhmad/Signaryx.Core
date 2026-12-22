@@ -17,6 +17,7 @@ using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
@@ -251,6 +252,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             actualAuditEvent.Should().BeEquivalentTo(expectedAuditEvent, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertSignatureFieldAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureField inputSignatureField = CreateSignatureField(DateTimeOffset.UtcNow);
+            SignatureField expectedSignatureField = inputSignatureField.DeepClone();
+
+            // when
+            await storageBroker.InsertSignatureFieldAsync(inputSignatureField, cancellationToken);
+
+            SignatureField actualSignatureField =
+                await storageBroker.SignatureFields.SingleAsync(
+                    signatureField => signatureField.Id == inputSignatureField.Id, cancellationToken);
+
+            // then
+            actualSignatureField.Should().BeEquivalentTo(expectedSignatureField, options =>
                 options.Using<DateTimeOffset>(context =>
                     context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
                         .WhenTypeIs<DateTimeOffset>());
@@ -712,6 +742,25 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             actualAuditEvents.Should().ContainSingle()
                 .Which.Id.Should().Be(existingAuditEvent.Id);
+        }
+
+        private static SignatureField CreateSignatureField(DateTimeOffset createdDate)
+        {
+            return new SignatureField
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                SigningSessionId = Guid.NewGuid(),
+                ParticipantId = Guid.NewGuid(),
+                PageNumber = 1,
+                Left = 0.1,
+                Top = 0.7,
+                Width = 0.3,
+                Height = 0.1,
+                Image = null,
+                SignedDate = null,
+                CreatedDate = createdDate
+            };
         }
     }
 }

@@ -1,0 +1,140 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
+
+namespace Signaryx.Core.Services.Foundations.SignatureFields
+{
+    internal partial class SignatureFieldService
+    {
+        // Rounded fractions, such as 0.6666667 and 0.3333334, can add up to slightly more than 1.
+        private const double RoundingTolerance = 0.000001;
+
+        private async ValueTask ValidateSignatureFieldOnAddAsync(SignatureField signatureField)
+        {
+            ValidateSignatureFieldIsNotNull(signatureField);
+
+            Validate(
+                (Rule: IsInvalid(signatureField.Id), Parameter: nameof(SignatureField.Id)),
+
+                (Rule: IsInvalid(signatureField.TenantId),
+                Parameter: nameof(SignatureField.TenantId)),
+
+                (Rule: IsInvalid(signatureField.SigningSessionId),
+                Parameter: nameof(SignatureField.SigningSessionId)),
+
+                (Rule: IsInvalid(signatureField.ParticipantId),
+                Parameter: nameof(SignatureField.ParticipantId)),
+
+                (Rule: IsInvalid(signatureField.PageNumber),
+                Parameter: nameof(SignatureField.PageNumber)),
+
+                (Rule: IsInvalidPosition(signatureField.Left),
+                Parameter: nameof(SignatureField.Left)),
+
+                (Rule: IsInvalidPosition(signatureField.Top),
+                Parameter: nameof(SignatureField.Top)),
+
+                (Rule: IsInvalidLength(signatureField.Left, signatureField.Width),
+                Parameter: nameof(SignatureField.Width)),
+
+                (Rule: IsInvalidLength(signatureField.Top, signatureField.Height),
+                Parameter: nameof(SignatureField.Height)),
+
+                (Rule: IsInvalid(signatureField.CreatedDate),
+                Parameter: nameof(SignatureField.CreatedDate)),
+
+                (Rule: IsNotEmpty(signatureField.Image), Parameter: nameof(SignatureField.Image)),
+
+                (Rule: IsNotEmpty(signatureField.SignedDate),
+                Parameter: nameof(SignatureField.SignedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signatureField.CreatedDate),
+                Parameter: nameof(SignatureField.CreatedDate)));
+        }
+
+        private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
+        {
+            if (signatureField is null)
+            {
+                throw new NullSignatureFieldException(
+                    message: "Signature field is null.");
+            }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(int pageNumber) => new
+        {
+            Condition = pageNumber < 1,
+            Message = "Must be 1 or higher"
+        };
+
+        private static dynamic IsInvalidLength(double position, double length) => new
+        {
+            Condition = length is not > 0 || position + length > 1 + RoundingTolerance,
+            Message = "Must be more than 0 and stay on the page"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalidPosition(double position) => new
+        {
+            Condition = position is not (>= 0 and < 1),
+            Message = "Must be from 0 up to 1"
+        };
+
+        private static dynamic IsNotEmpty(object value) => new
+        {
+            Condition = value is not null,
+            Message = "Must be empty when added"
+        };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSignatureFieldException =
+                new InvalidSignatureFieldException(
+                    message: "Signature field is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSignatureFieldException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSignatureFieldException.ThrowIfContainsErrors();
+        }
+    }
+}
