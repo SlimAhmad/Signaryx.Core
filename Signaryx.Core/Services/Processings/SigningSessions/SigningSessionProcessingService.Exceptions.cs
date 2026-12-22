@@ -5,6 +5,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Signaryx.Core.Models.Services.Processings.SigningSessions.Exceptions;
 using Xeptions;
 
@@ -30,6 +31,14 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningSessionProcessingException);
             }
+            catch (SigningSessionValidationException signingSessionValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionValidationException);
+            }
+            catch (SigningSessionDependencyValidationException signingSessionDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionDependencyValidationException);
+            }
         }
 
         private async ValueTask<SigningSessionProcessingValidationException>
@@ -43,6 +52,19 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionProcessingValidationException);
 
             return signingSessionProcessingValidationException;
+        }
+
+        private async ValueTask<SigningSessionProcessingDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingSessionProcessingDependencyValidationException =
+                new SigningSessionProcessingDependencyValidationException(
+                    message: "Signing session processing dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionProcessingDependencyValidationException);
+
+            return signingSessionProcessingDependencyValidationException;
         }
     }
 }
