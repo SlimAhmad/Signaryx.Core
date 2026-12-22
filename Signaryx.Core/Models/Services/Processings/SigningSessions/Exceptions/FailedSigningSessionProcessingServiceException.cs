@@ -11,7 +11,10 @@ namespace Signaryx.Core.Models.Services.Processings.SigningSessions.Exceptions
 {
     public class FailedSigningSessionProcessingServiceException : Xeption
     {
-        public FailedSigningSessionProcessingServiceException(string message, Exception innerException, IDictionary data)
+        public FailedSigningSessionProcessingServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }
