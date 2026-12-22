@@ -11,11 +11,14 @@ using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
 {
     internal partial class SigningRequestCoordinationService
     {
+        private const int MaximumImageSize = 1024 * 1024;
+
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
         {
             if (signingSession is null)
@@ -95,6 +98,35 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
         {
             Condition = participants.All(participant => participant.Id != participantId),
             Message = "Is not a participant of the signing session"
+        };
+
+        private static void ValidateSigningActionIsNotNull(SigningAction signingAction)
+        {
+            if (signingAction is null)
+            {
+                throw new NullSigningRequestCoordinationException(
+                    message: "Signing action is null.");
+            }
+        }
+
+        // Checked here too, because an image that cannot be saved must not be found after the signature is recorded.
+        private static void ValidateSignatureImage(byte[] signatureImage)
+        {
+            Validate(
+                (Rule: IsInvalid(signatureImage), Parameter: nameof(signatureImage)),
+                (Rule: IsTooLarge(signatureImage), Parameter: nameof(signatureImage)));
+        }
+
+        private static dynamic IsInvalid(byte[] image) => new
+        {
+            Condition = image is null || image.Length == 0,
+            Message = "Image is required"
+        };
+
+        private static dynamic IsTooLarge(byte[] image) => new
+        {
+            Condition = image?.Length > MaximumImageSize,
+            Message = "Must be 1 MB or smaller"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)

@@ -190,6 +190,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             };
         }
 
+        private static byte[] GetRandomImage() =>
+            Guid.NewGuid().ToByteArray();
+
         private static SigningAction CreateRandomSigningAction()
         {
             var filler = new Filler<SigningAction>();
@@ -232,6 +235,18 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                     nameof(SignatureField.ParticipantId),
                     "Is not a participant of the signing session"
                 }
+            };
+        }
+
+        public static TheoryData<byte[], string> InvalidSignatureImages()
+        {
+            const int maximumImageSize = 1024 * 1024;
+
+            return new TheoryData<byte[], string>
+            {
+                { null, "Image is required" },
+                { [], "Image is required" },
+                { new byte[maximumImageSize + 1], "Must be 1 MB or smaller" }
             };
         }
     }

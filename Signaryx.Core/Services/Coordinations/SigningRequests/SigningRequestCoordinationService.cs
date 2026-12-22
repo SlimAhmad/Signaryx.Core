@@ -99,13 +99,36 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
 
         public ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
+            byte[] signatureImage,
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
 
-            return await this.signingSessionOrchestrationService.SignDocumentAsync(
-                signingAction, cancellationToken);
+            List<SignatureField> signatureFields =
+                await RetrieveUnsignedSignatureFieldsAsync(signingAction, cancellationToken);
+
+            if (signatureFields.Count == 0)
+            {
+                return await this.signingSessionOrchestrationService.SignDocumentAsync(
+                    signingAction, cancellationToken);
+            }
+
+            ValidateSignatureImage(signatureImage);
+            signatureFields.ForEach(signatureField => signatureField.Image = signatureImage);
+            await ValidateSignaturesFitAsync(signingAction, signatureFields, cancellationToken);
+
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.SignDocumentAsync(
+                    signingAction, cancellationToken);
+
+            // Saved last, so a signature is never shown for someone who was refused. Repeating the request
+            // saves an image that is still missing.
+            await this.signatureFieldOrchestrationService.SignSignatureFieldsAsync(
+                signatureFields, cancellationToken);
+
+            return signingSession;
         }, cancellationToken);
 
         public ValueTask<SigningSession> DeclineDocumentAsync(
@@ -190,6 +213,43 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 SignedDate = signatureField.SignedDate,
                 CreatedDate = signatureField.CreatedDate
             };
+        }
+
+        private async ValueTask<List<SignatureField>> RetrieveUnsignedSignatureFieldsAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken)
+        {
+            List<SignatureField> signatureFields =
+                await this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
+            return signatureFields.Where(signatureField =>
+                signatureField.ParticipantId == signingAction.ParticipantId
+                    && signatureField.SignedDate is null)
+                        .ToList();
+        }
+
+        // A trial stamp proves that the image works before the signature is recorded.
+        private async ValueTask ValidateSignaturesFitAsync(
+            SigningAction signingAction,
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken)
+        {
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(
+                    document, cancellationToken);
+
+            await using Stream stampedContent =
+                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    content, signatureFields, cancellationToken);
         }
     }
 }

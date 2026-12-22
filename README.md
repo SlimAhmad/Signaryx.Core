@@ -97,6 +97,7 @@ SigningSession completedSession = await signaryxClient.SigningSessions.SignDocum
         ParticipantId = participant.Id,
         ActorId = "ada@example.com"
     },
+    signatureImage: null,
     cancellationToken);
 ```
 
