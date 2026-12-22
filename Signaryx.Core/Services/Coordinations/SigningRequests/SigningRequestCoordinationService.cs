@@ -115,6 +115,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                     signingAction, cancellationToken);
             }
 
+            ValidateSignatureImage(signatureImage);
             signatureFields.ForEach(signatureField => signatureField.Image = signatureImage);
             await ValidateSignaturesFitAsync(signingAction, signatureFields, cancellationToken);
 
