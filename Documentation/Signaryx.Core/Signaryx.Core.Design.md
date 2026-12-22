@@ -108,5 +108,8 @@ engine and its migrations.
 - Unit tests come first, in The Standard's order: logic, validations, exceptions. Each cycle is a
   `-> FAIL` commit followed by a `-> PASS` commit.
 - Acceptance tests use only the public client through a `ClientBroker`, against a real database and
-  emulated vendor APIs.
+  emulated vendor APIs. `ClientBroker` starts them with .NET Aspire from `Signaryx.Core.Tests.AppHost`,
+  once per test run.
+- The host starts SQL Server only. PostgreSQL joins it with the PostgreSQL storage provider.
+- `DatabaseTests` checks the host until client tests exist, and is then removed.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.

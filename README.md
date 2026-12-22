@@ -14,6 +14,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
+| `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
 | `Signaryx.Infrastructure` | Generates the GitHub workflows |
 
 The architecture is described in
@@ -21,7 +22,8 @@ The architecture is described in
 
 ## Build and test
 
-You need the .NET 10 SDK.
+You need the .NET 10 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server in
+a container for them.
 
 ```
 dotnet build Signaryx.slnx

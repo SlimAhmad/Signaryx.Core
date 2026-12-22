@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/Signaryx.Core/">
     <Project Path="Signaryx.Core.Tests.Acceptance/Signaryx.Core.Tests.Acceptance.csproj" />
+    <Project Path="Signaryx.Core.Tests.AppHost/Signaryx.Core.Tests.AppHost.csproj" />
     <Project Path="Signaryx.Core.Tests.Unit/Signaryx.Core.Tests.Unit.csproj" />
     <Project Path="Signaryx.Core/Signaryx.Core.csproj" />
   </Folder>
