@@ -113,6 +113,18 @@ namespace Signaryx.Core.Services.Processings.Participants
             }
         }
 
+        private static void ValidateTurn(Participant participant, List<Participant> participants) =>
+            Validate((Rule: IsNotTurn(participant, participants), Parameter: nameof(Participant.SigningOrder)));
+
+        private static dynamic IsNotTurn(Participant participant, List<Participant> participants) => new
+        {
+            Condition = participants.Any(other =>
+                other.SigningOrder < participant.SigningOrder
+                    && other.Status != ParticipantStatus.Signed),
+
+            Message = "Earlier participants must sign first"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =

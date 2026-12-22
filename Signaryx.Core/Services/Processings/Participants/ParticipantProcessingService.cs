@@ -91,6 +91,7 @@ namespace Signaryx.Core.Services.Processings.Participants
                 return participant;
             }
 
+            ValidateTurn(participant, participants);
             participant.Status = status;
 
             participant.CompletedDate =
