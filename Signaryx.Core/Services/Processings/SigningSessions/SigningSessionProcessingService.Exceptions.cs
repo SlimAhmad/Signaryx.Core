@@ -48,6 +48,11 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingSessionServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningSessionProcessingServiceException =
