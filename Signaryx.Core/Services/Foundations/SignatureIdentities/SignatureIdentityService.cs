@@ -65,6 +65,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         {
             await ValidateSignatureIdentityOnModifyAsync(signatureIdentity);
 
+            SignatureIdentity maybeSignatureIdentity =
+                await this.storageBroker.SelectSignatureIdentityByIdAsync(
+                    signatureIdentity.Id, cancellationToken);
+
+            ValidateSignatureIdentityIsFound(maybeSignatureIdentity, signatureIdentity.Id);
+
             return await this.storageBroker.UpdateSignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
         }, cancellationToken);
