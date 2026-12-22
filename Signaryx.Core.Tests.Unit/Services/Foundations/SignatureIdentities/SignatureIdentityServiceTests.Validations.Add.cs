@@ -1,0 +1,63 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
+{
+    public partial class SignatureIdentityServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfSignatureIdentityIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SignatureIdentity nullSignatureIdentity = null;
+
+            var nullSignatureIdentityException =
+                new NullSignatureIdentityException(
+                    message: "Signature identity is null.");
+
+            var expectedSignatureIdentityValidationException =
+                new SignatureIdentityValidationException(
+                    message: "Signature identity validation error occurred, fix the errors and try again.",
+                    innerException: nullSignatureIdentityException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentityService.AddSignatureIdentityAsync(
+                    nullSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityValidationException actualSignatureIdentityValidationException =
+                await Assert.ThrowsAsync<SignatureIdentityValidationException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualSignatureIdentityValidationException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureIdentityAsync(
+                    It.IsAny<SignatureIdentity>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
