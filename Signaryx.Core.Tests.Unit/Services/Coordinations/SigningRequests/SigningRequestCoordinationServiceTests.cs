@@ -1,0 +1,97 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
+using KellermanSoftware.CompareNetObjects;
+using Moq;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Services.Coordinations.SigningRequests;
+using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.SigningSessions;
+using Tynamix.ObjectFiller;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
+{
+    public partial class SigningRequestCoordinationServiceTests
+    {
+        private readonly Mock<IDocumentOrchestrationService> documentOrchestrationServiceMock;
+        private readonly Mock<ISigningSessionOrchestrationService> signingSessionOrchestrationServiceMock;
+        private readonly Mock<ILoggingBroker> loggingBrokerMock;
+        private readonly ISigningRequestCoordinationService signingRequestCoordinationService;
+
+        public SigningRequestCoordinationServiceTests()
+        {
+            this.documentOrchestrationServiceMock = new Mock<IDocumentOrchestrationService>(MockBehavior.Strict);
+            this.signingSessionOrchestrationServiceMock = new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
+            this.loggingBrokerMock = new Mock<ILoggingBroker>();
+
+            this.signingRequestCoordinationService = new SigningRequestCoordinationService(
+                documentOrchestrationService: this.documentOrchestrationServiceMock.Object,
+                signingSessionOrchestrationService: this.signingSessionOrchestrationServiceMock.Object,
+                loggingBroker: this.loggingBrokerMock.Object);
+        }
+
+        private void VerifyNoOtherCalls()
+        {
+            this.documentOrchestrationServiceMock.VerifyNoOtherCalls();
+            this.signingSessionOrchestrationServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        private static Expression<Func<Xeption, bool>> SameExceptionAs(Xeption expectedException) =>
+            actualException => actualException.SameExceptionAs(expectedException);
+
+        private static string GetRandomString() =>
+            new MnemonicString().GetValue();
+
+        private static DateTimeOffset GetRandomDateTimeOffset() =>
+            new DateTimeRange(earliestDate: DateTime.UnixEpoch).GetValue();
+
+        private static SigningSession CreateRandomSigningSession()
+        {
+            var filler = new Filler<SigningSession>();
+
+            filler.Setup()
+                .OnType<Guid>().Use(Guid.NewGuid)
+                .OnType<DateTimeOffset>().Use(GetRandomDateTimeOffset())
+                .OnType<DateTimeOffset?>().IgnoreIt();
+
+            return filler.Create();
+        }
+
+        private static List<Participant> CreateRandomParticipants()
+        {
+            var filler = new Filler<Participant>();
+
+            filler.Setup()
+                .OnType<Guid>().Use(Guid.NewGuid)
+                .OnType<DateTimeOffset>().Use(GetRandomDateTimeOffset())
+                .OnType<DateTimeOffset?>().IgnoreIt();
+
+            return filler.Create(count: 2).ToList();
+        }
+
+        private static Document CreateRandomDocument(SigningSession signingSession)
+        {
+            var filler = new Filler<Document>();
+
+            filler.Setup()
+                .OnType<Guid>().Use(Guid.NewGuid)
+                .OnType<DateTimeOffset>().Use(GetRandomDateTimeOffset())
+                .OnProperty(document => document.Id).Use(signingSession.DocumentId)
+                .OnProperty(document => document.TenantId).Use(signingSession.TenantId)
+                .OnProperty(document => document.Hash).Use(signingSession.DocumentHash);
+
+            return filler.Create();
+        }
+    }
+}
