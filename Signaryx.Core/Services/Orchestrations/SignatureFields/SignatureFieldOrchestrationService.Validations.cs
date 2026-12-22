@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -72,6 +73,19 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
                 && signatureField.Width == existingSignatureField.Width
                 && signatureField.Height == existingSignatureField.Height;
         }
+
+        private static void ValidateTenant(Guid tenantId, List<SignatureField> signatureFields)
+        {
+            Validate(
+                (Rule: IsOtherTenant(tenantId, signatureFields),
+                Parameter: nameof(SignatureField.TenantId)));
+        }
+
+        private static dynamic IsOtherTenant(Guid tenantId, List<SignatureField> signatureFields) => new
+        {
+            Condition = signatureFields.Any(signatureField => signatureField.TenantId != tenantId),
+            Message = "Does not match the signature fields"
+        };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {

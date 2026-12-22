@@ -122,5 +122,22 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
 
             return signatureFields;
         }, cancellationToken);
+
+        public ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            List<SignatureField> signatureFields =
+                await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateTenant(tenantId, signatureFields);
+
+            return signatureFields;
+        }, cancellationToken);
     }
 }
