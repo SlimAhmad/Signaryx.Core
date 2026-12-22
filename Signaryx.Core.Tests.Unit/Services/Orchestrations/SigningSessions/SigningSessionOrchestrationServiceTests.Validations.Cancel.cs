@@ -59,7 +59,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task ShouldThrowValidationExceptionOnCancelIfSigningActionIsInvalidAndLogItAsync(string invalidText)
+        public async Task ShouldThrowValidationExceptionOnCancelIfSigningActionIsInvalidAndLogItAsync(
+            string invalidText)
         {
             // given
             CancellationToken randomCancellationToken =
