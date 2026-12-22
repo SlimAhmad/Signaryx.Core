@@ -144,5 +144,76 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnSignedDocumentOnCreateIfItExistsAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession = CreateCompletedSigningSession();
+            Guid inputTenantId = retrievedSigningSession.TenantId;
+            Guid inputSigningSessionId = retrievedSigningSession.Id;
+            Document retrievedDocument = CreateRandomDocument(retrievedSigningSession);
+
+            List<SignatureField> retrievedSignatureFields =
+                CreateSignedSignatureFields(retrievedSigningSession);
+
+            Document signedDocument = CreateRandomDocument(retrievedSigningSession);
+            signedDocument.Id = inputSigningSessionId;
+            List<Document> retrievedDocuments = [retrievedDocument, signedDocument];
+            Document expectedDocument = signedDocument.DeepClone();
+
+            var sequence = new MockSequence();
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentByIdAsync(retrievedSigningSession.DocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSignatureFields);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocuments);
+
+            // when
+            Document actualDocument =
+                await this.signingCompletionCoordinationService.CreateSignedDocumentAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualDocument.Should().BeEquivalentTo(expectedDocument);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(retrievedSigningSession.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
