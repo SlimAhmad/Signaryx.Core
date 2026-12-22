@@ -31,7 +31,7 @@ Chromium and on one made by PDFsharp.
 | Cancelled before or during signing | Stops with `OperationCanceledException` |
 | Timestamp server down | Throws, and returns no unsigned or downgraded file |
 
-Not tested: Adobe Acrobat, public timestamp authorities, rotated pages and PDF/A.
+Not tested: Adobe Acrobat, public timestamp authorities and PDF/A.
 
 ## Rules the engine must follow
 
@@ -44,6 +44,8 @@ Not tested: Adobe Acrobat, public timestamp authorities, rotated pages and PDF/A
 4. **Reject encrypted PDFs before signing.** SimpleSign 0.19.0 signs them although its documentation says it refuses,
    and the result is damaged. `PdfSignatureInspector` does detect them.
 5. **Pin `System.Security.Cryptography.Pkcs`.** PDFsharp 6.2.4 brings in 8.0.1, which has known vulnerabilities.
+6. **Place stamps where the reader sees them.** PDFsharp ignores page rotation, the crop box and pages that do not
+   start at 0,0, so the engine moves and turns the stamp itself.
 
 ## Risks
 

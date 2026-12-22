@@ -36,7 +36,8 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
 
             // then
-            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+            actualPdfEngineValidationException.Message.Should()
+                .Be("PDF engine validation error occurred, fix the errors and try again.");
 
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfStampException>()
                 .Which.Message.Should().Be("PDF does not have the page to stamp.");
@@ -61,7 +62,8 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
 
             // then
-            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+            actualPdfEngineValidationException.Message.Should()
+                .Be("PDF engine validation error occurred, fix the errors and try again.");
 
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfStampException>()
                 .Which.Message.Should().Be("Stamp image must be a PNG or JPEG image.");
@@ -102,7 +104,8 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
 
             // then
-            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+            actualPdfEngineValidationException.Message.Should()
+                .Be("PDF engine validation error occurred, fix the errors and try again.");
 
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfException>()
                 .Which.Message.Should().Be("PDF could not be opened. It may be damaged or password protected.");
@@ -143,7 +146,8 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
 
             // then
-            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+            actualPdfEngineValidationException.Message.Should()
+                .Be("PDF engine validation error occurred, fix the errors and try again.");
 
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfException>()
                 .Which.Message.Should().Be("PDF is already signed. Stamping it would break its signatures.");

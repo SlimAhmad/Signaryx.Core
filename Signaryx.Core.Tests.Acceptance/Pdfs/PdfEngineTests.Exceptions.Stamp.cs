@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,10 +35,27 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await Assert.ThrowsAsync<PdfEngineDependencyException>(stampPdfTask.AsTask);
 
             // then
-            actualPdfEngineDependencyException.Message.Should().Be("PDF engine dependency error occurred, contact support.");
+            actualPdfEngineDependencyException.Message.Should()
+                .Be("PDF engine dependency error occurred, contact support.");
 
             actualPdfEngineDependencyException.InnerException.Should().BeOfType<FailedPdfEngineException>()
                 .Which.Message.Should().Be("Failed PDF engine error occurred, contact support.");
+        }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnStampIfCancelledAsync()
+        {
+            // given
+            var cancelledToken = new CancellationToken(canceled: true);
+            using var content = new MemoryStream(CreatePdf());
+            PdfStamp stamp = CreateStamp(CreateImage());
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfEngine.StampPdfAsync(content, stamp, cancelledToken);
+
+            // then
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(stampPdfTask.AsTask);
         }
     }
 }
