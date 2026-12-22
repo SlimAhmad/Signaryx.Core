@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs;
@@ -35,11 +36,43 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Document> ApproveDocumentAsync(
+        public async ValueTask<Document> ApproveDocumentAsync(
             Approval approval,
             PdfStamp stamp,
             Guid stampedDocumentId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    approval.DocumentId, cancellationToken);
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(
+                    document, cancellationToken);
+
+            await using Stream stampedContent =
+                await this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    approval, content, stamp, cancellationToken);
+
+            Document stampedDocument =
+                await CreateNextVersionAsync(document, stampedDocumentId);
+
+            return await this.documentOrchestrationService.AddDocumentAsync(
+                stampedDocument, stampedContent, cancellationToken);
+        }
+
+        private async ValueTask<Document> CreateNextVersionAsync(Document document, Guid nextDocumentId)
+        {
+            return new Document
+            {
+                Id = nextDocumentId,
+                TenantId = document.TenantId,
+                OriginalDocumentId = document.OriginalDocumentId,
+                Version = document.Version + 1,
+                Name = document.Name,
+                ContentType = document.ContentType,
+                CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
+            };
+        }
     }
 }
