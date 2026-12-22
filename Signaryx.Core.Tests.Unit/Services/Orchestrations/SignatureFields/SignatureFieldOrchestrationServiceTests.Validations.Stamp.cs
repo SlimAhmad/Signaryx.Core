@@ -55,5 +55,45 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStampIfSignatureFieldsAreNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someContent = new MemoryStream();
+            List<SignatureField> nullSignatureFields = null;
+
+            var nullSignatureFieldOrchestrationException =
+                new NullSignatureFieldOrchestrationException(
+                    message: "Signature fields are null.");
+
+            var expectedException =
+                new SignatureFieldOrchestrationValidationException(
+                    message: "Signature field orchestration validation error occurred, fix the errors and try again.",
+                    innerException: nullSignatureFieldOrchestrationException);
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    someContent, nullSignatureFields, randomCancellationToken);
+
+            SignatureFieldOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SignatureFieldOrchestrationValidationException>(
+                    stampSignatureFieldsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
