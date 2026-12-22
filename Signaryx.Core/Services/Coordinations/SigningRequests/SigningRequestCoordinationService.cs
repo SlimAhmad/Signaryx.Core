@@ -95,6 +95,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             return await this.signingSessionOrchestrationService.CancelSigningSessionAsync(
                 signingAction, cancellationToken);
         }, cancellationToken);
