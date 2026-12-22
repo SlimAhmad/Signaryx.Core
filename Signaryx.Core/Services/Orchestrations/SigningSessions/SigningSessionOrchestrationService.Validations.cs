@@ -162,6 +162,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Message = $"Signing session is {status}"
         };
 
+        private static void ValidateIds(Guid tenantId, Guid signingSessionId)
+        {
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(SigningAction.TenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(SigningAction.SigningSessionId)));
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionOrchestrationException =

@@ -252,16 +252,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 signingSession.Id, SigningSessionStatus.Declined, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
+        public ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateIds(tenantId, signingSessionId);
+
             await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
                 signingSessionId, cancellationToken);
 
             return await this.auditEventProcessingService.RetrieveAuditTrailAsync(
                 signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
