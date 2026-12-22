@@ -30,7 +30,12 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 (Rule: IsLongerThan(signingCode.Hash, maxLength: 255),
                 Parameter: nameof(SigningCode.Hash)),
                 (Rule: IsNotAfter(signingCode.ExpirationDate, signingCode.CreatedDate),
-                Parameter: nameof(SigningCode.ExpirationDate)));
+                Parameter: nameof(SigningCode.ExpirationDate)),
+                (Rule: IsNotZero(signingCode.FailedAttempts),
+                Parameter: nameof(SigningCode.FailedAttempts)),
+                (Rule: IsNotPending(signingCode.Status), Parameter: nameof(SigningCode.Status)),
+                (Rule: IsNotEmpty(signingCode.AttemptedDate),
+                Parameter: nameof(SigningCode.AttemptedDate)));
         }
 
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
@@ -70,6 +75,24 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         {
             Condition = expirationDate != default && expirationDate <= createdDate,
             Message = $"Must be after {nameof(SigningCode.CreatedDate)}"
+        };
+
+        private static dynamic IsNotZero(int failedAttempts) => new
+        {
+            Condition = failedAttempts != 0,
+            Message = "Must be 0 when added"
+        };
+
+        private static dynamic IsNotPending(SigningCodeStatus status) => new
+        {
+            Condition = status != SigningCodeStatus.Pending,
+            Message = "Must be Pending when added"
+        };
+
+        private static dynamic IsNotEmpty(DateTimeOffset? attemptedDate) => new
+        {
+            Condition = attemptedDate is not null,
+            Message = "Must be empty when added"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
