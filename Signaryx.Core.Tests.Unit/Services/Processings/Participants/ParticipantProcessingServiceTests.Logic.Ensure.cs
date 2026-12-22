@@ -64,5 +64,50 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldOnlyAddMissingParticipantsOnEnsureAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputSigningSessionId = Guid.NewGuid();
+            Participant firstParticipant = CreateRandomParticipant(inputSigningSessionId);
+            Participant secondParticipant = CreateRandomParticipant(inputSigningSessionId);
+            List<Participant> inputParticipants = [firstParticipant, secondParticipant];
+            Participant existingParticipant = firstParticipant.DeepClone();
+            existingParticipant.CreatedDate = GetRandomDateTimeOffset();
+            List<Participant> retrievedParticipants = [existingParticipant];
+
+            List<Participant> expectedParticipants =
+                [existingParticipant.DeepClone(), secondParticipant.DeepClone()];
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedParticipants);
+
+            this.participantServiceMock.Setup(service =>
+                service.AddParticipantAsync(secondParticipant, randomCancellationToken))
+                    .ReturnsAsync(secondParticipant);
+
+            // when
+            List<Participant> actualParticipants =
+                await this.participantProcessingService.EnsureParticipantsAsync(
+                    inputSigningSessionId, inputParticipants, randomCancellationToken);
+
+            // then
+            actualParticipants.Should().BeEquivalentTo(expectedParticipants);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.participantServiceMock.Verify(service =>
+                service.AddParticipantAsync(secondParticipant, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
