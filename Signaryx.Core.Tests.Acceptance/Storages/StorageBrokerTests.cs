@@ -20,6 +20,7 @@ using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Foundations.SigningCodes;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 
@@ -282,6 +283,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             actualSignatureField.Should().BeEquivalentTo(expectedSignatureField, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertSigningCodeAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningCode inputSigningCode = CreateSigningCode(DateTimeOffset.UtcNow);
+            SigningCode expectedSigningCode = inputSigningCode.DeepClone();
+
+            // when
+            await storageBroker.InsertSigningCodeAsync(inputSigningCode, cancellationToken);
+
+            SigningCode actualSigningCode =
+                await storageBroker.SigningCodes.SingleAsync(
+                    signingCode => signingCode.Id == inputSigningCode.Id, cancellationToken);
+
+            // then
+            actualSigningCode.Should().BeEquivalentTo(expectedSigningCode, options =>
                 options.Using<DateTimeOffset>(context =>
                     context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
                         .WhenTypeIs<DateTimeOffset>());
@@ -879,6 +909,23 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             actualDocuments.Select(document => document.Id)
                 .Should().BeEquivalentTo([originalDocument.Id, nextDocument.Id]);
+        }
+
+        private static SigningCode CreateSigningCode(DateTimeOffset createdDate)
+        {
+            return new SigningCode
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                SigningSessionId = Guid.NewGuid(),
+                ParticipantId = Guid.NewGuid(),
+                Hash = "salt.hash",
+                FailedAttempts = 0,
+                Status = SigningCodeStatus.Pending,
+                AttemptedDate = null,
+                ExpirationDate = createdDate.AddMinutes(10),
+                CreatedDate = createdDate
+            };
         }
     }
 }
