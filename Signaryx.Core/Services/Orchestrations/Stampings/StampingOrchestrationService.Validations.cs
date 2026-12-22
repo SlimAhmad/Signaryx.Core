@@ -4,6 +4,8 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
@@ -43,6 +45,15 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 Parameter: nameof(Approval.SignatureIdentityId)));
         }
 
+        private static void ValidateExistingApprovals(
+            List<Approval> existingApprovals,
+            Approval approval)
+        {
+            Validate(
+                (Rule: IsApprovedDifferently(existingApprovals, approval),
+                Parameter: nameof(Approval.DocumentId)));
+        }
+
         private static dynamic IsNotSame(Guid signatureTenantId, Guid approvalTenantId) => new
         {
             Condition = signatureTenantId != approvalTenantId,
@@ -69,6 +80,19 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         {
             Condition = signatureIdentity.RevokedDate <= currentDate,
             Message = "Signature is revoked"
+        };
+
+        private static dynamic IsApprovedDifferently(
+            List<Approval> existingApprovals,
+            Approval approval) => new
+        {
+            Condition = existingApprovals.Any(existingApproval =>
+                existingApproval.TenantId != approval.TenantId
+                || existingApproval.DocumentHash != approval.DocumentHash
+                || existingApproval.SignatureIdentityId != approval.SignatureIdentityId
+                || existingApproval.ApproverId != approval.ApproverId),
+
+            Message = "Document is already approved with other details"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)

@@ -77,7 +77,11 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             {
                 await this.approvalService.AddApprovalAsync(
                     approval, cancellationToken);
+
+                return;
             }
+
+            ValidateExistingApprovals(existingApprovals, approval);
         }
 
         private static PdfStamp CreateSignatureStamp(PdfStamp stamp, byte[] image)
