@@ -40,10 +40,73 @@ namespace Signaryx.Pdf
 
         private static void DrawImage(PdfPage page, XImage image, PdfStamp stamp)
         {
+            XRect visibleArea = GetVisibleArea(page);
+            StraightenMediaBox(page);
+
             using XGraphics graphics =
                 XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
 
-            graphics.DrawImage(image, FitImage(image, stamp, graphics.PageSize));
+            XSize visibleSize = TurnToReader(graphics, visibleArea, page.Rotate);
+
+            graphics.DrawImage(image, FitImage(image, stamp, visibleSize));
+        }
+
+        // PDFsharp draws on the whole page as it is stored. A reader sees only the crop box, and sees it
+        // rotated, so the drawing is moved and turned to match what the reader sees.
+        private static XSize TurnToReader(XGraphics graphics, XRect visibleArea, int rotation)
+        {
+            double left = visibleArea.X;
+            double top = graphics.PageSize.Height - visibleArea.Y - visibleArea.Height;
+            double right = left + visibleArea.Width;
+            double bottom = top + visibleArea.Height;
+
+            switch (((rotation % 360) + 360) % 360)
+            {
+                case 90:
+                    graphics.TranslateTransform(left, bottom);
+                    graphics.RotateTransform(-90);
+
+                    return new XSize(visibleArea.Height, visibleArea.Width);
+
+                case 180:
+                    graphics.TranslateTransform(right, bottom);
+                    graphics.RotateTransform(180);
+
+                    return visibleArea.Size;
+
+                case 270:
+                    graphics.TranslateTransform(right, top);
+                    graphics.RotateTransform(90);
+
+                    return new XSize(visibleArea.Height, visibleArea.Width);
+
+                default:
+                    graphics.TranslateTransform(left, top);
+
+                    return visibleArea.Size;
+            }
+        }
+
+        private static XRect GetVisibleArea(PdfPage page)
+        {
+            XRect mediaArea = GetArea(page.MediaBox);
+            XRect cropArea = GetArea(page.CropBox);
+            XRect visibleArea = XRect.Intersect(mediaArea, cropArea);
+
+            return visibleArea.IsEmpty || visibleArea.Width == 0 || visibleArea.Height == 0
+                ? mediaArea
+                : visibleArea;
+        }
+
+        // A box may name any two opposite corners, but PDFsharp only draws when they are in order.
+        private static void StraightenMediaBox(PdfPage page) =>
+            page.MediaBox = new PdfRectangle(GetArea(page.MediaBox));
+
+        private static XRect GetArea(PdfRectangle box)
+        {
+            return new XRect(
+                new XPoint(box.X1, box.Y1),
+                new XPoint(box.X2, box.Y2));
         }
 
         private static XRect FitImage(XImage image, PdfStamp stamp, XSize pageSize)
