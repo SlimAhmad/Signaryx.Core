@@ -71,6 +71,16 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
 
                 throw await CreateAndLogDependencyExceptionAsync(timeoutPdfException);
             }
+            catch (Exception serviceException)
+            {
+                var failedPdfServiceException =
+                    new FailedPdfServiceException(
+                        message: "Failed PDF service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(failedPdfServiceException);
+            }
         }
 
         private async ValueTask<PdfValidationException>
@@ -110,6 +120,19 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             await this.loggingBroker.LogErrorAsync(pdfDependencyException);
 
             return pdfDependencyException;
+        }
+
+        private async ValueTask<PdfServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var pdfServiceException =
+                new PdfServiceException(
+                    message: "PDF service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(pdfServiceException);
+
+            return pdfServiceException;
         }
     }
 }
