@@ -24,7 +24,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
         [InlineData(SigningSessionStatus.Declined)]
         [InlineData(SigningSessionStatus.Expired)]
         [InlineData(SigningSessionStatus.Cancelled)]
-        public async Task ShouldThrowValidationExceptionOnCreateIfSigningSessionIsNotCompletedAndLogItAsync(SigningSessionStatus status)
+        public async Task ShouldThrowValidationExceptionOnCreateIfSigningSessionIsNotCompletedAndLogItAsync(
+            SigningSessionStatus status)
         {
             // given
             CancellationToken randomCancellationToken =

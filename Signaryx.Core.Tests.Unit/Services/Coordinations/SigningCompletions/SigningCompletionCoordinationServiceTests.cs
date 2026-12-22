@@ -38,8 +38,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
         public SigningCompletionCoordinationServiceTests()
         {
             this.documentOrchestrationServiceMock = new Mock<IDocumentOrchestrationService>(MockBehavior.Strict);
-            this.signingSessionOrchestrationServiceMock = new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
-            this.signatureFieldOrchestrationServiceMock = new Mock<ISignatureFieldOrchestrationService>(MockBehavior.Strict);
+            this.signingSessionOrchestrationServiceMock =
+                new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
+            this.signatureFieldOrchestrationServiceMock =
+                new Mock<ISignatureFieldOrchestrationService>(MockBehavior.Strict);
             this.dateTimeBrokerMock = new Mock<IDateTimeBroker>();
             this.loggingBrokerMock = new Mock<ILoggingBroker>();
 

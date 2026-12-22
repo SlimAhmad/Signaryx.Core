@@ -11,7 +11,10 @@ namespace Signaryx.Core.Models.Services.Coordinations.SigningCompletions.Excepti
 {
     public class FailedSigningCompletionCoordinationServiceException : Xeption
     {
-        public FailedSigningCompletionCoordinationServiceException(string message, Exception innerException, IDictionary data)
+        public FailedSigningCompletionCoordinationServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }
