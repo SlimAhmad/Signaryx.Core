@@ -3,11 +3,12 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
@@ -31,10 +32,22 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningSession> CreateSigningSessionAsync(
+        public async ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            // Opening the file checks its hash, so nobody is asked to sign a file that changed in storage.
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(
+                    document, cancellationToken);
+
+            return await this.signingSessionOrchestrationService.CreateSigningSessionAsync(
+                signingSession, participants, cancellationToken);
+        }
     }
 }
