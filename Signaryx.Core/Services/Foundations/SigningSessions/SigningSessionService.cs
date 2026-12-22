@@ -57,5 +57,10 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
             return maybeSigningSession;
         }, cancellationToken);
+
+        public ValueTask<SigningSession> ModifySigningSessionAsync(
+            SigningSession signingSession,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

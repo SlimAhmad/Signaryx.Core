@@ -19,5 +19,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
         ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> ModifySigningSessionAsync(
+            SigningSession signingSession,
+            CancellationToken cancellationToken = default);
     }
 }
