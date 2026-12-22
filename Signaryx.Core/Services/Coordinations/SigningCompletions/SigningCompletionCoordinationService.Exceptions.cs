@@ -34,8 +34,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationValidationException);
             }
-            catch (
-                DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            catch (DocumentOrchestrationDependencyValidationException
+                documentOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     documentOrchestrationDependencyValidationException);
@@ -45,8 +45,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signingSessionOrchestrationValidationException);
             }
-            catch (
-                SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+            catch (SigningSessionOrchestrationDependencyValidationException
+                signingSessionOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signingSessionOrchestrationDependencyValidationException);
@@ -56,8 +56,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signatureFieldOrchestrationValidationException);
             }
-            catch (
-                SignatureFieldOrchestrationDependencyValidationException signatureFieldOrchestrationDependencyValidationException)
+            catch (SignatureFieldOrchestrationDependencyValidationException
+                signatureFieldOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signatureFieldOrchestrationDependencyValidationException);
