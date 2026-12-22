@@ -1,0 +1,26 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs;
+
+namespace Signaryx.Core.Brokers.Pdfs
+{
+    internal class PdfEngineBroker : IPdfEngineBroker
+    {
+        private readonly IPdfEngine pdfEngine;
+
+        public PdfEngineBroker(IPdfEngine pdfEngine) =>
+            this.pdfEngine = pdfEngine;
+
+        public async ValueTask<Stream> StampPdfAsync(
+            Stream content,
+            PdfStamp stamp,
+            CancellationToken cancellationToken = default) =>
+            await this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+    }
+}
