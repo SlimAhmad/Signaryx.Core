@@ -137,6 +137,7 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningSessionId(signingSessionId);
 
             List<AuditEvent> auditEvents =
