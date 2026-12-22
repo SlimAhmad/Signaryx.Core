@@ -62,7 +62,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         private static void ValidateSigningSessionId(Guid signingSessionId) =>
             Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(SignatureField.SigningSessionId)));
 
-        private static void ValidateSignatureFieldOnModify(SignatureField signatureField)
+        private async ValueTask ValidateSignatureFieldOnModifyAsync(SignatureField signatureField)
         {
             ValidateSignatureFieldIsNotNull(signatureField);
 
@@ -70,6 +70,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 (Rule: IsInvalid(signatureField.Id), Parameter: nameof(SignatureField.Id)),
 
                 (Rule: IsInvalid(signatureField.SignedDate.GetValueOrDefault()),
+                Parameter: nameof(SignatureField.SignedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signatureField.SignedDate.Value),
                 Parameter: nameof(SignatureField.SignedDate)));
         }
 
