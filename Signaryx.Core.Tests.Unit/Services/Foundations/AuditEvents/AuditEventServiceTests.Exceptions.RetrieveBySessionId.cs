@@ -18,7 +18,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
     public partial class AuditEventServiceTests
     {
         [Fact]
-        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveBySessionIdIfDatabaseErrorOccursAndLogItAsync()
+        public async Task
+            ShouldThrowCriticalDependencyExceptionOnRetrieveBySessionIdIfDatabaseErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
