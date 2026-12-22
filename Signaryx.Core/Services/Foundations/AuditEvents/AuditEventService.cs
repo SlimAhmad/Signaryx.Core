@@ -33,6 +33,7 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await ValidateAuditEventOnAddAsync(auditEvent);
 
             return await this.storageBroker.InsertAuditEventAsync(
