@@ -82,6 +82,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             {
                 throw await CreateAndLogDependencyExceptionAsync(auditEventProcessingServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningSessionOrchestrationServiceException =
