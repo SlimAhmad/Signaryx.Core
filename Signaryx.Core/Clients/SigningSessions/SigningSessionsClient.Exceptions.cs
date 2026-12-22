@@ -26,7 +26,9 @@ namespace Signaryx.Core.Clients.SigningSessions
             {
                 throw CreateValidationException(signingRequestCoordinationValidationException);
             }
-            catch (SigningRequestCoordinationDependencyValidationException signingRequestCoordinationDependencyValidationException)
+            catch (
+                SigningRequestCoordinationDependencyValidationException
+                    signingRequestCoordinationDependencyValidationException)
             {
                 throw CreateValidationException(signingRequestCoordinationDependencyValidationException);
             }
