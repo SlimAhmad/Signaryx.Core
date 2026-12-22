@@ -1,0 +1,16 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Signaryx.Core.Services.Foundations.Codes
+{
+    internal interface ICodeService
+    {
+        ValueTask<string> GenerateCodeAsync(
+            CancellationToken cancellationToken = default);
+    }
+}
