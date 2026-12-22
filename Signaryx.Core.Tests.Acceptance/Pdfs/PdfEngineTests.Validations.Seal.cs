@@ -41,5 +41,29 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfException>()
                 .Which.Message.Should().Be("PDF is locked by an earlier signature, so it can't be sealed.");
         }
+
+        [Theory]
+        [MemberData(nameof(InvalidPdfs))]
+        public async Task ShouldThrowValidationExceptionOnSealIfPdfCanNotBeOpenedAsync(byte[] invalidPdf)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(invalidPdf);
+            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+
+            // when
+            ValueTask<Stream> sealPdfTask =
+                sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            PdfEngineValidationException actualPdfEngineValidationException =
+                await Assert.ThrowsAsync<PdfEngineValidationException>(sealPdfTask.AsTask);
+
+            // then
+            actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfException>()
+                .Which.Message.Should()
+                    .Be("PDF could not be opened. It may be damaged or password protected.");
+        }
     }
 }
