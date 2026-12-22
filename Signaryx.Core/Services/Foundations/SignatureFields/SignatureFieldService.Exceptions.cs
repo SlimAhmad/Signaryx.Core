@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageSignatureFieldException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsSignatureFieldException =
+                    new AlreadyExistsSignatureFieldException(
+                        message: "Signature field with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsSignatureFieldException);
+            }
         }
 
         private async ValueTask<SignatureFieldValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             await this.loggingBroker.LogCriticalAsync(signatureFieldDependencyException);
 
             return signatureFieldDependencyException;
+        }
+
+        private async ValueTask<SignatureFieldDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signatureFieldDependencyValidationException =
+                new SignatureFieldDependencyValidationException(
+                    message: "Signature field dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureFieldDependencyValidationException);
+
+            return signatureFieldDependencyValidationException;
         }
     }
 }
