@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.SignedDocuments
             {
                 throw CreateDependencyException(signingCompletionCoordinationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedSignedDocumentClientServiceException =
+                    new FailedSignedDocumentClientServiceException(
+                        message: "Failed signed document client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new SignedDocumentClientServiceException(
+                    message: "Signed document client service error occurred, contact support.",
+                    innerException: failedSignedDocumentClientServiceException);
+            }
         }
 
         private static SignedDocumentClientValidationException CreateValidationException(Xeption exception)
