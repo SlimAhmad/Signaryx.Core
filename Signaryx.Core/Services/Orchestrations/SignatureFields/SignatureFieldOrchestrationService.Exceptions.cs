@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
@@ -64,6 +65,17 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             {
                 throw await CreateAndLogDependencyExceptionAsync(pdfServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSignatureFieldOrchestrationServiceException =
+                    new FailedSignatureFieldOrchestrationServiceException(
+                        message: "Failed signature field orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSignatureFieldOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SignatureFieldOrchestrationValidationException>
@@ -103,6 +115,19 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationDependencyException);
 
             return signatureFieldOrchestrationDependencyException;
+        }
+
+        private async ValueTask<SignatureFieldOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signatureFieldOrchestrationServiceException =
+                new SignatureFieldOrchestrationServiceException(
+                    message: "Signature field orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationServiceException);
+
+            return signatureFieldOrchestrationServiceException;
         }
     }
 }
