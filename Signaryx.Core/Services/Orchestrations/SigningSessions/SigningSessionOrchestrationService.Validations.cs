@@ -61,6 +61,33 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             }
         }
 
+        private static void ValidateSigningAction(SigningAction signingAction)
+        {
+            ValidateSigningActionIsNotNull(signingAction);
+
+            Validate(
+                (Rule: IsInvalid(signingAction.TenantId),
+                Parameter: nameof(SigningAction.TenantId)),
+
+                (Rule: IsInvalid(signingAction.SigningSessionId),
+                Parameter: nameof(SigningAction.SigningSessionId)),
+
+                (Rule: IsInvalid(signingAction.ActorId),
+                Parameter: nameof(SigningAction.ActorId)));
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionOrchestrationException =
