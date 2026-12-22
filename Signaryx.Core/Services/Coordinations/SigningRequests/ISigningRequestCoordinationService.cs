@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
@@ -37,6 +38,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             CancellationToken cancellationToken = default);
 
         ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);

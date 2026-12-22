@@ -9,6 +9,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -111,6 +112,18 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             cancellationToken.ThrowIfCancellationRequested();
 
             return await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.signingSessionOrchestrationService.RetrieveAuditTrailAsync(
                 tenantId, signingSessionId, cancellationToken);
         }, cancellationToken);
     }
