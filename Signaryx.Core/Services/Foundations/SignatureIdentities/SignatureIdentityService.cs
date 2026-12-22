@@ -48,8 +48,13 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         {
             ValidateSignatureIdentityId(signatureIdentityId);
 
-            return await this.storageBroker.SelectSignatureIdentityByIdAsync(
-                signatureIdentityId, cancellationToken);
+            SignatureIdentity maybeSignatureIdentity =
+                await this.storageBroker.SelectSignatureIdentityByIdAsync(
+                    signatureIdentityId, cancellationToken);
+
+            ValidateSignatureIdentityIsFound(maybeSignatureIdentity, signatureIdentityId);
+
+            return maybeSignatureIdentity;
         }, cancellationToken);
     }
 }
