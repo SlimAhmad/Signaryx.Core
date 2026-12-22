@@ -16,25 +16,37 @@ using PdfSharp.Pdf.IO;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf.Models.Checks;
 using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Pdf.Models.Seals;
 using SimpleSign.Core.Http;
 
 namespace Signaryx.Pdf
 {
     public partial class PdfEngine : IPdfEngine
     {
+        private readonly PdfSealOptions sealOptions;
         private readonly PdfCheckOptions checkOptions;
         private readonly SingleClientProvider httpClientProvider;
 
+        /// <param name="sealOptions">How to seal PDFs. Without it, the engine can't seal.</param>
         /// <param name="checkOptions">How to check the signatures in a PDF.</param>
-        /// <param name="httpClient">Reaches certificate issuers.</param>
+        /// <param name="httpClient">Reaches timestamp servers and certificate issuers.</param>
         public PdfEngine(
+            PdfSealOptions sealOptions = null,
             PdfCheckOptions checkOptions = null,
             HttpClient httpClient = null)
         {
+            this.sealOptions = sealOptions;
             this.checkOptions = checkOptions ?? new PdfCheckOptions();
+            IEnumerable<Uri> privateAddresses = this.checkOptions.PrivateAddresses;
+
+            // The app chose its timestamp server itself, so it may be inside the private network.
+            if (sealOptions?.TimestampServer is not null)
+            {
+                privateAddresses = privateAddresses.Append(sealOptions.TimestampServer);
+            }
 
             this.httpClientProvider =
-                CreateHttpClientProvider(httpClient ?? new HttpClient(), this.checkOptions.PrivateAddresses);
+                CreateHttpClientProvider(httpClient ?? new HttpClient(), privateAddresses);
         }
 
         public ValueTask<Stream> StampPdfAsync(
