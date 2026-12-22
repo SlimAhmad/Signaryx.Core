@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -41,6 +42,37 @@ namespace Signaryx.Core.Tests.Unit.Clients.Documents
             this.documentOrchestrationServiceMock.Verify(service =>
                 service.AddDocumentAsync(
                     inputDocument, inputContent, randomCancellationToken),
+                        Times.Once);
+
+            this.documentOrchestrationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveDocumentByIdAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputDocumentId = Guid.NewGuid();
+            var expectedDocument = new Document();
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(
+                    inputDocumentId, randomCancellationToken))
+                        .ReturnsAsync(expectedDocument);
+
+            // when
+            Document actualDocument =
+                await this.documentsClient.RetrieveDocumentByIdAsync(
+                    inputDocumentId, randomCancellationToken);
+
+            // then
+            actualDocument.Should().BeSameAs(expectedDocument);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(
+                    inputDocumentId, randomCancellationToken),
                         Times.Once);
 
             this.documentOrchestrationServiceMock.VerifyNoOtherCalls();
