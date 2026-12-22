@@ -171,5 +171,43 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnStampApprovedIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Approval someApproval = CreateRandomApproval();
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someApproval.SignatureIdentityId, inputCancellationToken))
+                        .Callback(cancellationTokenSource.Cancel)
+                        .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    someApproval, someContent, someStamp, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    stampApprovedPdfTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someApproval.SignatureIdentityId, inputCancellationToken),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
