@@ -23,6 +23,9 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 (Rule: IsInvalid(document.OriginalDocumentId),
                 Parameter: nameof(Document.OriginalDocumentId)),
 
+                (Rule: IsNotMatchingVersion(document),
+                Parameter: nameof(Document.OriginalDocumentId)),
+
                 (Rule: IsInvalidVersion(document.Version), Parameter: nameof(Document.Version)),
                 (Rule: IsInvalid(document.Name), Parameter: nameof(Document.Name)),
                 (Rule: IsInvalid(document.ContentType), Parameter: nameof(Document.ContentType)),
@@ -79,6 +82,17 @@ namespace Signaryx.Core.Services.Foundations.Documents
         {
             Condition = version < 1,
             Message = "Must be 1 or higher"
+        };
+
+        private static dynamic IsNotMatchingVersion(Document document) => new
+        {
+            Condition =
+                document.Id != Guid.Empty
+                && document.OriginalDocumentId != Guid.Empty
+                && document.Version >= 1
+                && (document.OriginalDocumentId == document.Id) != (document.Version == 1),
+
+            Message = "Must match Id for version 1 only"
         };
 
         private static dynamic IsInvalidSize(long size) => new
