@@ -44,7 +44,12 @@ namespace Signaryx.Pdf
                 .WithTrustAnchors(new PdfTrustAnchorProvider(
                     [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates]));
 
-            signer = signer.WithCertificate(this.sealOptions.Certificate, this.sealOptions.IssuerCertificates);
+            signer = this.sealOptions.Key is null
+                ? signer.WithCertificate(this.sealOptions.Certificate, this.sealOptions.IssuerCertificates)
+                : signer.WithExternalSigner(
+                    this.sealOptions.Certificate,
+                    new PdfSealKeySigner(this.sealOptions.Key),
+                    this.sealOptions.IssuerCertificates);
 
             return signer.AsCertification(CertificationLevel.NoChanges);
         }
