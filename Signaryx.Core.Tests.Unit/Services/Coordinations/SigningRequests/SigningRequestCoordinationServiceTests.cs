@@ -14,6 +14,7 @@ using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Coordinations.SigningRequests;
 using Signaryx.Core.Services.Orchestrations.Documents;
@@ -143,6 +144,17 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                     message: GetRandomString(),
                     innerException)
             };
+        }
+
+        private static SigningAction CreateRandomSigningAction()
+        {
+            var filler = new Filler<SigningAction>();
+
+            filler.Setup()
+                .OnType<Guid>().Use(Guid.NewGuid)
+                .OnType<Guid?>().Use(() => Guid.NewGuid());
+
+            return filler.Create();
         }
     }
 }

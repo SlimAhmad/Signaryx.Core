@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -11,6 +12,7 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 
@@ -55,5 +57,10 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             return await this.signingSessionOrchestrationService.CreateSigningSessionAsync(
                 signingSession, participants, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SigningSession> StartSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
