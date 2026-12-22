@@ -44,6 +44,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     signingSession.DocumentId, cancellationToken);
 
+            ValidateDocument(document, signingSession);
+
             // Opening the file checks its hash, so nobody is asked to sign a file that changed in storage.
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(

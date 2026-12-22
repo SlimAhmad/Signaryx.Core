@@ -3,7 +3,9 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
@@ -17,6 +19,48 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 throw new NullSigningRequestCoordinationException(
                     message: "Signing session is null.");
             }
+        }
+
+        // People sign exactly one file, so a session never carries over to other content.
+        private static void ValidateDocument(Document document, SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(document.TenantId, signingSession.TenantId),
+                Parameter: nameof(SigningSession.TenantId)),
+
+                (Rule: IsNotSameHash(document.Hash, signingSession.DocumentHash),
+                Parameter: nameof(SigningSession.DocumentHash)));
+        }
+
+        private static dynamic IsNotSameTenant(Guid documentTenantId, Guid sessionTenantId) => new
+        {
+            Condition = documentTenantId != sessionTenantId,
+            Message = "Document belongs to another tenant"
+        };
+
+        private static dynamic IsNotSameHash(string documentHash, string sessionDocumentHash) => new
+        {
+            Condition = documentHash != sessionDocumentHash,
+            Message = "Does not match the document"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSigningRequestCoordinationException =
+                new InvalidSigningRequestCoordinationException(
+                    message: "Signing request is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSigningRequestCoordinationException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSigningRequestCoordinationException.ThrowIfContainsErrors();
         }
     }
 }

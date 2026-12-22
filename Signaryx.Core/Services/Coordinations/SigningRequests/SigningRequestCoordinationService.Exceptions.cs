@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSigningRequestCoordinationException);
             }
+            catch (InvalidSigningRequestCoordinationException invalidSigningRequestCoordinationException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSigningRequestCoordinationException);
+            }
         }
 
         private async ValueTask<SigningRequestCoordinationValidationException>
