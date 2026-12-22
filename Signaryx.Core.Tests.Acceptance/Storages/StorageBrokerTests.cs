@@ -762,5 +762,32 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 CreatedDate = createdDate
             };
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectSignatureFieldsBySigningSessionIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureField existingSignatureField = CreateSignatureField(DateTimeOffset.UtcNow);
+            SignatureField otherSignatureField = CreateSignatureField(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSignatureFieldAsync(existingSignatureField, cancellationToken);
+            await storageBroker.InsertSignatureFieldAsync(otherSignatureField, cancellationToken);
+
+            // when
+            List<SignatureField> actualSignatureFields =
+                await storageBroker.SelectSignatureFieldsBySigningSessionIdAsync(
+                    existingSignatureField.SigningSessionId, cancellationToken);
+
+            // then
+            actualSignatureFields.Should().ContainSingle()
+                .Which.Id.Should().Be(existingSignatureField.Id);
+        }
     }
 }
