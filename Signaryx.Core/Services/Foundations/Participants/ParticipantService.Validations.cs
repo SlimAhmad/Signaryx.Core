@@ -20,22 +20,31 @@ namespace Signaryx.Core.Services.Foundations.Participants
             Validate(
                 (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
                 (Rule: IsInvalid(participant.TenantId), Parameter: nameof(Participant.TenantId)),
+
                 (Rule: IsInvalid(participant.SigningSessionId),
                 Parameter: nameof(Participant.SigningSessionId)),
+
                 (Rule: IsInvalid(participant.Name), Parameter: nameof(Participant.Name)),
                 (Rule: IsInvalid(participant.Email), Parameter: nameof(Participant.Email)),
+
                 (Rule: IsInvalid(participant.SigningOrder),
                 Parameter: nameof(Participant.SigningOrder)),
+
                 (Rule: IsInvalid(participant.CreatedDate),
                 Parameter: nameof(Participant.CreatedDate)),
+
                 (Rule: IsLongerThan(participant.Name, maxLength: 255),
                 Parameter: nameof(Participant.Name)),
+
                 (Rule: IsLongerThan(participant.Email, maxLength: 320),
                 Parameter: nameof(Participant.Email)),
+
                 (Rule: IsLongerThan(participant.Role, maxLength: 255),
                 Parameter: nameof(Participant.Role)),
+
                 (Rule: IsNotEmail(participant.Email), Parameter: nameof(Participant.Email)),
                 (Rule: IsNotPending(participant.Status), Parameter: nameof(Participant.Status)),
+
                 (Rule: IsCompleted(participant.CompletedDate),
                 Parameter: nameof(Participant.CompletedDate)));
 
