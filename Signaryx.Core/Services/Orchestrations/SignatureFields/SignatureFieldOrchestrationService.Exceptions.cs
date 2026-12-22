@@ -48,6 +48,22 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(pdfDependencyValidationException);
             }
+            catch (SignatureFieldDependencyException signatureFieldDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldDependencyException);
+            }
+            catch (SignatureFieldServiceException signatureFieldServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldServiceException);
+            }
+            catch (PdfDependencyException pdfDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(pdfDependencyException);
+            }
+            catch (PdfServiceException pdfServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(pdfServiceException);
+            }
         }
 
         private async ValueTask<SignatureFieldOrchestrationValidationException>
@@ -74,6 +90,19 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationDependencyValidationException);
 
             return signatureFieldOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<SignatureFieldOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signatureFieldOrchestrationDependencyException =
+                new SignatureFieldOrchestrationDependencyException(
+                    message: "Signature field orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationDependencyException);
+
+            return signatureFieldOrchestrationDependencyException;
         }
     }
 }
