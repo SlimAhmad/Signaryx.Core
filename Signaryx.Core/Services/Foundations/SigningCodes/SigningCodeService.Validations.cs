@@ -103,7 +103,10 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 Parameter: nameof(SigningCode.ExpirationDate)),
 
                 (Rule: IsChanged(signingCode.CreatedDate, storageSigningCode.CreatedDate),
-                Parameter: nameof(SigningCode.CreatedDate)));
+                Parameter: nameof(SigningCode.CreatedDate)),
+
+                (Rule: IsAlreadyUsed(storageSigningCode.Status),
+                Parameter: nameof(SigningCode.Status)));
         }
 
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
@@ -161,6 +164,12 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         {
             Condition = attemptedDate is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsAlreadyUsed(SigningCodeStatus storageStatus) => new
+        {
+            Condition = storageStatus != SigningCodeStatus.Pending,
+            Message = "Already used"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
