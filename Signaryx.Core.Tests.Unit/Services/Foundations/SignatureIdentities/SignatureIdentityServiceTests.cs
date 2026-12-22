@@ -73,5 +73,13 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
 
             return filler;
         }
+
+        private static SignatureIdentity CreateRandomRevokedSignatureIdentity(DateTimeOffset revokedDate)
+        {
+            SignatureIdentity signatureIdentity = CreateRandomSignatureIdentity(revokedDate.AddDays(-1));
+            signatureIdentity.RevokedDate = revokedDate;
+
+            return signatureIdentity;
+        }
     }
 }
