@@ -36,12 +36,15 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Document> ApproveDocumentAsync(
+        public ValueTask<Document> ApproveDocumentAsync(
             Approval approval,
             PdfStamp stamp,
             Guid stampedDocumentId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateIsNotNull(approval, name: "Approval");
+
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     approval.DocumentId, cancellationToken);
@@ -59,7 +62,7 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
 
             return await this.documentOrchestrationService.AddDocumentAsync(
                 stampedDocument, stampedContent, cancellationToken);
-        }
+        }, cancellationToken);
 
         private async ValueTask<Document> CreateNextVersionAsync(Document document, Guid nextDocumentId)
         {
