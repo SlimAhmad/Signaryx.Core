@@ -1,0 +1,59 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
+{
+    public partial class SignatureFieldOrchestrationServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStampIfContentIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            List<SignatureField> someSignatureFields = CreateRandomSignatureFields();
+            Stream nullContent = null;
+
+            var nullSignatureFieldOrchestrationException =
+                new NullSignatureFieldOrchestrationException(
+                    message: "PDF content is null.");
+
+            var expectedException =
+                new SignatureFieldOrchestrationValidationException(
+                    message: "Signature field orchestration validation error occurred, fix the errors and try again.",
+                    innerException: nullSignatureFieldOrchestrationException);
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    nullContent, someSignatureFields, randomCancellationToken);
+
+            SignatureFieldOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SignatureFieldOrchestrationValidationException>(
+                    stampSignatureFieldsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
