@@ -25,13 +25,16 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Stream> StampPdfAsync(
+        public ValueTask<Stream> StampPdfAsync(
             Stream content,
             PdfStamp stamp,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidatePdfOnStamp(content);
+
             return await this.pdfEngineBroker.StampPdfAsync(
                 content, stamp, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
