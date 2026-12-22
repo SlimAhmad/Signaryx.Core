@@ -202,6 +202,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
                     inputTenantId, inputSigningSessionId, randomCancellationToken))
                     .ReturnsAsync(retrievedSignatureFields);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.CanSealPdfsAsync(randomCancellationToken))
+                    .ReturnsAsync(false);
+
             this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.RetrieveDocumentsByOriginalDocumentIdAsync(
                     retrievedDocument.OriginalDocumentId, randomCancellationToken))
@@ -232,6 +236,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
             this.signatureFieldOrchestrationServiceMock.Verify(service =>
                 service.RetrieveSignatureFieldsAsync(
                     inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.CanSealPdfsAsync(randomCancellationToken),
                     Times.Once);
 
             this.documentOrchestrationServiceMock.Verify(service =>

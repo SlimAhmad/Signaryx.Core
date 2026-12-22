@@ -66,10 +66,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
                     tenantId, signingSessionId, cancellationToken);
 
-            if (signatureFields.Count == 0)
-            {
-                return document;
-            }
+            bool canSealPdfs =
+                await this.signatureFieldOrchestrationService.CanSealPdfsAsync(cancellationToken);
 
             List<Document> documentVersions =
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
@@ -84,6 +82,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 return signedDocument;
             }
 
+            if (signatureFields.Count == 0 && (canSealPdfs is false || IsPdf(document) is false))
+            {
+                return document;
+            }
+
             ValidateSignatureFieldsAreSigned(signatureFields);
 
             await using Stream content =
@@ -91,8 +94,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                     document, cancellationToken);
 
             await using Stream signedContent =
-                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
-                    content, signatureFields, cancellationToken);
+                await CreateSignedContentAsync(content, signatureFields, canSealPdfs, cancellationToken);
 
             Document newDocument =
                 await CreateNextVersionAsync(document, documentVersions, signedDocumentId: signingSession.Id);
@@ -117,5 +119,36 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
             };
         }
+
+        // The seal comes last, because any later change to the file would break it.
+        private async ValueTask<Stream> CreateSignedContentAsync(
+            Stream content,
+            List<SignatureField> signatureFields,
+            bool canSealPdfs,
+            CancellationToken cancellationToken)
+        {
+            if (signatureFields.Count == 0)
+            {
+                return await this.signatureFieldOrchestrationService.SealPdfAsync(content, cancellationToken);
+            }
+
+            Stream stampedContent =
+                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    content, signatureFields, cancellationToken);
+
+            if (canSealPdfs is false)
+            {
+                return stampedContent;
+            }
+
+            await using (stampedContent)
+            {
+                return await this.signatureFieldOrchestrationService.SealPdfAsync(
+                    stampedContent, cancellationToken);
+            }
+        }
+
+        private static bool IsPdf(Document document) =>
+            string.Equals(document.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase);
     }
 }
