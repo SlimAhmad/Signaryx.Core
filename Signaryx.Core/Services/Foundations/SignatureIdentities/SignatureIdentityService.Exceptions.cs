@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
 using Xeptions;
 
@@ -54,6 +55,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSignatureIdentityException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageSignatureIdentityException =
+                    new FailedStorageSignatureIdentityException(
+                        message: "Failed signature identity storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageSignatureIdentityException);
+            }
         }
 
         private async ValueTask<SignatureIdentityValidationException>
@@ -93,6 +105,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             await this.loggingBroker.LogErrorAsync(signatureIdentityDependencyValidationException);
 
             return signatureIdentityDependencyValidationException;
+        }
+
+        private async ValueTask<SignatureIdentityDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signatureIdentityDependencyException =
+                new SignatureIdentityDependencyException(
+                    message: "Signature identity dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureIdentityDependencyException);
+
+            return signatureIdentityDependencyException;
         }
     }
 }
