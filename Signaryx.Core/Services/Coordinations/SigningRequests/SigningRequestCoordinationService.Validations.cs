@@ -11,6 +11,7 @@ using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
 {
@@ -96,6 +97,15 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             Condition = participants.All(participant => participant.Id != participantId),
             Message = "Is not a participant of the signing session"
         };
+
+        private static void ValidateSigningActionIsNotNull(SigningAction signingAction)
+        {
+            if (signingAction is null)
+            {
+                throw new NullSigningRequestCoordinationException(
+                    message: "Signing action is null.");
+            }
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {

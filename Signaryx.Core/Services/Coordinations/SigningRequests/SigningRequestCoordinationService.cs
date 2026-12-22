@@ -104,6 +104,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
 
             List<SignatureField> signatureFields =
                 await RetrieveUnsignedSignatureFieldsAsync(signingAction, cancellationToken);
