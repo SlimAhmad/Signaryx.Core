@@ -30,12 +30,27 @@ namespace Signaryx.Core.Clients.Approvals
             {
                 throw CreateValidationException(approvalCoordinationDependencyValidationException);
             }
+            catch (ApprovalCoordinationDependencyException approvalCoordinationDependencyException)
+            {
+                throw CreateDependencyException(approvalCoordinationDependencyException);
+            }
+            catch (ApprovalCoordinationServiceException approvalCoordinationServiceException)
+            {
+                throw CreateDependencyException(approvalCoordinationServiceException);
+            }
         }
 
         private static ApprovalClientValidationException CreateValidationException(Xeption exception)
         {
             return new ApprovalClientValidationException(
                 message: "Approval client validation error occurred, fix the errors and try again.",
+                innerException: exception.InnerException as Xeption);
+        }
+
+        private static ApprovalClientDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new ApprovalClientDependencyException(
+                message: "Approval client dependency error occurred, contact support.",
                 innerException: exception.InnerException as Xeption);
         }
     }
