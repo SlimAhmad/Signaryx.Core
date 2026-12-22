@@ -148,5 +148,11 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             return participant;
         }
+
+        public ValueTask<Participant> ConfirmParticipantAsync(
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
