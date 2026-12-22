@@ -104,12 +104,15 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             }
         }, cancellationToken);
 
-        public async ValueTask<List<Document>> RetrieveDocumentsByOriginalDocumentIdAsync(
+        public ValueTask<List<Document>> RetrieveDocumentsByOriginalDocumentIdAsync(
             Guid originalDocumentId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateOriginalDocumentId(originalDocumentId);
+
             return await this.documentService.RetrieveDocumentsByOriginalDocumentIdAsync(
                 originalDocumentId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
