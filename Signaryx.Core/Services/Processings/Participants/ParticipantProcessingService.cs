@@ -81,6 +81,11 @@ namespace Signaryx.Core.Services.Processings.Participants
             Participant participant =
                 participants.SingleOrDefault(existing => existing.Id == participantId);
 
+            if (participant.Status == status)
+            {
+                return participant;
+            }
+
             participant.Status = status;
 
             participant.CompletedDate =
