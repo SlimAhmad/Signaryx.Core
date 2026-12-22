@@ -199,5 +199,65 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
             this.pdfEngineBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(0.51)]
+        [InlineData(double.PositiveInfinity)]
+        public async Task ShouldThrowValidationExceptionOnStampIfStampLeavesPageAndLogItAsync(double invalidLength)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            PdfStamp invalidStamp = CreateRandomStamp();
+            invalidStamp.Left = 0.5;
+            invalidStamp.Top = 0.5;
+            invalidStamp.Width = invalidLength;
+            invalidStamp.Height = invalidLength;
+
+            var invalidPdfException =
+                new InvalidPdfException(
+                    message: "PDF is invalid, fix the errors and try again.");
+
+            invalidPdfException.AddData(
+                key: nameof(PdfStamp.Width),
+                values: "Value must be more than 0 and stay on the page");
+
+            invalidPdfException.AddData(
+                key: nameof(PdfStamp.Height),
+                values: "Value must be more than 0 and stay on the page");
+
+            var expectedPdfValidationException =
+                new PdfValidationException(
+                    message: "PDF validation error occurred, fix the errors and try again.",
+                    innerException: invalidPdfException);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfService.StampPdfAsync(
+                    someContent, invalidStamp, randomCancellationToken);
+
+            PdfValidationException actualPdfValidationException =
+                await Assert.ThrowsAsync<PdfValidationException>(
+                    stampPdfTask.AsTask);
+
+            // then
+            actualPdfValidationException.Should()
+                .BeEquivalentTo(expectedPdfValidationException);
+
+            this.pdfEngineBrokerMock.Verify(broker =>
+                broker.StampPdfAsync(
+                    It.IsAny<Stream>(), It.IsAny<PdfStamp>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedPdfValidationException))),
+                        Times.Once);
+
+            this.pdfEngineBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
