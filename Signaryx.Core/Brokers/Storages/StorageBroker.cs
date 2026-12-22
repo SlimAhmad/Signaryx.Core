@@ -13,6 +13,7 @@ using EFxceptions.Core;
 using EFxceptions.Services;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Abstractions.Storages;
+using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 
@@ -49,6 +50,7 @@ namespace Signaryx.Core.Brokers.Storages
         {
             ConfigureDocuments(modelBuilder.Entity<Document>());
             ConfigureSignatureIdentities(modelBuilder.Entity<SignatureIdentity>());
+            ConfigureApprovals(modelBuilder.Entity<Approval>());
 
             this.storageBrokerProvider.ConfigureModel(modelBuilder);
         }
