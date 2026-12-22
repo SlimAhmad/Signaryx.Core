@@ -106,6 +106,8 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
                 await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
 
+            ValidateExistingSignatureFields(signatureFields, existingSignatureFields);
+
             IEnumerable<SignatureField> missingSignatureFields =
                 signatureFields.ExceptBy(
                     existingSignatureFields.Select(existingSignatureField => existingSignatureField.Id),
