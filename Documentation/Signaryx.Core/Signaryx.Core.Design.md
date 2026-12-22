@@ -135,6 +135,30 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   remains, because it is recorded before stamping.
 - The application must confirm who the approver is before calling Signaryx.
 
+## Signing sessions
+
+- A `SigningSession` asks one or more participants to sign one document version, identified by its hash.
+  It moves from Created to InProgress, then to Completed, Declined or Cancelled. Nothing sets Expired yet, but an
+  expired session can't be started, signed or declined.
+- Participants sign in `SigningOrder`. Those with the same number can sign at the same time. The last signature
+  completes the session, and one decline closes it.
+- A status is only saved if it has not changed since it was read. A request that loses such a race is refused
+  and can be repeated.
+- Each step saves the status first, then the audit event. Repeating a request that stopped halfway finishes it and
+  records nothing twice.
+- `SessionCreated` is recorded last when a session is created, so a session without it can't be started.
+- Signing records who signed. It does not yet change the PDF, and the session does not yet check that the document
+  exists. That belongs to `SigningRequestCoordinationService`.
+- The application must confirm who the participant is before calling Signaryx.
+
+### Audit trail
+
+- Each `AuditEvent` holds the hash of the event before it, and its own hash covers all its values except its id.
+  Reading the trail checks every link and refuses a trail that was changed.
+- This does not catch someone with write access to the database who recalculates every hash, or who removes the
+  latest events. Catching that needs a signature or timestamp kept outside the database.
+- Don't change what is hashed or its order, because trails already recorded would stop matching.
+
 ## Cancellation
 
 - Every asynchronous method on a broker, service or client ends with a `CancellationToken`. Support
@@ -155,5 +179,6 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
-- `DocumentTests`, `StampingTests` and `ApprovalTests` build the services themselves until the public client exists.
+- `DocumentTests`, `StampingTests`, `ApprovalTests` and `SigningSessionTests` build the services themselves until
+  the public client exists.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
