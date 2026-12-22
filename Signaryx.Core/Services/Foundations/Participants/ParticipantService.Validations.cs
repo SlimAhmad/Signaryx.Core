@@ -1,0 +1,149 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Net.Mail;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
+
+namespace Signaryx.Core.Services.Foundations.Participants
+{
+    internal partial class ParticipantService
+    {
+        private async ValueTask ValidateParticipantOnAddAsync(Participant participant)
+        {
+            ValidateParticipantIsNotNull(participant);
+
+            Validate(
+                (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
+                (Rule: IsInvalid(participant.TenantId), Parameter: nameof(Participant.TenantId)),
+
+                (Rule: IsInvalid(participant.SigningSessionId),
+                Parameter: nameof(Participant.SigningSessionId)),
+
+                (Rule: IsInvalid(participant.Name), Parameter: nameof(Participant.Name)),
+                (Rule: IsInvalid(participant.Email), Parameter: nameof(Participant.Email)),
+
+                (Rule: IsInvalid(participant.SigningOrder),
+                Parameter: nameof(Participant.SigningOrder)),
+
+                (Rule: IsInvalid(participant.CreatedDate),
+                Parameter: nameof(Participant.CreatedDate)),
+
+                (Rule: IsLongerThan(participant.Name, maxLength: 255),
+                Parameter: nameof(Participant.Name)),
+
+                (Rule: IsLongerThan(participant.Email, maxLength: 320),
+                Parameter: nameof(Participant.Email)),
+
+                (Rule: IsLongerThan(participant.Role, maxLength: 255),
+                Parameter: nameof(Participant.Role)),
+
+                (Rule: IsNotEmail(participant.Email), Parameter: nameof(Participant.Email)),
+                (Rule: IsNotPending(participant.Status), Parameter: nameof(Participant.Status)),
+
+                (Rule: IsCompleted(participant.CompletedDate),
+                Parameter: nameof(Participant.CompletedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(participant.CreatedDate),
+                Parameter: nameof(Participant.CreatedDate)));
+        }
+
+        private static void ValidateParticipantIsNotNull(Participant participant)
+        {
+            if (participant is null)
+            {
+                throw new NullParticipantException(
+                    message: "Participant is null.");
+            }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(int signingOrder) => new
+        {
+            Condition = signingOrder < 1,
+            Message = "Must be 1 or higher"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
+        };
+
+        private static dynamic IsNotEmail(string email) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(email) is false && IsEmail(email) is false,
+            Message = "Must be an email address"
+        };
+
+        private static bool IsEmail(string email) =>
+            MailAddress.TryCreate(email, out MailAddress address) && address.Address == email;
+
+        private static dynamic IsNotPending(ParticipantStatus status) => new
+        {
+            Condition = status != ParticipantStatus.Pending,
+            Message = "Must be Pending when added"
+        };
+
+        private static dynamic IsCompleted(DateTimeOffset? completedDate) => new
+        {
+            Condition = completedDate is not null,
+            Message = "Must be empty when added"
+        };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidParticipantException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidParticipantException.ThrowIfContainsErrors();
+        }
+    }
+}

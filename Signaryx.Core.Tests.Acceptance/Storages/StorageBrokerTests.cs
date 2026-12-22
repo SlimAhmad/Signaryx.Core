@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
@@ -191,6 +192,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             actualSigningSession.Should().BeEquivalentTo(expectedSigningSession, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertParticipantAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Participant inputParticipant = CreateParticipant(DateTimeOffset.UtcNow);
+            Participant expectedParticipant = inputParticipant.DeepClone();
+
+            // when
+            await storageBroker.InsertParticipantAsync(inputParticipant, cancellationToken);
+
+            Participant actualParticipant =
+                await storageBroker.Participants.SingleAsync(
+                    participant => participant.Id == inputParticipant.Id, cancellationToken);
+
+            // then
+            actualParticipant.Should().BeEquivalentTo(expectedParticipant, options =>
                 options.Using<DateTimeOffset>(context =>
                     context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
                         .WhenTypeIs<DateTimeOffset>());
@@ -479,6 +509,23 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateSigningSessionTask.AsTask);
+        }
+
+        private static Participant CreateParticipant(DateTimeOffset createdDate)
+        {
+            return new Participant
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                SigningSessionId = Guid.NewGuid(),
+                Name = "Ada Obi",
+                Email = "ada.obi@example.com",
+                Role = "Customer",
+                SigningOrder = 1,
+                Status = ParticipantStatus.Pending,
+                CompletedDate = null,
+                CreatedDate = createdDate
+            };
         }
     }
 }
