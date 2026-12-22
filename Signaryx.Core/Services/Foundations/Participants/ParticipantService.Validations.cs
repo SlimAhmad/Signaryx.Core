@@ -66,7 +66,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
 
             if (participant.Status is ParticipantStatus.Pending)
             {
-                ValidateConfirmation(participant);
+                await ValidateConfirmationAsync(participant);
             }
             else
             {
@@ -74,7 +74,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
             }
         }
 
-        private static void ValidateConfirmation(Participant participant)
+        private async ValueTask ValidateConfirmationAsync(Participant participant)
         {
             Validate(
                 (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
@@ -84,6 +84,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
 
                 (Rule: IsTooEarly(participant.CompletedDate),
                 Parameter: nameof(Participant.CompletedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(participant.ConfirmedDate.Value),
+                Parameter: nameof(Participant.ConfirmedDate)));
         }
 
         private async ValueTask ValidateCompletionAsync(Participant participant)
