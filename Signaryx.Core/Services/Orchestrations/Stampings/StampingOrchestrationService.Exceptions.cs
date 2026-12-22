@@ -6,6 +6,9 @@
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.Stampings.Exceptions;
 using Xeptions;
 
@@ -31,6 +34,30 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidStampingOrchestrationException);
             }
+            catch (SignatureIdentityValidationException signatureIdentityValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureIdentityValidationException);
+            }
+            catch (SignatureIdentityDependencyValidationException signatureIdentityDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureIdentityDependencyValidationException);
+            }
+            catch (ApprovalValidationException approvalValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(approvalValidationException);
+            }
+            catch (ApprovalDependencyValidationException approvalDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(approvalDependencyValidationException);
+            }
+            catch (PdfValidationException pdfValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(pdfValidationException);
+            }
+            catch (PdfDependencyValidationException pdfDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(pdfDependencyValidationException);
+            }
         }
 
         private async ValueTask<StampingOrchestrationValidationException>
@@ -44,6 +71,19 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             await this.loggingBroker.LogErrorAsync(stampingOrchestrationValidationException);
 
             return stampingOrchestrationValidationException;
+        }
+
+        private async ValueTask<StampingOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var stampingOrchestrationDependencyValidationException =
+                new StampingOrchestrationDependencyValidationException(
+                    message: "Stamping orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(stampingOrchestrationDependencyValidationException);
+
+            return stampingOrchestrationDependencyValidationException;
         }
     }
 }
