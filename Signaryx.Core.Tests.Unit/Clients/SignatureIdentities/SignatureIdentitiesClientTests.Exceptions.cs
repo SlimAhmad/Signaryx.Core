@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -77,6 +78,45 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignatureIdentities
 
             SignatureIdentityClientDependencyException actualException =
                 await Assert.ThrowsAsync<SignatureIdentityClientDependencyException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSignatureIdentity = new SignatureIdentity();
+            var serviceException = new Exception(message: GetRandomString());
+
+            var failedSignatureIdentityClientServiceException =
+                new FailedSignatureIdentityClientServiceException(
+                    message: "Failed signature identity client service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SignatureIdentityClientServiceException(
+                    message: "Signature identity client service error occurred, contact support.",
+                    innerException: failedSignatureIdentityClientServiceException);
+
+            this.signatureIdentityProcessingServiceMock.Setup(service =>
+                service.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentitiesClient.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityClientServiceException actualException =
+                await Assert.ThrowsAsync<SignatureIdentityClientServiceException>(
                     addSignatureIdentityTask.AsTask);
 
             // then
