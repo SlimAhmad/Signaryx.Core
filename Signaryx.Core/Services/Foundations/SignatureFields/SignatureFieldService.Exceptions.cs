@@ -82,6 +82,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSignatureFieldException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSignatureFieldServiceException =
+                    new FailedSignatureFieldServiceException(
+                        message: "Failed signature field service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSignatureFieldServiceException);
+            }
         }
 
         private async ValueTask<SignatureFieldValidationException>
@@ -134,6 +145,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             await this.loggingBroker.LogErrorAsync(signatureFieldDependencyException);
 
             return signatureFieldDependencyException;
+        }
+
+        private async ValueTask<SignatureFieldServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signatureFieldServiceException =
+                new SignatureFieldServiceException(
+                    message: "Signature field service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureFieldServiceException);
+
+            return signatureFieldServiceException;
         }
     }
 }
