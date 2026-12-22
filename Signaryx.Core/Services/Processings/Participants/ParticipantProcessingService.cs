@@ -110,7 +110,8 @@ namespace Signaryx.Core.Services.Processings.Participants
                 await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
 
-            return participants.Count > 0;
+            return participants.Count > 0
+                && participants.All(participant => participant.Status == ParticipantStatus.Signed);
         }
     }
 }
