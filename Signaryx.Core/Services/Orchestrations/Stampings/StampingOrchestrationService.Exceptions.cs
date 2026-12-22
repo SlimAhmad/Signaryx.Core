@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -82,6 +83,17 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             {
                 throw await CreateAndLogDependencyExceptionAsync(pdfServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedStampingOrchestrationServiceException =
+                    new FailedStampingOrchestrationServiceException(
+                        message: "Failed stamping orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedStampingOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<StampingOrchestrationValidationException>
@@ -121,6 +133,19 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             await this.loggingBroker.LogErrorAsync(stampingOrchestrationDependencyException);
 
             return stampingOrchestrationDependencyException;
+        }
+
+        private async ValueTask<StampingOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var stampingOrchestrationServiceException =
+                new StampingOrchestrationServiceException(
+                    message: "Stamping orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(stampingOrchestrationServiceException);
+
+            return stampingOrchestrationServiceException;
         }
     }
 }
