@@ -16,6 +16,7 @@ using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 
 namespace Signaryx.Core.Tests.Acceptance.Storages
@@ -161,6 +162,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             actualApproval.Should().BeEquivalentTo(expectedApproval, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertSigningSessionAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningSession inputSigningSession = CreateSigningSession(DateTimeOffset.UtcNow);
+            SigningSession expectedSigningSession = inputSigningSession.DeepClone();
+
+            // when
+            await storageBroker.InsertSigningSessionAsync(inputSigningSession, cancellationToken);
+
+            SigningSession actualSigningSession =
+                await storageBroker.SigningSessions.SingleAsync(
+                    signingSession => signingSession.Id == inputSigningSession.Id, cancellationToken);
+
+            // then
+            actualSigningSession.Should().BeEquivalentTo(expectedSigningSession, options =>
                 options.Using<DateTimeOffset>(context =>
                     context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
                         .WhenTypeIs<DateTimeOffset>());
@@ -348,6 +378,22 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             actualDocument.Hash.Should().Be(existingDocument.Hash);
             missingDocument.Should().BeNull();
+        }
+
+        private static SigningSession CreateSigningSession(DateTimeOffset createdDate)
+        {
+            return new SigningSession
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                DocumentId = Guid.NewGuid(),
+                DocumentHash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                Status = SigningSessionStatus.Created,
+                ExpirationDate = null,
+                CreatedBy = Guid.NewGuid().ToString(),
+                CreatedDate = createdDate,
+                UpdatedDate = createdDate
+            };
         }
     }
 }
