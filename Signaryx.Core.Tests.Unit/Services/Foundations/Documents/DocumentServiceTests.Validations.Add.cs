@@ -59,5 +59,100 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
             this.loggingBrokerMock.VerifyNoOtherCalls();
             this.storageBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnAddIfDocumentIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidDocument = new Document
+            {
+                Name = invalidText,
+                ContentType = invalidText,
+                FileReference = invalidText,
+                Hash = invalidText
+            };
+
+            var invalidDocumentException =
+                new InvalidDocumentException(
+                    message: "Document is invalid, fix the errors and try again.");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.Id),
+                values: "Required");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.TenantId),
+                values: "Required");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.OriginalDocumentId),
+                values: "Required");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.Version),
+                values: "Must be 1 or higher");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.Name),
+                values: "Required");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.ContentType),
+                values: "Required");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.FileReference),
+                values: "Required");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.Hash),
+                values: "Must be a lowercase SHA-256 hash");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.Size),
+                values: "Must be greater than 0");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.CreatedDate),
+                values: "Required");
+
+            var expectedDocumentValidationException =
+                new DocumentValidationException(
+                    message: "Document validation error occurred, fix the errors and try again.",
+                    innerException: invalidDocumentException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentService.AddDocumentAsync(
+                    invalidDocument, randomCancellationToken);
+
+            DocumentValidationException actualDocumentValidationException =
+                await Assert.ThrowsAsync<DocumentValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentValidationException.Should()
+                .BeEquivalentTo(expectedDocumentValidationException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentValidationException))),
+                        Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertDocumentAsync(
+                    It.IsAny<Document>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
