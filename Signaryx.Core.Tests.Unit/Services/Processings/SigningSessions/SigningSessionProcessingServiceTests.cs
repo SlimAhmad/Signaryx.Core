@@ -10,6 +10,7 @@ using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Processings.SigningSessions;
 using Tynamix.ObjectFiller;
@@ -71,6 +72,22 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SigningSessions
                 .OnType<SigningSessionStatus>().Use(status);
 
             return filler.Create();
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningSessionValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }
