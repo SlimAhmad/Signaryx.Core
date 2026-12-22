@@ -32,7 +32,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
 
             var expectedDocumentOrchestrationDependencyValidationException =
                 new DocumentOrchestrationDependencyValidationException(
-                    message: "Document orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Document orchestration dependency validation error occurred, " +
+                        "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.hashServiceMock.Setup(service =>
@@ -44,9 +45,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
                 this.documentOrchestrationService.AddDocumentAsync(
                     someDocument, someContent, randomCancellationToken);
 
-            DocumentOrchestrationDependencyValidationException actualDocumentOrchestrationDependencyValidationException =
-                await Assert.ThrowsAsync<DocumentOrchestrationDependencyValidationException>(
-                    addDocumentTask.AsTask);
+            DocumentOrchestrationDependencyValidationException
+                actualDocumentOrchestrationDependencyValidationException =
+                    await Assert.ThrowsAsync<DocumentOrchestrationDependencyValidationException>(
+                        addDocumentTask.AsTask);
 
             // then
             actualDocumentOrchestrationDependencyValidationException.Should()

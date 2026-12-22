@@ -114,7 +114,8 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
         {
             var documentOrchestrationDependencyValidationException =
                 new DocumentOrchestrationDependencyValidationException(
-                    message: "Document orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Document orchestration dependency validation error occurred, " +
+                        "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(documentOrchestrationDependencyValidationException);

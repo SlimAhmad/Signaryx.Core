@@ -101,6 +101,9 @@ report the same exceptions for the same problem, so services never need to know 
   number once per document.
 - The row holds the file's reference, size and SHA-256 hash. The file itself is stored through `IFileBroker`.
 - `TenantId` says who owns the document.
+- `DocumentOrchestrationService` hashes the content, saves the file, then adds the row. The file path is
+  `{TenantId}/{Id}/{Hash}`, so a retry after a failed row writes the same file again and never a second copy.
+  If nobody retries, the file stays behind without a row.
 
 To add a migration, install `dotnet-ef` and run it for every storage provider:
 
@@ -129,4 +132,5 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
+- `DocumentTests` builds the services itself until the public client exists.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
