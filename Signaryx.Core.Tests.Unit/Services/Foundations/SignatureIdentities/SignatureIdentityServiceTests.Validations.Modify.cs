@@ -7,6 +7,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
@@ -294,6 +295,78 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             invalidSignatureIdentityException.AddData(
                 key: nameof(SignatureIdentity.CreatedDate),
                 values: "Must not change");
+
+            var expectedSignatureIdentityValidationException =
+                new SignatureIdentityValidationException(
+                    message: "Signature identity validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureIdentityException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectSignatureIdentityByIdAsync(invalidSignatureIdentity.Id, randomCancellationToken))
+                    .ReturnsAsync(storageSignatureIdentity);
+
+            // when
+            ValueTask<SignatureIdentity> modifySignatureIdentityTask =
+                this.signatureIdentityService.ModifySignatureIdentityAsync(
+                    invalidSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityValidationException actualSignatureIdentityValidationException =
+                await Assert.ThrowsAsync<SignatureIdentityValidationException>(
+                    modifySignatureIdentityTask.AsTask);
+
+            // then
+            actualSignatureIdentityValidationException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectSignatureIdentityByIdAsync(invalidSignatureIdentity.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateSignatureIdentityAsync(
+                    It.IsAny<SignatureIdentity>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfSignatureIdentityIsAlreadyRevokedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+
+            SignatureIdentity invalidSignatureIdentity =
+                CreateRandomRevokedSignatureIdentity(randomDateTimeOffset);
+
+            SignatureIdentity storageSignatureIdentity = invalidSignatureIdentity.DeepClone();
+            storageSignatureIdentity.RevokedDate = randomDateTimeOffset.AddHours(-1);
+
+            var invalidSignatureIdentityException =
+                new InvalidSignatureIdentityException(
+                    message: "Signature identity is invalid, fix the errors and try again.");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.RevokedDate),
+                values: "Already revoked");
 
             var expectedSignatureIdentityValidationException =
                 new SignatureIdentityValidationException(
