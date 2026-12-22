@@ -93,6 +93,17 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutApprovalException);
             }
+            catch (Exception serviceException)
+            {
+                var failedApprovalServiceException =
+                    new FailedApprovalServiceException(
+                        message: "Failed approval service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedApprovalServiceException);
+            }
         }
 
         private async ValueTask<ApprovalValidationException>
@@ -145,6 +156,19 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             await this.loggingBroker.LogErrorAsync(approvalDependencyException);
 
             return approvalDependencyException;
+        }
+
+        private async ValueTask<ApprovalServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var approvalServiceException =
+                new ApprovalServiceException(
+                    message: "Approval service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(approvalServiceException);
+
+            return approvalServiceException;
         }
     }
 }
