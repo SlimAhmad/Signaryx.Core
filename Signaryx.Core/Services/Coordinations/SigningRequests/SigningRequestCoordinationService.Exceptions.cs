@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Xeptions;
 
@@ -70,6 +71,14 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             catch (SigningSessionOrchestrationServiceException signingSessionOrchestrationServiceException)
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationServiceException);
+            }
+            catch (SignatureFieldOrchestrationValidationException signatureFieldOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationValidationException);
+            }
+            catch (SignatureFieldOrchestrationDependencyValidationException signatureFieldOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationDependencyValidationException);
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
