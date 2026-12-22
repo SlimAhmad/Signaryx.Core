@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSigningCodeException);
             }
+            catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
+            {
+                var lockedSigningCodeException =
+                    new LockedSigningCodeException(
+                        message: "Signing code was changed by another request, try again.",
+                        innerException: dbUpdateConcurrencyException,
+                        data: dbUpdateConcurrencyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    lockedSigningCodeException);
+            }
             catch (DbUpdateException dbUpdateException)
             {
                 var failedStorageSigningCodeException =
