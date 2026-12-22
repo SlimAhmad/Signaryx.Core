@@ -42,12 +42,15 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 auditEvent, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<List<AuditEvent>> RetrieveAuditEventsBySigningSessionIdAsync(
+        public ValueTask<List<AuditEvent>> RetrieveAuditEventsBySigningSessionIdAsync(
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningSessionId(signingSessionId);
+
             return await this.storageBroker.SelectAuditEventsBySigningSessionIdAsync(
                 signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
