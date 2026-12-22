@@ -53,6 +53,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 Parameter: nameof(Participant.CreatedDate)));
         }
 
+        private static void ValidateSigningSessionId(Guid signingSessionId) =>
+            Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)));
+
         private static void ValidateParticipantIsNotNull(Participant participant)
         {
             if (participant is null)
