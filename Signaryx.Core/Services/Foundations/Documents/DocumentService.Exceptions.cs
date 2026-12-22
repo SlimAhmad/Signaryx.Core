@@ -27,6 +27,10 @@ namespace Signaryx.Core.Services.Foundations.Documents
             {
                 throw await CreateAndLogValidationExceptionAsync(nullDocumentException);
             }
+            catch (InvalidDocumentException invalidDocumentException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidDocumentException);
+            }
         }
 
         private async ValueTask<DocumentValidationException>

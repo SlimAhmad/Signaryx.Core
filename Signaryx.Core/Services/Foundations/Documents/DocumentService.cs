@@ -33,7 +33,7 @@ namespace Signaryx.Core.Services.Foundations.Documents
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateDocumentIsNotNull(document);
+            ValidateDocumentOnAdd(document);
 
             return await this.storageBroker.InsertDocumentAsync(
                 document, cancellationToken);
