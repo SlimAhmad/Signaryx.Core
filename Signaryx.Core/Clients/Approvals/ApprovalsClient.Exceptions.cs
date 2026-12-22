@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.Approvals
             {
                 throw CreateDependencyException(approvalCoordinationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedApprovalClientServiceException =
+                    new FailedApprovalClientServiceException(
+                        message: "Failed approval client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new ApprovalClientServiceException(
+                    message: "Approval client service error occurred, contact support.",
+                    innerException: failedApprovalClientServiceException);
+            }
         }
 
         private static ApprovalClientValidationException CreateValidationException(Xeption exception)
