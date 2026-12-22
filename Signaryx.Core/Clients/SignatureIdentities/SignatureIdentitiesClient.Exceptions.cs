@@ -38,6 +38,11 @@ namespace Signaryx.Core.Clients.SignatureIdentities
             {
                 throw CreateDependencyException(signatureIdentityProcessingServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 var failedSignatureIdentityClientServiceException =
