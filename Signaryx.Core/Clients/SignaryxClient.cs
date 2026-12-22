@@ -1,0 +1,118 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Signaryx.Abstractions.Files;
+using Signaryx.Abstractions.Pdfs;
+using Signaryx.Abstractions.Storages;
+using Signaryx.Core.Brokers.DateTimes;
+using Signaryx.Core.Brokers.Files;
+using Signaryx.Core.Brokers.Hashes;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Brokers.Pdfs;
+using Signaryx.Core.Brokers.Storages;
+using Signaryx.Core.Clients.Documents;
+using Signaryx.Core.Services.Foundations.Documents;
+using Signaryx.Core.Services.Foundations.Files;
+using Signaryx.Core.Services.Foundations.Hashes;
+using Signaryx.Core.Services.Orchestrations.Documents;
+
+namespace Signaryx.Core.Clients
+{
+    /// <summary>
+    /// The entry point to Signaryx. Create it once and share it: every call gets its own database context.
+    /// </summary>
+    public class SignaryxClient : ISignaryxClient
+    {
+        private readonly IStorageBrokerProvider storageBrokerProvider;
+        private readonly IFileStorageProvider fileStorageProvider;
+        private readonly IPdfEngine pdfEngine;
+        private readonly ILoggerFactory loggerFactory;
+
+        /// <summary>
+        /// Creates the client and brings the database up to date by applying any missing migrations.
+        /// </summary>
+        /// <param name="storageBrokerProvider">The database, such as Signaryx.SqlServer or Signaryx.PostgreSql.</param>
+        /// <param name="fileStorageProvider">Where document files are kept, such as Signaryx.FileSystem.</param>
+        /// <param name="pdfEngine">The PDF engine, such as Signaryx.Pdf.</param>
+        /// <param name="loggerFactory">Receives the errors Signaryx logs. Nothing is logged without it.</param>
+        public SignaryxClient(
+            IStorageBrokerProvider storageBrokerProvider,
+            IFileStorageProvider fileStorageProvider,
+            IPdfEngine pdfEngine,
+            ILoggerFactory loggerFactory = null)
+        {
+            ArgumentNullException.ThrowIfNull(storageBrokerProvider);
+            ArgumentNullException.ThrowIfNull(fileStorageProvider);
+            ArgumentNullException.ThrowIfNull(pdfEngine);
+
+            this.storageBrokerProvider = storageBrokerProvider;
+            this.fileStorageProvider = fileStorageProvider;
+            this.pdfEngine = pdfEngine;
+            this.loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+
+            MigrateDatabase();
+            InitializeClients(ConfigureDependencies());
+        }
+
+        public IDocumentsClient Documents { get; private set; }
+
+        private void MigrateDatabase()
+        {
+            using var storageBroker = new StorageBroker(this.storageBrokerProvider);
+            storageBroker.Database.Migrate();
+        }
+
+        private void InitializeClients(IServiceProvider serviceProvider)
+        {
+            this.Documents = serviceProvider.GetRequiredService<IDocumentsClient>();
+        }
+
+        private IServiceProvider ConfigureDependencies()
+        {
+            var services = new ServiceCollection();
+            RegisterBrokers(services);
+            RegisterFoundationServices(services);
+            RegisterOrchestrationServices(services);
+            RegisterClients(services);
+
+            return services.BuildServiceProvider(validateScopes: true);
+        }
+
+        private void RegisterBrokers(IServiceCollection services)
+        {
+            // Registered as an instance, so disposing the container never disposes the application's factory.
+            services.AddSingleton(this.loggerFactory);
+            services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+            services.AddTransient<ILoggingBroker, LoggingBroker>();
+            services.AddTransient<IDateTimeBroker, DateTimeBroker>();
+            services.AddTransient<IHashBroker, HashBroker>();
+            services.AddTransient<IFileBroker>(_ => new FileBroker(this.fileStorageProvider));
+            services.AddTransient<IPdfEngineBroker>(_ => new PdfEngineBroker(this.pdfEngine));
+            services.AddTransient<IStorageBroker>(_ => new StorageBroker(this.storageBrokerProvider));
+        }
+
+        private static void RegisterFoundationServices(IServiceCollection services)
+        {
+            services.AddTransient<IDocumentService, DocumentService>();
+            services.AddTransient<IFileService, FileService>();
+            services.AddTransient<IHashService, HashService>();
+        }
+
+        private static void RegisterOrchestrationServices(IServiceCollection services)
+        {
+            services.AddTransient<IDocumentOrchestrationService, DocumentOrchestrationService>();
+        }
+
+        private static void RegisterClients(IServiceCollection services)
+        {
+            services.AddSingleton<IDocumentsClient, DocumentsClient>();
+        }
+    }
+}
