@@ -31,11 +31,14 @@ namespace Signaryx.Core.Services.Processings.Participants
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<List<Participant>> EnsureParticipantsAsync(
+        public ValueTask<List<Participant>> EnsureParticipantsAsync(
             Guid signingSessionId,
             List<Participant> participants,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateParticipantsAreNotNull(participants);
+
             List<Participant> existingParticipants =
                 await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
@@ -54,6 +57,6 @@ namespace Signaryx.Core.Services.Processings.Participants
             }
 
             return ensuredParticipants;
-        }
+        }, cancellationToken);
     }
 }
