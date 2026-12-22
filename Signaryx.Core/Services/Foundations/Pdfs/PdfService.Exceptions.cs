@@ -71,6 +71,10 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
 
                 throw await CreateAndLogDependencyExceptionAsync(timeoutPdfException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedPdfServiceException =
