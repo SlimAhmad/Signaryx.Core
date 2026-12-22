@@ -141,5 +141,69 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
             this.loggingBrokerMock.VerifyNoOtherCalls();
             this.storageBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfVersionAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Document someDocument = CreateRandomDocument(randomDateTimeOffset);
+            var duplicateKeyWithUniqueIndexException =
+                new DuplicateKeyWithUniqueIndexException(GetRandomString());
+
+            duplicateKeyWithUniqueIndexException.Data.Add("ErrorCode", new List<string> { "UniqueIndexError" });
+
+            var alreadyExistsDocumentException =
+                new AlreadyExistsDocumentException(
+                    message: "Document with the same version already exists.",
+                    innerException: duplicateKeyWithUniqueIndexException,
+                    data: duplicateKeyWithUniqueIndexException.Data);
+
+            var expectedDocumentDependencyValidationException =
+                new DocumentDependencyValidationException(
+                    message: "Document dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsDocumentException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertDocumentAsync(someDocument, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyWithUniqueIndexException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentService.AddDocumentAsync(
+                    someDocument, randomCancellationToken);
+
+            DocumentDependencyValidationException actualDocumentDependencyValidationException =
+                await Assert.ThrowsAsync<DocumentDependencyValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentDependencyValidationException.Should()
+                .BeEquivalentTo(expectedDocumentDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentDependencyValidationException))),
+                        Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertDocumentAsync(someDocument, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
