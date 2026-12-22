@@ -156,5 +156,80 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnEnsureIfExistingParticipantDiffersAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            Participant someParticipant = CreateRandomParticipant(someSigningSessionId);
+            List<Participant> someParticipants = [someParticipant];
+
+            Participant differentParticipant =
+                CreateRandomParticipant(someSigningSessionId, signingOrder: 2);
+
+            differentParticipant.Id = someParticipant.Id;
+            List<Participant> retrievedParticipants = [differentParticipant];
+
+            var invalidParticipantProcessingException =
+                new InvalidParticipantProcessingException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.TenantId),
+                values: "Does not match the existing participant");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.Name),
+                values: "Does not match the existing participant");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.Email),
+                values: "Does not match the existing participant");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.Role),
+                values: "Does not match the existing participant");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.SigningOrder),
+                values: "Does not match the existing participant");
+
+            var expectedException =
+                new ParticipantProcessingValidationException(
+                    message: "Participant processing validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantProcessingException);
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedParticipants);
+
+            // when
+            ValueTask<List<Participant>> ensureParticipantsTask =
+                this.participantProcessingService.EnsureParticipantsAsync(
+                    someSigningSessionId, someParticipants, randomCancellationToken);
+
+            ParticipantProcessingValidationException actualException =
+                await Assert.ThrowsAsync<ParticipantProcessingValidationException>(
+                    ensureParticipantsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
