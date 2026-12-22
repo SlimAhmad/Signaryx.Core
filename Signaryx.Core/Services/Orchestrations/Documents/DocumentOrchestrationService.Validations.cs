@@ -44,6 +44,15 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             }
         }
 
+        private static void ValidateContentIsUnchanged(Document document, string contentHash) =>
+            Validate((Rule: IsNotSameHash(document.Hash, contentHash), Parameter: nameof(Document.Hash)));
+
+        private static dynamic IsNotSameHash(string documentHash, string contentHash) => new
+        {
+            Condition = documentHash != contentHash,
+            Message = "Does not match the stored content"
+        };
+
         private static dynamic IsInvalid(Guid id) => new
         {
             Condition = id == Guid.Empty,

@@ -84,10 +84,22 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 await this.fileService.RetrieveFileAsync(
                     document.FileReference, cancellationToken);
 
-            await this.hashService.GenerateHashAsync(content, cancellationToken);
-            content.Position = 0;
+            try
+            {
+                string hash =
+                    await this.hashService.GenerateHashAsync(content, cancellationToken);
 
-            return content;
+                ValidateContentIsUnchanged(document, hash);
+                content.Position = 0;
+
+                return content;
+            }
+            catch
+            {
+                await content.DisposeAsync();
+
+                throw;
+            }
         }, cancellationToken);
     }
 }
