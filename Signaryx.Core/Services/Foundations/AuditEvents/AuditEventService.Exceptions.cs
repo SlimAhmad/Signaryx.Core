@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidAuditEventException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageAuditEventException =
+                    new FailedStorageAuditEventException(
+                        message: "Failed audit event storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageAuditEventException);
+            }
         }
 
         private async ValueTask<AuditEventValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             await this.loggingBroker.LogErrorAsync(auditEventValidationException);
 
             return auditEventValidationException;
+        }
+
+        private async ValueTask<AuditEventDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var auditEventDependencyException =
+                new AuditEventDependencyException(
+                    message: "Audit event dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(auditEventDependencyException);
+
+            return auditEventDependencyException;
         }
     }
 }
