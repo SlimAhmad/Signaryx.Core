@@ -26,7 +26,9 @@ namespace Signaryx.Core.Clients.SignatureIdentities
             {
                 throw CreateValidationException(signatureIdentityProcessingValidationException);
             }
-            catch (SignatureIdentityProcessingDependencyValidationException signatureIdentityProcessingDependencyValidationException)
+            catch (
+                SignatureIdentityProcessingDependencyValidationException
+                    signatureIdentityProcessingDependencyValidationException)
             {
                 throw CreateValidationException(signatureIdentityProcessingDependencyValidationException);
             }
