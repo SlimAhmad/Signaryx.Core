@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs;
+using SimpleSign.Core.Policies;
 using SimpleSign.Core.Validation;
 using SimpleSign.PAdES.Validation;
 
@@ -16,6 +17,8 @@ namespace Signaryx.Pdf
 {
     public partial class PdfEngine
     {
+        private static readonly ValidationPolicy strictPolicy = CreateStrictPolicy();
+
         public ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
             Stream content,
             CancellationToken cancellationToken = default) =>
@@ -28,6 +31,7 @@ namespace Signaryx.Pdf
                 this.httpClientProvider,
                 new ValidationOptions
                 {
+                    Policy = strictPolicy,
                     CheckRevocation = this.checkOptions.ChecksRevocation,
                     TrustSystemRoots = true
                 },
@@ -42,6 +46,18 @@ namespace Signaryx.Pdf
                 .Select(CreatePdfSignature)
                     .ToList();
         });
+
+        // By default the library only warns when a PDF was changed in a way that its signature forbids.
+        private static ValidationPolicy CreateStrictPolicy()
+        {
+            string[] changeConstraints =
+                ["DocMDP", "FieldMDP", "SigFieldLock", "UndefinedChanges", "PdfAnnotationOverlap"];
+
+            return changeConstraints.Aggregate(ValidationPolicy.Default, (policy, constraint) =>
+                policy.With(
+                    $"SignatureConstraints/BasicSignatureConstraints/{constraint}",
+                    new PolicyConstraint(ConstraintLevel.Fail)));
+        }
 
         private static async ValueTask<byte[]> ReadPdfAsync(Stream content, CancellationToken cancellationToken)
         {
