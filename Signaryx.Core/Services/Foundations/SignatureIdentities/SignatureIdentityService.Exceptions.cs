@@ -34,6 +34,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSignatureIdentityException);
             }
+            catch (NotFoundSignatureIdentityException notFoundSignatureIdentityException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundSignatureIdentityException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageSignatureIdentityException =

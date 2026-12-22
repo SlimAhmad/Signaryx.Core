@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -18,5 +19,11 @@ namespace Signaryx.Core.Brokers.Storages
             SignatureIdentity signatureIdentity,
             CancellationToken cancellationToken = default) =>
             await InsertAsync(signatureIdentity, cancellationToken);
+
+        public async ValueTask<SignatureIdentity> SelectSignatureIdentityByIdAsync(
+            Guid signatureIdentityId,
+            CancellationToken cancellationToken = default) =>
+            await SelectAsync<SignatureIdentity>(
+                signatureIdentity => signatureIdentity.Id == signatureIdentityId, cancellationToken);
     }
 }

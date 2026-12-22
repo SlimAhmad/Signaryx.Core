@@ -60,6 +60,20 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 Parameter: nameof(SignatureIdentity.CreatedDate)));
         }
 
+        private static void ValidateSignatureIdentityId(Guid signatureIdentityId) =>
+            Validate((Rule: IsInvalid(signatureIdentityId), Parameter: nameof(SignatureIdentity.Id)));
+
+        private static void ValidateSignatureIdentityIsFound(
+            SignatureIdentity maybeSignatureIdentity,
+            Guid signatureIdentityId)
+        {
+            if (maybeSignatureIdentity is null)
+            {
+                throw new NotFoundSignatureIdentityException(
+                    message: $"Signature identity with id {signatureIdentityId} was not found.");
+            }
+        }
+
         private static void ValidateSignatureIdentityIsNotNull(SignatureIdentity signatureIdentity)
         {
             if (signatureIdentity is null)
