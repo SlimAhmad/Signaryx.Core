@@ -20,5 +20,9 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         ValueTask<List<SigningCode>> RetrieveSigningCodesByParticipantIdAsync(
             Guid participantId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningCode> ModifySigningCodeAsync(
+            SigningCode signingCode,
+            CancellationToken cancellationToken = default);
     }
 }

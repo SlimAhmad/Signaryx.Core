@@ -6,6 +6,7 @@
 using System;
 using System.Data.Common;
 using System.Linq.Expressions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
@@ -68,6 +69,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
                 .OnProperty(signingCode => signingCode.ExpirationDate).Use(createdDate.AddMinutes(10));
 
             return filler;
+        }
+
+        private static SigningCode CreateRandomModifiedSigningCode(DateTimeOffset modifiedDate)
+        {
+            SigningCode signingCode = CreateRandomSigningCode(modifiedDate.AddDays(-1));
+            signingCode.Status = SigningCodeStatus.Used;
+            signingCode.AttemptedDate = modifiedDate;
+
+            return signingCode;
+        }
+
+        private static SigningCode CreateStorageSigningCode(SigningCode modifiedSigningCode)
+        {
+            SigningCode storageSigningCode = modifiedSigningCode.DeepClone();
+            storageSigningCode.Status = SigningCodeStatus.Pending;
+            storageSigningCode.AttemptedDate = null;
+
+            return storageSigningCode;
         }
     }
 }

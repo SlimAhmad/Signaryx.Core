@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
@@ -55,6 +56,61 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
 
         private static void ValidateParticipantId(Guid participantId) =>
             Validate((Rule: IsInvalid(participantId), Parameter: nameof(SigningCode.ParticipantId)));
+
+        private async ValueTask ValidateSigningCodeOnModifyAsync(SigningCode signingCode)
+        {
+            ValidateSigningCodeIsNotNull(signingCode);
+
+            Validate(
+                (Rule: IsInvalid(signingCode.Id), Parameter: nameof(SigningCode.Id)),
+
+                (Rule: IsInvalid(signingCode.AttemptedDate.GetValueOrDefault()),
+                Parameter: nameof(SigningCode.AttemptedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signingCode.AttemptedDate.Value),
+                Parameter: nameof(SigningCode.AttemptedDate)));
+        }
+
+        private static void ValidateSigningCodeIsFound(SigningCode maybeSigningCode, Guid signingCodeId)
+        {
+            if (maybeSigningCode is null)
+            {
+                throw new NotFoundSigningCodeException(
+                    message: $"Signing code with id {signingCodeId} was not found.");
+            }
+        }
+
+        // A code is used once, so only its attempts and its status may ever change.
+        private static void ValidateAgainstStorageSigningCode(
+            SigningCode signingCode,
+            SigningCode storageSigningCode)
+        {
+            Validate(
+                (Rule: IsChanged(signingCode.TenantId, storageSigningCode.TenantId),
+                Parameter: nameof(SigningCode.TenantId)),
+
+                (Rule: IsChanged(signingCode.SigningSessionId, storageSigningCode.SigningSessionId),
+                Parameter: nameof(SigningCode.SigningSessionId)),
+
+                (Rule: IsChanged(signingCode.ParticipantId, storageSigningCode.ParticipantId),
+                Parameter: nameof(SigningCode.ParticipantId)),
+
+                (Rule: IsChanged(signingCode.Hash, storageSigningCode.Hash),
+                Parameter: nameof(SigningCode.Hash)),
+
+                (Rule: IsChanged(signingCode.ExpirationDate, storageSigningCode.ExpirationDate),
+                Parameter: nameof(SigningCode.ExpirationDate)),
+
+                (Rule: IsChanged(signingCode.CreatedDate, storageSigningCode.CreatedDate),
+                Parameter: nameof(SigningCode.CreatedDate)),
+
+                (Rule: IsAlreadyUsed(storageSigningCode.Status),
+                Parameter: nameof(SigningCode.Status)),
+
+                (Rule: IsNotCounted(signingCode, storageSigningCode),
+                Parameter: nameof(SigningCode.FailedAttempts)));
+        }
 
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
         {
@@ -111,6 +167,32 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         {
             Condition = attemptedDate is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsAlreadyUsed(SigningCodeStatus storageStatus) => new
+        {
+            Condition = storageStatus != SigningCodeStatus.Pending,
+            Message = "Already used"
+        };
+
+        private static dynamic IsNotCounted(SigningCode signingCode, SigningCode storageSigningCode)
+        {
+            int newFailedAttempts =
+                signingCode.Status == SigningCodeStatus.Used ? 0 : 1;
+
+            return new
+            {
+                Condition = storageSigningCode.Status == SigningCodeStatus.Pending
+                    && signingCode.FailedAttempts != storageSigningCode.FailedAttempts + newFailedAttempts,
+
+                Message = "Must go up by 1 after a wrong code only"
+            };
+        }
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
