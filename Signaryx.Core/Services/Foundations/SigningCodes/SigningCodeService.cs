@@ -66,6 +66,7 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                     signingCode.Id, cancellationToken);
 
             ValidateSigningCodeIsFound(maybeSigningCode, signingCode.Id);
+            ValidateAgainstStorageSigningCode(signingCode, maybeSigningCode);
 
             return await this.storageBroker.UpdateSigningCodeAsync(
                 signingCode, maybeSigningCode, cancellationToken);
