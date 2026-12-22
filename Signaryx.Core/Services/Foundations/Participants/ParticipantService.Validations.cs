@@ -71,6 +71,15 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 Parameter: nameof(Participant.CompletedDate)));
         }
 
+        private static void ValidateParticipantIsFound(Participant maybeParticipant, Guid participantId)
+        {
+            if (maybeParticipant is null)
+            {
+                throw new NotFoundParticipantException(
+                    message: $"Participant with id {participantId} was not found.");
+            }
+        }
+
         private static void ValidateParticipantIsNotNull(Participant participant)
         {
             if (participant is null)

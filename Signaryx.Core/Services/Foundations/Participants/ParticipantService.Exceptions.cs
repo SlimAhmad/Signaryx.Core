@@ -34,6 +34,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidParticipantException);
             }
+            catch (NotFoundParticipantException notFoundParticipantException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundParticipantException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageParticipantException =

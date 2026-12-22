@@ -61,12 +61,14 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             await ValidateParticipantOnModifyAsync(participant);
 
-            Participant storageParticipant =
+            Participant maybeParticipant =
                 await this.storageBroker.SelectParticipantByIdAsync(
                     participant.Id, cancellationToken);
 
+            ValidateParticipantIsFound(maybeParticipant, participant.Id);
+
             return await this.storageBroker.UpdateParticipantAsync(
-                participant, storageParticipant, cancellationToken);
+                participant, maybeParticipant, cancellationToken);
         }, cancellationToken);
     }
 }
