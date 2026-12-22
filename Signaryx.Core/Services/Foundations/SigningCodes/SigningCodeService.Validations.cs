@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
 
@@ -10,6 +11,24 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
 {
     internal partial class SigningCodeService
     {
+        private static void ValidateSigningCodeOnAdd(SigningCode signingCode)
+        {
+            ValidateSigningCodeIsNotNull(signingCode);
+
+            Validate(
+                (Rule: IsInvalid(signingCode.Id), Parameter: nameof(SigningCode.Id)),
+                (Rule: IsInvalid(signingCode.TenantId), Parameter: nameof(SigningCode.TenantId)),
+                (Rule: IsInvalid(signingCode.SigningSessionId),
+                Parameter: nameof(SigningCode.SigningSessionId)),
+                (Rule: IsInvalid(signingCode.ParticipantId),
+                Parameter: nameof(SigningCode.ParticipantId)),
+                (Rule: IsInvalid(signingCode.Hash), Parameter: nameof(SigningCode.Hash)),
+                (Rule: IsInvalid(signingCode.ExpirationDate),
+                Parameter: nameof(SigningCode.ExpirationDate)),
+                (Rule: IsInvalid(signingCode.CreatedDate),
+                Parameter: nameof(SigningCode.CreatedDate)));
+        }
+
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
         {
             if (signingCode is null)
@@ -17,6 +36,43 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 throw new NullSigningCodeException(
                     message: "Signing code is null.");
             }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSigningCodeException =
+                new InvalidSigningCodeException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSigningCodeException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSigningCodeException.ThrowIfContainsErrors();
         }
     }
 }

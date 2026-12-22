@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSigningCodeException);
             }
+            catch (InvalidSigningCodeException invalidSigningCodeException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSigningCodeException);
+            }
         }
 
         private async ValueTask<SigningCodeValidationException>
