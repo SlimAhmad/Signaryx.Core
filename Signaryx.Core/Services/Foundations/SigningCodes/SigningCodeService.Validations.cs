@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
 
@@ -11,7 +12,7 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
 {
     internal partial class SigningCodeService
     {
-        private static void ValidateSigningCodeOnAdd(SigningCode signingCode)
+        private async ValueTask ValidateSigningCodeOnAddAsync(SigningCode signingCode)
         {
             ValidateSigningCodeIsNotNull(signingCode);
 
@@ -36,6 +37,10 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 (Rule: IsNotPending(signingCode.Status), Parameter: nameof(SigningCode.Status)),
                 (Rule: IsNotEmpty(signingCode.AttemptedDate),
                 Parameter: nameof(SigningCode.AttemptedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signingCode.CreatedDate),
+                Parameter: nameof(SigningCode.CreatedDate)));
         }
 
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
@@ -94,6 +99,20 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             Condition = attemptedDate is not null,
             Message = "Must be empty when added"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
