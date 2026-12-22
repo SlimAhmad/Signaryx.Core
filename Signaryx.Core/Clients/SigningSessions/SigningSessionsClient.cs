@@ -35,8 +35,11 @@ namespace Signaryx.Core.Clients.SigningSessions
         public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RetrieveSigningSessionByIdAsync(tenantId, signingSessionId, cancellationToken));
+        }
 
         public async ValueTask<SigningSession> StartSigningSessionAsync(
             SigningAction signingAction,
