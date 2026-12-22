@@ -121,7 +121,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
         [Theory]
         [InlineData(ParticipantStatus.Signed)]
         [InlineData(ParticipantStatus.Declined)]
-        public async Task ShouldThrowValidationExceptionOnCompleteIfItIsNotTheirTurnAndLogItAsync(ParticipantStatus invalidStatus)
+        public async Task ShouldThrowValidationExceptionOnCompleteIfItIsNotTheirTurnAndLogItAsync(
+            ParticipantStatus invalidStatus)
         {
             // given
             CancellationToken randomCancellationToken =
