@@ -20,5 +20,14 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<List<Participant>> SelectParticipantsBySigningSessionIdAsync(
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Participant> SelectParticipantByIdAsync(
+            Guid participantId,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<Participant> UpdateParticipantAsync(
+            Participant participant,
+            Participant storageParticipant,
+            CancellationToken cancellationToken = default);
     }
 }

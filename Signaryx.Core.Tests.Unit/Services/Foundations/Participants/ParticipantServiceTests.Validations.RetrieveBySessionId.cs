@@ -17,7 +17,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
     public partial class ParticipantServiceTests
     {
         [Fact]
-        public async Task ShouldThrowValidationExceptionOnRetrieveBySigningSessionIdIfSigningSessionIdIsInvalidAndLogItAsync()
+        public async Task ShouldThrowValidationExceptionOnRetrieveBySessionIdIfSigningSessionIdIsInvalidAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =

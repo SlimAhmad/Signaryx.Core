@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Net.Mail;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants;
@@ -55,6 +56,63 @@ namespace Signaryx.Core.Services.Foundations.Participants
 
         private static void ValidateSigningSessionId(Guid signingSessionId) =>
             Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)));
+
+        private async ValueTask ValidateParticipantOnModifyAsync(Participant participant)
+        {
+            ValidateParticipantIsNotNull(participant);
+
+            Validate(
+                (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
+
+                (Rule: IsPending(participant.Status), Parameter: nameof(Participant.Status)),
+
+                (Rule: IsInvalid(participant.CompletedDate.GetValueOrDefault()),
+                Parameter: nameof(Participant.CompletedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(participant.CompletedDate.Value),
+                Parameter: nameof(Participant.CompletedDate)));
+        }
+
+        private static void ValidateParticipantIsFound(Participant maybeParticipant, Guid participantId)
+        {
+            if (maybeParticipant is null)
+            {
+                throw new NotFoundParticipantException(
+                    message: $"Participant with id {participantId} was not found.");
+            }
+        }
+
+        // A participant completes once, so only the status and its date may ever change.
+        private static void ValidateAgainstStorageParticipant(
+            Participant participant,
+            Participant storageParticipant)
+        {
+            Validate(
+                (Rule: IsChanged(participant.TenantId, storageParticipant.TenantId),
+                Parameter: nameof(Participant.TenantId)),
+
+                (Rule: IsChanged(participant.SigningSessionId, storageParticipant.SigningSessionId),
+                Parameter: nameof(Participant.SigningSessionId)),
+
+                (Rule: IsChanged(participant.Name, storageParticipant.Name),
+                Parameter: nameof(Participant.Name)),
+
+                (Rule: IsChanged(participant.Email, storageParticipant.Email),
+                Parameter: nameof(Participant.Email)),
+
+                (Rule: IsChanged(participant.Role, storageParticipant.Role),
+                Parameter: nameof(Participant.Role)),
+
+                (Rule: IsChanged(participant.SigningOrder, storageParticipant.SigningOrder),
+                Parameter: nameof(Participant.SigningOrder)),
+
+                (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
+                Parameter: nameof(Participant.CreatedDate)),
+
+                (Rule: IsAlreadyCompleted(storageParticipant.Status),
+                Parameter: nameof(Participant.Status)));
+        }
 
         private static void ValidateParticipantIsNotNull(Participant participant)
         {
@@ -114,6 +172,24 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = completedDate is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsPending(ParticipantStatus status) => new
+        {
+            Condition = status == ParticipantStatus.Pending,
+            Message = "Must be Signed or Declined"
+        };
+
+        private static dynamic IsAlreadyCompleted(ParticipantStatus storageStatus) => new
+        {
+            Condition = storageStatus != ParticipantStatus.Pending,
+            Message = "Already signed or declined"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)

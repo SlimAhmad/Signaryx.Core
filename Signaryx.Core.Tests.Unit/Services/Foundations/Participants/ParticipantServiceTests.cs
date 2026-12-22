@@ -6,6 +6,7 @@
 using System;
 using System.Data.Common;
 using System.Linq.Expressions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
@@ -73,6 +74,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
                 .OnProperty(participant => participant.SigningOrder).Use(GetRandomNumber);
 
             return filler;
+        }
+
+        private static Participant CreateRandomModifiedParticipant(DateTimeOffset modifiedDate)
+        {
+            Participant participant = CreateRandomParticipant(modifiedDate.AddDays(-1));
+            participant.Status = ParticipantStatus.Signed;
+            participant.CompletedDate = modifiedDate;
+
+            return participant;
+        }
+
+        private static Participant CreateStorageParticipant(Participant modifiedParticipant)
+        {
+            Participant storageParticipant = modifiedParticipant.DeepClone();
+            storageParticipant.Status = ParticipantStatus.Pending;
+            storageParticipant.CompletedDate = null;
+
+            return storageParticipant;
         }
     }
 }

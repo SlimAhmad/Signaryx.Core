@@ -554,5 +554,61 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             actualParticipants.Should().ContainSingle()
                 .Which.Id.Should().Be(existingParticipant.Id);
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldUpdateParticipantAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Participant storageParticipant = CreateParticipant(DateTimeOffset.UtcNow);
+            await storageBroker.InsertParticipantAsync(storageParticipant, cancellationToken);
+            Participant participant = storageParticipant.DeepClone();
+            participant.Status = ParticipantStatus.Signed;
+            participant.CompletedDate = DateTimeOffset.UtcNow;
+
+            // when
+            await storageBroker.UpdateParticipantAsync(participant, storageParticipant, cancellationToken);
+
+            Participant actualParticipant =
+                await storageBroker.Participants.SingleAsync(
+                    storedParticipant => storedParticipant.Id == participant.Id, cancellationToken);
+
+            // then
+            actualParticipant.Status.Should().Be(participant.Status);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowConcurrencyExceptionOnUpdateIfParticipantStatusChangedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Participant storageParticipant = CreateParticipant(DateTimeOffset.UtcNow);
+            await storageBroker.InsertParticipantAsync(storageParticipant, cancellationToken);
+            Participant participant = storageParticipant.DeepClone();
+            participant.Status = ParticipantStatus.Signed;
+            participant.CompletedDate = DateTimeOffset.UtcNow;
+            await storageBroker.UpdateParticipantAsync(participant, storageParticipant, cancellationToken);
+
+            // when
+            ValueTask<Participant> updateParticipantTask =
+                storageBroker.UpdateParticipantAsync(participant, storageParticipant, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateParticipantTask.AsTask);
+        }
     }
 }
