@@ -51,5 +51,40 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnCreateIfDependencyErrorOccursAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSigningSession = new SigningSession();
+            var someParticipants = new List<Participant>();
+
+            var expectedException =
+                new SigningSessionClientDependencyException(
+                    message: "Signing session client dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.CreateSigningSessionAsync(
+                    someSigningSession, someParticipants, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingSessionsClient.CreateSigningSessionAsync(
+                    someSigningSession, someParticipants, randomCancellationToken);
+
+            SigningSessionClientDependencyException actualException =
+                await Assert.ThrowsAsync<SigningSessionClientDependencyException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
