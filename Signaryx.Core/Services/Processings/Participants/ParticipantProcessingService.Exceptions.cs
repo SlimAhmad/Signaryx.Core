@@ -32,6 +32,10 @@ namespace Signaryx.Core.Services.Processings.Participants
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidParticipantProcessingException);
             }
+            catch (NotFoundParticipantProcessingException notFoundParticipantProcessingException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundParticipantProcessingException);
+            }
             catch (ParticipantValidationException participantValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(participantValidationException);

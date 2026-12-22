@@ -87,6 +87,44 @@ namespace Signaryx.Core.Services.Processings.Participants
             Message = "Does not match the existing participant"
         };
 
+        private static void ValidateOnComplete(
+            Guid signingSessionId,
+            Guid participantId,
+            ParticipantStatus status)
+        {
+            Validate(
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)),
+                (Rule: IsInvalid(participantId), Parameter: nameof(Participant.Id)),
+                (Rule: IsPending(status), Parameter: nameof(Participant.Status)));
+        }
+
+        private static dynamic IsPending(ParticipantStatus status) => new
+        {
+            Condition = status == ParticipantStatus.Pending,
+            Message = "Must be Signed or Declined"
+        };
+
+        private static void ValidateParticipantIsFound(Participant maybeParticipant, Guid participantId)
+        {
+            if (maybeParticipant is null)
+            {
+                throw new NotFoundParticipantProcessingException(
+                    message: $"Participant with id {participantId} was not found in this signing session.");
+            }
+        }
+
+        private static void ValidateTurn(Participant participant, List<Participant> participants) =>
+            Validate((Rule: IsNotTurn(participant, participants), Parameter: nameof(Participant.SigningOrder)));
+
+        private static dynamic IsNotTurn(Participant participant, List<Participant> participants) => new
+        {
+            Condition = participants.Any(other =>
+                other.SigningOrder < participant.SigningOrder
+                    && other.Status != ParticipantStatus.Signed),
+
+            Message = "Earlier participants must sign first"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =

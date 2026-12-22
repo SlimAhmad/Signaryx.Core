@@ -67,5 +67,39 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             return ensuredParticipants;
         }, cancellationToken);
+
+        public ValueTask<Participant> CompleteParticipantAsync(
+            Guid signingSessionId,
+            Guid participantId,
+            ParticipantStatus status,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateOnComplete(signingSessionId, participantId, status);
+
+            List<Participant> participants =
+                await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            Participant participant =
+                participants.SingleOrDefault(existing => existing.Id == participantId);
+
+            ValidateParticipantIsFound(participant, participantId);
+
+            if (participant.Status == status)
+            {
+                return participant;
+            }
+
+            ValidateTurn(participant, participants);
+            participant.Status = status;
+
+            participant.CompletedDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            return await this.participantService.ModifyParticipantAsync(
+                participant, cancellationToken);
+        }, cancellationToken);
     }
 }
