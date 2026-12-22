@@ -246,5 +246,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
             this.pdfEngineBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnStampIfCanceledWhileStampingAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.pdfEngineBrokerMock.Setup(broker =>
+                broker.StampPdfAsync(someContent, someStamp, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfService.StampPdfAsync(
+                    someContent, someStamp, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    stampPdfTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.pdfEngineBrokerMock.Verify(broker =>
+                broker.StampPdfAsync(someContent, someStamp, inputCancellationToken),
+                    Times.Once);
+
+            this.pdfEngineBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
