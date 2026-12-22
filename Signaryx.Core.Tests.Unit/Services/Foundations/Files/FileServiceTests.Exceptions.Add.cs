@@ -229,5 +229,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Files
             this.fileBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnAddIfCanceledWhileSavingAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            string someFilePath = GetRandomString();
+            Stream someContent = CreateRandomStream();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.fileBrokerMock.Setup(broker =>
+                broker.WriteFileAsync(someFilePath, someContent, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<string> addFileTask =
+                this.fileService.AddFileAsync(
+                    someFilePath, someContent, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    addFileTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.fileBrokerMock.Verify(broker =>
+                broker.WriteFileAsync(someFilePath, someContent, inputCancellationToken),
+                    Times.Once);
+
+            this.fileBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
