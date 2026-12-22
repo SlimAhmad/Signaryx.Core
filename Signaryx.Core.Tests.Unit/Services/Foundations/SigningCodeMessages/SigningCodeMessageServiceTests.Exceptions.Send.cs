@@ -1,0 +1,72 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Abstractions.SigningCodes;
+using Signaryx.Abstractions.SigningCodes.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningCodeMessages.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
+{
+    public partial class SigningCodeMessageServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnSendIfSenderValidationErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningCodeMessage someMessage = CreateRandomSigningCodeMessage();
+            var signingCodeSenderValidationException =
+                new SigningCodeSenderValidationException(message: GetRandomString());
+
+            signingCodeSenderValidationException.Data.Add("ErrorCode", new List<string> { "SigningCodeSenderValidationException" });
+
+            var refusedSigningCodeMessageException =
+                new RefusedSigningCodeMessageException(
+                    message: "Signing code message was refused, fix the errors and try again.",
+                    innerException: signingCodeSenderValidationException,
+                    data: signingCodeSenderValidationException.Data);
+
+            var expectedException =
+                new SigningCodeMessageDependencyValidationException(
+                    message: "Signing code message dependency validation error occurred, fix the errors and try again.",
+                    innerException: refusedSigningCodeMessageException);
+
+            this.signingCodeSenderBrokerMock.Setup(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(signingCodeSenderValidationException);
+
+            // when
+            ValueTask<SigningCodeMessage> sendSigningCodeMessageTask =
+                this.signingCodeMessageService.SendSigningCodeMessageAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningCodeMessageDependencyValidationException actualException =
+                await Assert.ThrowsAsync<SigningCodeMessageDependencyValidationException>(
+                    sendSigningCodeMessageTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingCodeSenderBrokerMock.Verify(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
