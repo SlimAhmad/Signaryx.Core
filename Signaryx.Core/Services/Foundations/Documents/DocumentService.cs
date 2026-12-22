@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.Documents
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Document> AddDocumentAsync(
+        public ValueTask<Document> AddDocumentAsync(
             Document document,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateDocumentIsNotNull(document);
+
             return await this.storageBroker.InsertDocumentAsync(
                 document, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
