@@ -213,5 +213,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveByDocumentIdIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someDocumentId = Guid.NewGuid();
+
+            // when
+            ValueTask<List<Approval>> retrieveApprovalsByDocumentIdTask =
+                this.approvalService.RetrieveApprovalsByDocumentIdAsync(
+                    someDocumentId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                retrieveApprovalsByDocumentIdTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
