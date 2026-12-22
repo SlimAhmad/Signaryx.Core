@@ -10,6 +10,7 @@ using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Services.Processings.SignatureIdentities;
 using Tynamix.ObjectFiller;
@@ -69,6 +70,22 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
                 .OnType<DateTimeOffset?>().Use(revokedDate);
 
             return filler.Create();
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SignatureIdentityValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureIdentityDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }

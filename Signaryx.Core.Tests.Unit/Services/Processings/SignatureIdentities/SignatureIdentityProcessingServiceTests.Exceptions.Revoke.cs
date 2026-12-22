@@ -1,0 +1,68 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Signaryx.Core.Models.Services.Processings.SignatureIdentities.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
+{
+    public partial class SignatureIdentityProcessingServiceTests
+    {
+        [Theory]
+        [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyValidationExceptionOnRevokeIfDependencyIsInvalidAndLogItAsync(
+            Xeption dependencyValidationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSignatureIdentityId = Guid.NewGuid();
+
+            var expectedSignatureIdentityProcessingDependencyValidationException =
+                new SignatureIdentityProcessingDependencyValidationException(
+                    message: "Signature identity processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
+                    innerException: dependencyValidationException.InnerException as Xeption);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, randomCancellationToken))
+                        .ThrowsAsync(dependencyValidationException);
+
+            // when
+            ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
+                this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
+                    someSignatureIdentityId, randomCancellationToken);
+
+            SignatureIdentityProcessingDependencyValidationException actualException =
+                await Assert.ThrowsAsync<SignatureIdentityProcessingDependencyValidationException>(
+                    revokeSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityProcessingDependencyValidationException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityProcessingDependencyValidationException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
