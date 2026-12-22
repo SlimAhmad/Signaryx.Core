@@ -13,6 +13,7 @@ using Force.DeepCloner;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 
 namespace Signaryx.Core.Tests.Acceptance.Storages
@@ -105,6 +106,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             await Assert.ThrowsAsync<DuplicateKeyWithUniqueIndexException>(insertDocumentTask.AsTask);
         }
 
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertSignatureIdentityAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureIdentity inputSignatureIdentity = CreateSignatureIdentity(DateTimeOffset.UtcNow);
+            SignatureIdentity expectedSignatureIdentity = inputSignatureIdentity.DeepClone();
+
+            // when
+            await storageBroker.InsertSignatureIdentityAsync(inputSignatureIdentity, cancellationToken);
+
+            SignatureIdentity actualSignatureIdentity =
+                await storageBroker.SignatureIdentities.SingleAsync(
+                    signatureIdentity => signatureIdentity.Id == inputSignatureIdentity.Id, cancellationToken);
+
+            // then
+            actualSignatureIdentity.Should().BeEquivalentTo(expectedSignatureIdentity, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
         private static Document CreateDocument(DateTimeOffset createdDate)
         {
             Guid documentId = Guid.NewGuid();
@@ -120,6 +150,22 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 FileReference = documentId.ToString(),
                 Hash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
                 Size = 1,
+                CreatedDate = createdDate
+            };
+        }
+
+        private static SignatureIdentity CreateSignatureIdentity(DateTimeOffset createdDate)
+        {
+            return new SignatureIdentity
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                UserId = Guid.NewGuid().ToString(),
+                Name = "Ada Obi",
+                Title = "Business Development Manager",
+                Image = Guid.NewGuid().ToByteArray(),
+                EffectiveDate = createdDate,
+                RevokedDate = null,
                 CreatedDate = createdDate
             };
         }
