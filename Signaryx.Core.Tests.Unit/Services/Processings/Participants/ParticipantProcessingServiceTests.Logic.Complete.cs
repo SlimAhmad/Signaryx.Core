@@ -81,5 +81,40 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnParticipantOnCompleteIfAlreadyCompletedAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputSigningSessionId = Guid.NewGuid();
+
+            Participant completedParticipant =
+                CreateRandomParticipant(inputSigningSessionId, signingOrder: 1, ParticipantStatus.Signed);
+
+            List<Participant> retrievedParticipants = [completedParticipant];
+            Guid inputParticipantId = completedParticipant.Id;
+            Participant expectedParticipant = completedParticipant.DeepClone();
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedParticipants);
+
+            // when
+            Participant actualParticipant =
+                await this.participantProcessingService.CompleteParticipantAsync(
+                    inputSigningSessionId, inputParticipantId, ParticipantStatus.Signed, randomCancellationToken);
+
+            // then
+            actualParticipant.Should().BeEquivalentTo(expectedParticipant);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
