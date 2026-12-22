@@ -301,6 +301,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             ValidateIsInProgress(signingSession, SigningSessionStatus.InProgress);
 
+            await ValidateIsNotExpiredAsync(signingSession);
+
             return await this.participantProcessingService.RetrieveSignerAsync(
                 signingSession.Id, signingAction.ParticipantId.Value, cancellationToken);
         }, cancellationToken);

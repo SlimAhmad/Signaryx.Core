@@ -66,6 +66,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
                     inputAction.SigningSessionId, inputAction.ParticipantId.Value, randomCancellationToken),
                     Times.Once);
 
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
             VerifyNoOtherCalls();
         }
     }
