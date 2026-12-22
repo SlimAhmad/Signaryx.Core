@@ -6,6 +6,7 @@
 using Signaryx.Core.Clients.Approvals;
 using Signaryx.Core.Clients.Documents;
 using Signaryx.Core.Clients.SignatureIdentities;
+using Signaryx.Core.Clients.SigningSessions;
 
 namespace Signaryx.Core.Clients
 {
@@ -19,5 +20,8 @@ namespace Signaryx.Core.Clients
 
         /// <summary>Approves a document with a saved signature.</summary>
         IApprovalsClient Approvals { get; }
+
+        /// <summary>Runs signing sessions: who signs, in what order, and the audit trail.</summary>
+        ISigningSessionsClient SigningSessions { get; }
     }
 }
