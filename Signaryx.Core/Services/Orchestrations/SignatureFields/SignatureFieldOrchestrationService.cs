@@ -43,6 +43,8 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
         {
             ValidateContentIsNotNull(content);
             ValidateSignatureFieldsAreNotNull(signatureFields);
+            ValidateSignatureFieldsAreNotEmpty(signatureFields);
+
             Stream stampedContent = content;
 
             foreach (SignatureField signatureField in signatureFields)

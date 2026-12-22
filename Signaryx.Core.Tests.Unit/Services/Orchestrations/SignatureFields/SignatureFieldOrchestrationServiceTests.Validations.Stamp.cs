@@ -108,7 +108,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             var invalidSignatureFieldOrchestrationException =
                 new InvalidSignatureFieldOrchestrationException(
-                    message: "Signature fields is invalid, fix the errors and try again.");
+                    message: "Signature fields are invalid, fix the errors and try again.");
 
             invalidSignatureFieldOrchestrationException.AddData(
                 key: "signatureFields",

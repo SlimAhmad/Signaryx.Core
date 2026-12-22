@@ -30,5 +30,33 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
                     message: "Signature fields are null.");
             }
         }
+
+        private static void ValidateSignatureFieldsAreNotEmpty(List<SignatureField> signatureFields) =>
+            Validate((Rule: IsEmpty(signatureFields), Parameter: nameof(signatureFields)));
+
+        private static dynamic IsEmpty(List<SignatureField> signatureFields) => new
+        {
+            Condition = signatureFields.Count == 0,
+            Message = "At least one is required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSignatureFieldOrchestrationException =
+                new InvalidSignatureFieldOrchestrationException(
+                    message: "Signature fields are invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSignatureFieldOrchestrationException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSignatureFieldOrchestrationException.ThrowIfContainsErrors();
+        }
     }
 }
