@@ -26,7 +26,13 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsInvalid(participant.SigningOrder),
                 Parameter: nameof(Participant.SigningOrder)),
                 (Rule: IsInvalid(participant.CreatedDate),
-                Parameter: nameof(Participant.CreatedDate)));
+                Parameter: nameof(Participant.CreatedDate)),
+                (Rule: IsLongerThan(participant.Name, maxLength: 255),
+                Parameter: nameof(Participant.Name)),
+                (Rule: IsLongerThan(participant.Email, maxLength: 320),
+                Parameter: nameof(Participant.Email)),
+                (Rule: IsLongerThan(participant.Role, maxLength: 255),
+                Parameter: nameof(Participant.Role)));
         }
 
         private static void ValidateParticipantIsNotNull(Participant participant)
@@ -60,6 +66,12 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = date == default,
             Message = "Required"
+        };
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
