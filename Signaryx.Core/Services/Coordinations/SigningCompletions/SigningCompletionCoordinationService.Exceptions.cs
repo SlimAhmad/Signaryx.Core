@@ -78,6 +78,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             {
                 throw await CreateAndLogDependencyExceptionAsync(signatureFieldOrchestrationServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningCompletionCoordinationServiceException =
