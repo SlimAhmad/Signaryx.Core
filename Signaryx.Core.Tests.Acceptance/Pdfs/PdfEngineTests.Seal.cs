@@ -12,6 +12,7 @@ using FluentAssertions;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf;
 using Signaryx.Pdf.Models.Seals;
+using SimpleSign.PAdES.Signing;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
@@ -99,6 +100,31 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             actualPdfSignatures.Should().ContainSingle()
                 .Which.Status.Should().Be(PdfSignatureStatus.Valid);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(CertificationLevel.FormFilling)]
+        public async Task ShouldKeepEarlierSignaturesOnSealAsync(CertificationLevel? earlierLevel)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            byte[] signedPdf = await SignPdfAsync(CreatePdf(), earlierLevel, cancellationToken);
+            using var content = new MemoryStream(signedPdf);
+            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+
+            // when
+            await using Stream sealedPdf =
+                await sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            // then
+            List<PdfSignature> actualPdfSignatures =
+                await CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
+
+            actualPdfSignatures.Should().HaveCount(2)
+                .And.OnlyContain(pdfSignature => pdfSignature.Status == PdfSignatureStatus.Valid);
         }
     }
 }
