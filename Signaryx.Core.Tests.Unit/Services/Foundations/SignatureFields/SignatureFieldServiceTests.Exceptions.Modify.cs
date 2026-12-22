@@ -419,5 +419,27 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnModifyIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SignatureField someSignatureField = CreateRandomModifiedSignatureField(randomDateTimeOffset);
+
+            // when
+            ValueTask<SignatureField> modifySignatureFieldTask =
+                this.signatureFieldService.ModifySignatureFieldAsync(
+                    someSignatureField, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                modifySignatureFieldTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
