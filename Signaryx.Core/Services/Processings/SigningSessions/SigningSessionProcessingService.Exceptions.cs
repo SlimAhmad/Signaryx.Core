@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
@@ -47,6 +48,17 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingSessionServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningSessionProcessingServiceException =
+                    new FailedSigningSessionProcessingServiceException(
+                        message: "Failed signing session processing service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningSessionProcessingServiceException);
+            }
         }
 
         private async ValueTask<SigningSessionProcessingValidationException>
@@ -86,6 +98,19 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionProcessingDependencyException);
 
             return signingSessionProcessingDependencyException;
+        }
+
+        private async ValueTask<SigningSessionProcessingServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingSessionProcessingServiceException =
+                new SigningSessionProcessingServiceException(
+                    message: "Signing session processing service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionProcessingServiceException);
+
+            return signingSessionProcessingServiceException;
         }
     }
 }
