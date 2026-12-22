@@ -17,6 +17,7 @@ using Signaryx.Core.Models.Clients.SigningSessions.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
@@ -50,7 +51,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 CreateParticipants(signingSession, signingOrders: [1, 2]);
 
             await StartSigningSessionAsync(
-                signaryxClient, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, signatureFields: [], cancellationToken);
 
             // when
             ValueTask<SigningSession> signOutOfTurnTask =
@@ -108,7 +109,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 CreateParticipants(signingSession, signingOrders: [1, 2]);
 
             await StartSigningSessionAsync(
-                signaryxClient, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, signatureFields: [], cancellationToken);
 
             // when
             SigningSession declinedSession =
@@ -150,7 +151,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 CreateParticipants(signingSession, signingOrders: [1, 1]);
 
             await StartSigningSessionAsync(
-                signaryxClient, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, signatureFields: [], cancellationToken);
 
             // when
             await Task.WhenAll(
@@ -197,7 +198,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 CreateParticipants(signingSession, signingOrders: [1]);
 
             await StartSigningSessionAsync(
-                signaryxClient, signingSession, participants, cancellationToken);
+                signaryxClient, signingSession, participants, signatureFields: [], cancellationToken);
 
             await storageBroker.AuditEvents
                 .Where(auditEvent => auditEvent.SigningSessionId == signingSession.Id
@@ -278,10 +279,11 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             ISignaryxClient signaryxClient,
             SigningSession signingSession,
             List<Participant> participants,
+            List<SignatureField> signatureFields,
             CancellationToken cancellationToken)
         {
             await signaryxClient.SigningSessions.CreateSigningSessionAsync(
-                signingSession, participants, signatureFields: [], cancellationToken);
+                signingSession, participants, signatureFields, cancellationToken);
 
             await signaryxClient.SigningSessions.StartSigningSessionAsync(
                 CreateSigningAction(signingSession), cancellationToken);

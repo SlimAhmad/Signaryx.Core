@@ -17,7 +17,10 @@ namespace Signaryx.Core.Clients.SigningSessions
 {
     public interface ISigningSessionsClient
     {
-        /// <summary>Creates a signing session for a stored document.</summary>
+        /// <summary>
+        /// Creates a signing session for a stored document. Each signature field is a place where a participant's
+        /// signature is drawn. Participants without one can sign too.
+        /// </summary>
         ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
@@ -36,7 +39,8 @@ namespace Signaryx.Core.Clients.SigningSessions
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Records that a participant signed. Confirm who the participant is first. The PDF is not changed.
+        /// Records that a participant signed. Confirm who the participant is first. The image, a PNG or JPEG of up
+        /// to 1 MB, is required if the participant has signature fields.
         /// </summary>
         ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,

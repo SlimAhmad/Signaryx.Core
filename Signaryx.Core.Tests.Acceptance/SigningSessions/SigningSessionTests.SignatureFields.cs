@@ -14,10 +14,12 @@ using PdfSharp.Pdf;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients;
 using Signaryx.Core.Models.Clients.SigningSessions.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Tests.Acceptance.Brokers;
+using SkiaSharp;
 
 namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 {
@@ -103,6 +105,99 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 retrieveSigningSessionTask.AsTask);
         }
 
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldOnlySaveSignatureOfParticipantWhoSignedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
+
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
+
+            List<Participant> participants =
+                CreateParticipants(signingSession, signingOrders: [1, 1]);
+
+            List<SignatureField> signatureFields =
+                CreateSignatureFields(signingSession, participants);
+
+            byte[] signatureImage = CreateImage(SKColors.Red);
+
+            await StartSigningSessionAsync(
+                signaryxClient, signingSession, participants, signatureFields, cancellationToken);
+
+            // when
+            await signaryxClient.SigningSessions.SignDocumentAsync(
+                CreateSigningAction(signingSession, participants[0]), signatureImage, cancellationToken);
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            List<SignatureField> storedSignatureFields =
+                await storageBroker.SelectSignatureFieldsBySigningSessionIdAsync(
+                    signingSession.Id, cancellationToken);
+
+            // then
+            SignatureField signedSignatureField =
+                storedSignatureFields.Single(signatureField => signatureField.Id == signatureFields[0].Id);
+
+            SignatureField unsignedSignatureField =
+                storedSignatureFields.Single(signatureField => signatureField.Id == signatureFields[1].Id);
+
+            signedSignatureField.Image.Should().Equal(signatureImage);
+            signedSignatureField.SignedDate.Should().NotBeNull();
+            unsignedSignatureField.Image.Should().BeNull();
+            unsignedSignatureField.SignedDate.Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldNotRecordSignatureIfImageCannotBeStampedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
+
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
+
+            List<Participant> participants =
+                CreateParticipants(signingSession, signingOrders: [1]);
+
+            List<SignatureField> signatureFields =
+                CreateSignatureFields(signingSession, participants);
+
+            byte[] invalidImage = Guid.NewGuid().ToByteArray();
+
+            await StartSigningSessionAsync(
+                signaryxClient, signingSession, participants, signatureFields, cancellationToken);
+
+            // when
+            ValueTask<SigningSession> signDocumentTask =
+                signaryxClient.SigningSessions.SignDocumentAsync(
+                    CreateSigningAction(signingSession, participants[0]), invalidImage, cancellationToken);
+
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
+                signDocumentTask.AsTask);
+
+            List<AuditEvent> auditTrail =
+                await signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken);
+
+            // then
+            auditTrail.Should().NotContain(auditEvent =>
+                auditEvent.Type == AuditEventType.ParticipantSigned);
+        }
+
         // Places the signatures side by side, one for each participant.
         private static List<SignatureField> CreateSignatureFields(
             SigningSession signingSession,
@@ -122,6 +217,15 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                     Height = 0.1,
                     CreatedDate = signingSession.CreatedDate
                 }).ToList();
+        }
+
+        private static byte[] CreateImage(SKColor colour)
+        {
+            using var bitmap = new SKBitmap(width: 40, height: 20);
+            bitmap.Erase(colour);
+            using SKData data = bitmap.Encode(SKEncodedImageFormat.Png, quality: 100);
+
+            return data.ToArray();
         }
 
         private static byte[] CreatePdf()
