@@ -111,8 +111,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             SigningAction signingAction,
             CancellationToken cancellationToken)
         {
-            return await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
-                signingAction.SigningSessionId, cancellationToken);
+            SigningSession signingSession =
+                await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
+                    signingAction.SigningSessionId, cancellationToken);
+
+            ValidateTenant(signingAction.TenantId, signingSession);
+
+            return signingSession;
         }
 
         private async ValueTask RecordAsync(
