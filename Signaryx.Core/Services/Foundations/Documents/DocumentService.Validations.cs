@@ -5,6 +5,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
 
@@ -12,7 +13,7 @@ namespace Signaryx.Core.Services.Foundations.Documents
 {
     internal partial class DocumentService
     {
-        private static void ValidateDocumentOnAdd(Document document)
+        private async ValueTask ValidateDocumentOnAddAsync(Document document)
         {
             ValidateDocumentIsNotNull(document);
 
@@ -43,6 +44,10 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 (Rule: IsInvalidHash(document.Hash), Parameter: nameof(Document.Hash)),
                 (Rule: IsInvalidSize(document.Size), Parameter: nameof(Document.Size)),
                 (Rule: IsInvalid(document.CreatedDate), Parameter: nameof(Document.CreatedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(document.CreatedDate),
+                Parameter: nameof(Document.CreatedDate)));
         }
 
         private static void ValidateDocumentIsNotNull(Document document)
@@ -71,6 +76,20 @@ namespace Signaryx.Core.Services.Foundations.Documents
             Condition = date == default,
             Message = "Required"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static dynamic IsLongerThan(string text, int maxLength) => new
         {
