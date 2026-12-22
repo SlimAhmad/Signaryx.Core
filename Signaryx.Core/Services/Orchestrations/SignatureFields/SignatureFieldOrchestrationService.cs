@@ -140,10 +140,13 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             return signatureFields;
         }, cancellationToken);
 
-        public async ValueTask<List<SignatureField>> SignSignatureFieldsAsync(
+        public ValueTask<List<SignatureField>> SignSignatureFieldsAsync(
             List<SignatureField> signatureFields,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSignatureFieldsAreNotNull(signatureFields);
+
             DateTimeOffset signedDate =
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
 
@@ -159,6 +162,6 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             }
 
             return signedSignatureFields;
-        }
+        }, cancellationToken);
     }
 }
