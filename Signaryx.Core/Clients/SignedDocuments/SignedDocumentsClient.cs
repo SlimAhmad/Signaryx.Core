@@ -4,9 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Services.Coordinations.SigningCompletions;
 
@@ -27,6 +29,12 @@ namespace Signaryx.Core.Clients.SignedDocuments
             return await ExecuteAsync(service =>
                 service.CreateSignedDocumentAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
+
+        public async ValueTask<List<PdfSignature>> CheckDocumentSignaturesAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(
