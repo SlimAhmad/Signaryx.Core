@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 
 namespace Signaryx.Core.Services.Orchestrations.SigningSessions
@@ -50,6 +51,15 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Condition = participants.Any(participant => participant.TenantId != tenantId),
             Message = "Must belong to the same tenant"
         };
+
+        private static void ValidateSigningActionIsNotNull(SigningAction signingAction)
+        {
+            if (signingAction is null)
+            {
+                throw new NullSigningSessionOrchestrationException(
+                    message: "Signing action is null.");
+            }
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {

@@ -87,10 +87,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
             auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
 
-        public async ValueTask<SigningSession> CancelSigningSessionAsync(
+        public ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningActionIsNotNull(signingAction);
+
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
 
@@ -102,7 +105,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 signingSession, signingAction, AuditEventType.SessionCancelled, participantId: null, cancellationToken);
 
             return signingSession;
-        }
+        }, cancellationToken);
 
         private async ValueTask<SigningSession> RetrieveSigningSessionAsync(
             SigningAction signingAction,
