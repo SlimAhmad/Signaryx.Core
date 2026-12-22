@@ -6,6 +6,9 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.SigningCompletions.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Xeptions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningCompletions
@@ -26,6 +29,30 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningCompletionCoordinationException);
             }
+            catch (DocumentOrchestrationValidationException documentOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationValidationException);
+            }
+            catch (DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationDependencyValidationException);
+            }
+            catch (SigningSessionOrchestrationValidationException signingSessionOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationValidationException);
+            }
+            catch (SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationDependencyValidationException);
+            }
+            catch (SignatureFieldOrchestrationValidationException signatureFieldOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationValidationException);
+            }
+            catch (SignatureFieldOrchestrationDependencyValidationException signatureFieldOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationDependencyValidationException);
+            }
         }
 
         private async ValueTask<SigningCompletionCoordinationValidationException>
@@ -39,6 +66,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             await this.loggingBroker.LogErrorAsync(signingCompletionCoordinationValidationException);
 
             return signingCompletionCoordinationValidationException;
+        }
+
+        private async ValueTask<SigningCompletionCoordinationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingCompletionCoordinationDependencyValidationException =
+                new SigningCompletionCoordinationDependencyValidationException(
+                    message: "Signing completion coordination dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingCompletionCoordinationDependencyValidationException);
+
+            return signingCompletionCoordinationDependencyValidationException;
         }
     }
 }
