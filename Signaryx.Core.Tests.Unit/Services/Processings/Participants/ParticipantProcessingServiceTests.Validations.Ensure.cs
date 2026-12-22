@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
@@ -87,6 +88,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
             ValueTask<List<Participant>> ensureParticipantsTask =
                 this.participantProcessingService.EnsureParticipantsAsync(
                     invalidSigningSessionId, invalidParticipants, randomCancellationToken);
+
+            ParticipantProcessingValidationException actualException =
+                await Assert.ThrowsAsync<ParticipantProcessingValidationException>(
+                    ensureParticipantsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnEnsureIfParticipantsDoNotFitTheSessionAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            Participant strayParticipant = CreateRandomParticipant(signingSessionId: Guid.NewGuid());
+            Participant repeatedParticipant = CreateRandomParticipant(someSigningSessionId);
+
+            List<Participant> invalidParticipants =
+                [strayParticipant, repeatedParticipant, repeatedParticipant.DeepClone()];
+
+            var invalidParticipantProcessingException =
+                new InvalidParticipantProcessingException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.SigningSessionId),
+                values: "Must be the same for every participant");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.Id),
+                values: "Must be different for every participant");
+
+            var expectedException =
+                new ParticipantProcessingValidationException(
+                    message: "Participant processing validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantProcessingException);
+
+            // when
+            ValueTask<List<Participant>> ensureParticipantsTask =
+                this.participantProcessingService.EnsureParticipantsAsync(
+                    someSigningSessionId, invalidParticipants, randomCancellationToken);
 
             ParticipantProcessingValidationException actualException =
                 await Assert.ThrowsAsync<ParticipantProcessingValidationException>(
