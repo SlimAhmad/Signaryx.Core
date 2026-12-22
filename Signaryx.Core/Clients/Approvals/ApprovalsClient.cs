@@ -25,7 +25,22 @@ namespace Signaryx.Core.Clients.Approvals
             Approval approval,
             PdfStamp stamp,
             Guid stampedDocumentId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.ApproveDocumentAsync(approval, stamp, stampedDocumentId, cancellationToken));
+        }
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(Func<IApprovalCoordinationService, ValueTask<T>> operation)
+        {
+            await using AsyncServiceScope serviceScope =
+                this.serviceScopeFactory.CreateAsyncScope();
+
+            IApprovalCoordinationService approvalCoordinationService =
+                serviceScope.ServiceProvider.GetRequiredService<IApprovalCoordinationService>();
+
+            return await operation(approvalCoordinationService);
+        }
     }
 }
