@@ -154,6 +154,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
 
+            await ValidateIsNotExpiredAsync(signingSession);
+
             List<AuditEvent> auditTrail =
                 await this.auditEventProcessingService.RetrieveAuditTrailAsync(
                     signingSession.Id, cancellationToken);

@@ -92,6 +92,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
                     It.Is(SameAuditEventAs(startedAuditEvent)), randomCancellationToken),
                     Times.Once);
 
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
             VerifyNoOtherCalls();
         }
     }

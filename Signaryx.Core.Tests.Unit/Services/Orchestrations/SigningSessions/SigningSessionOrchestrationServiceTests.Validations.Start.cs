@@ -228,6 +228,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
                     expectedException))),
                         Times.Once);
 
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
             VerifyNoOtherCalls();
         }
 

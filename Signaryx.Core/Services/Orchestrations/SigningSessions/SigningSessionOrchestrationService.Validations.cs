@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -105,6 +106,22 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         {
             Condition = IsCreationComplete(auditTrail) is false,
             Message = "Creation did not finish, create the session again"
+        };
+
+        private async ValueTask ValidateIsNotExpiredAsync(SigningSession signingSession)
+        {
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            Validate(
+                (Rule: IsExpired(signingSession.ExpirationDate, currentDate),
+                Parameter: nameof(SigningSession.ExpirationDate)));
+        }
+
+        private static dynamic IsExpired(DateTimeOffset? expirationDate, DateTimeOffset currentDate) => new
+        {
+            Condition = expirationDate <= currentDate,
+            Message = "Signing session is expired"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
