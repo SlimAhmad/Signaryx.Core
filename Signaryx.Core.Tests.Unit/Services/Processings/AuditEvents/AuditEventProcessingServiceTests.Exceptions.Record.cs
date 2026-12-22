@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -91,6 +92,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             AuditEventProcessingDependencyException actualException =
                 await Assert.ThrowsAsync<AuditEventProcessingDependencyException>(
+                    recordAuditEventTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.auditEventServiceMock.Verify(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnRecordIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(someSigningSessionId);
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedAuditEventProcessingServiceException =
+                new FailedAuditEventProcessingServiceException(
+                    message: "Failed audit event processing service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new AuditEventProcessingServiceException(
+                    message: "Audit event processing service error occurred, contact support.",
+                    innerException: failedAuditEventProcessingServiceException);
+
+            this.auditEventServiceMock.Setup(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<AuditEvent> recordAuditEventTask =
+                this.auditEventProcessingService.RecordAuditEventAsync(
+                    someAuditEvent, randomCancellationToken);
+
+            AuditEventProcessingServiceException actualException =
+                await Assert.ThrowsAsync<AuditEventProcessingServiceException>(
                     recordAuditEventTask.AsTask);
 
             // then
