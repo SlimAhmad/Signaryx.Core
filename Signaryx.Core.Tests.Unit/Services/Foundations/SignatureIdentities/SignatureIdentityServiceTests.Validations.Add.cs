@@ -59,5 +59,86 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnAddIfSignatureIdentityIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidSignatureIdentity = new SignatureIdentity
+            {
+                UserId = invalidText,
+                Name = invalidText
+            };
+
+            var invalidSignatureIdentityException =
+                new InvalidSignatureIdentityException(
+                    message: "Signature identity is invalid, fix the errors and try again.");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.Id),
+                values: "Required");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.TenantId),
+                values: "Required");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.UserId),
+                values: "Required");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.Name),
+                values: "Required");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.Image),
+                values: "Required");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.EffectiveDate),
+                values: "Required");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.CreatedDate),
+                values: "Required");
+
+            var expectedSignatureIdentityValidationException =
+                new SignatureIdentityValidationException(
+                    message: "Signature identity validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureIdentityException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentityService.AddSignatureIdentityAsync(
+                    invalidSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityValidationException actualSignatureIdentityValidationException =
+                await Assert.ThrowsAsync<SignatureIdentityValidationException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualSignatureIdentityValidationException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureIdentityAsync(
+                    It.IsAny<SignatureIdentity>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
