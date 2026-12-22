@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidParticipantException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageParticipantException =
+                    new FailedStorageParticipantException(
+                        message: "Failed participant storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageParticipantException);
+            }
         }
 
         private async ValueTask<ParticipantValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.Participants
             await this.loggingBroker.LogErrorAsync(participantValidationException);
 
             return participantValidationException;
+        }
+
+        private async ValueTask<ParticipantDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var participantDependencyException =
+                new ParticipantDependencyException(
+                    message: "Participant dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(participantDependencyException);
+
+            return participantDependencyException;
         }
     }
 }
