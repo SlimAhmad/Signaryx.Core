@@ -74,11 +74,14 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             }
             catch (SignatureFieldOrchestrationValidationException signatureFieldOrchestrationValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signatureFieldOrchestrationValidationException);
             }
-            catch (SignatureFieldOrchestrationDependencyValidationException signatureFieldOrchestrationDependencyValidationException)
+            catch (
+                SignatureFieldOrchestrationDependencyValidationException signatureFieldOrchestrationDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signatureFieldOrchestrationDependencyValidationException);
             }
             catch (SignatureFieldOrchestrationDependencyException signatureFieldOrchestrationDependencyException)
             {
