@@ -46,6 +46,7 @@ supports review and does not replace it.
 |---|---|---|
 | `SigningSessionProcessingService` | `SigningSessionService` | Allowed status changes, idempotent creation |
 | `ParticipantProcessingService` | `ParticipantService` | Signing order, all-signed check |
+| `SignatureIdentityProcessingService` | `SignatureIdentityService` | Revokes a saved signature |
 | `AuditEventProcessingService` | `AuditEventService` | Links each audit event to the one before it |
 
 ### Orchestrations
@@ -119,6 +120,8 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 
 - A `SignatureIdentity` row is one person's saved signature, with its image. A new signature is a new row, so
   an old approval always points to the image it used.
+- The only change a saved signature accepts is being revoked, once and with the current time. It can't be undone,
+  and earlier approvals keep their signature. Revoking it again returns the first revocation.
 - An `Approval` row records who approved which document version, its hash, the signature used and when. The
   database allows one approval per document version, so a changed document needs a new one.
 - `StampingOrchestrationService` stamps only if the approver owns the signature, both belong to the same tenant,
