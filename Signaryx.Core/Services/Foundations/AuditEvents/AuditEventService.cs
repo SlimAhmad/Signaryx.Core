@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -29,9 +28,12 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<AuditEvent> AddAuditEventAsync(
+        public async ValueTask<AuditEvent> AddAuditEventAsync(
             AuditEvent auditEvent,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.storageBroker.InsertAuditEventAsync(
+                auditEvent, cancellationToken);
+        }
     }
 }
