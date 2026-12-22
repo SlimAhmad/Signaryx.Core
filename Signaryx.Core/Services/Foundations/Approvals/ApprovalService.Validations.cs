@@ -25,7 +25,9 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 (Rule: IsInvalid(approval.SignatureIdentityId),
                 Parameter: nameof(Approval.SignatureIdentityId)),
                 (Rule: IsInvalid(approval.ApproverId), Parameter: nameof(Approval.ApproverId)),
-                (Rule: IsInvalid(approval.CreatedDate), Parameter: nameof(Approval.CreatedDate)));
+                (Rule: IsInvalid(approval.CreatedDate), Parameter: nameof(Approval.CreatedDate)),
+                (Rule: IsLongerThan(approval.ApproverId, maxLength: 255),
+                Parameter: nameof(Approval.ApproverId)));
         }
 
         private static void ValidateApprovalIsNotNull(Approval approval)
@@ -63,6 +65,12 @@ namespace Signaryx.Core.Services.Foundations.Approvals
 
         private static bool IsSha256Hash(string hash) =>
             hash is { Length: 64 } && hash.All(Char.IsAsciiHexDigitLower);
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
+        };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
