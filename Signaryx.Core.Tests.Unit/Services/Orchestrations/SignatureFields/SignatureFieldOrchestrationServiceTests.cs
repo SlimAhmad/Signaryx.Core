@@ -148,5 +148,20 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
                     innerException)
             };
         }
+
+        public static TheoryData<Action<List<SignatureField>>> DifferentSignatureFields()
+        {
+            return new TheoryData<Action<List<SignatureField>>>
+            {
+                signatureFields => signatureFields.RemoveAt(index: 0),
+                signatureFields => signatureFields[0].TenantId = Guid.NewGuid(),
+                signatureFields => signatureFields[0].ParticipantId = Guid.NewGuid(),
+                signatureFields => signatureFields[0].PageNumber++,
+                signatureFields => signatureFields[0].Left++,
+                signatureFields => signatureFields[0].Top++,
+                signatureFields => signatureFields[0].Width++,
+                signatureFields => signatureFields[0].Height++
+            };
+        }
     }
 }
