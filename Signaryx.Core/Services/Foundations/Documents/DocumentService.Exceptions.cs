@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
@@ -77,6 +78,21 @@ namespace Signaryx.Core.Services.Foundations.Documents
 
                 throw await CreateAndLogDependencyExceptionAsync(
                     failedStorageDocumentException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutDocumentException =
+                    new TimeoutDocumentException(
+                        message: "Failed document timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    timeoutDocumentException);
             }
         }
 
