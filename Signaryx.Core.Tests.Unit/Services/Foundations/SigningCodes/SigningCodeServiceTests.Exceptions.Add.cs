@@ -204,5 +204,69 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnAddIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningCode someSigningCode = CreateRandomSigningCode(randomDateTimeOffset);
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutSigningCodeException =
+                new TimeoutSigningCodeException(
+                    message: "Failed signing code timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedSigningCodeDependencyException =
+                new SigningCodeDependencyException(
+                    message: "Signing code dependency error occurred, contact support.",
+                    innerException: timeoutSigningCodeException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSigningCodeAsync(someSigningCode, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<SigningCode> addSigningCodeTask =
+                this.signingCodeService.AddSigningCodeAsync(
+                    someSigningCode, randomCancellationToken);
+
+            SigningCodeDependencyException actualSigningCodeDependencyException =
+                await Assert.ThrowsAsync<SigningCodeDependencyException>(
+                    addSigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeDependencyException.Should()
+                .BeEquivalentTo(expectedSigningCodeDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningCodeAsync(someSigningCode, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
