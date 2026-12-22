@@ -139,5 +139,10 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
 
             return signatureFields;
         }, cancellationToken);
+
+        public ValueTask<List<SignatureField>> SignSignatureFieldsAsync(
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

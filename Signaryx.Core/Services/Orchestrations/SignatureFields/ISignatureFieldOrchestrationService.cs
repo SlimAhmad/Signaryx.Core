@@ -28,5 +28,9 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<List<SignatureField>> SignSignatureFieldsAsync(
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken = default);
     }
 }
