@@ -3,11 +3,11 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
@@ -35,10 +35,55 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Stream> StampSignatureFieldsAsync(
+        public async ValueTask<Stream> StampSignatureFieldsAsync(
             Stream content,
             List<SignatureField> signatureFields,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Stream stampedContent = content;
+
+            foreach (SignatureField signatureField in signatureFields)
+            {
+                stampedContent =
+                    await StampSignatureFieldAsync(
+                        content, stampedContent, signatureField, cancellationToken);
+            }
+
+            return stampedContent;
+        }
+
+        // Each stamp makes a new PDF. The ones in between are closed here, and the caller closes its own.
+        private async ValueTask<Stream> StampSignatureFieldAsync(
+            Stream content,
+            Stream stampedContent,
+            SignatureField signatureField,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await this.pdfService.StampPdfAsync(
+                    stampedContent, CreateStamp(signatureField), cancellationToken);
+            }
+            finally
+            {
+                if (stampedContent != content)
+                {
+                    await stampedContent.DisposeAsync();
+                }
+            }
+        }
+
+        private static PdfStamp CreateStamp(SignatureField signatureField)
+        {
+            return new PdfStamp
+            {
+                Image = signatureField.Image,
+                PageNumber = signatureField.PageNumber,
+                Left = signatureField.Left,
+                Top = signatureField.Top,
+                Width = signatureField.Width,
+                Height = signatureField.Height
+            };
+        }
     }
 }
