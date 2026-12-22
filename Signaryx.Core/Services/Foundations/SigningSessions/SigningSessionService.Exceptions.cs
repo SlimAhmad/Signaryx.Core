@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningSessionException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageSigningSessionException =
+                    new FailedStorageSigningSessionException(
+                        message: "Failed signing session storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageSigningSessionException);
+            }
         }
 
         private async ValueTask<SigningSessionValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionValidationException);
 
             return signingSessionValidationException;
+        }
+
+        private async ValueTask<SigningSessionDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var signingSessionDependencyException =
+                new SigningSessionDependencyException(
+                    message: "Signing session dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(signingSessionDependencyException);
+
+            return signingSessionDependencyException;
         }
     }
 }
