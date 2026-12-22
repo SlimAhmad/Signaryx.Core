@@ -36,7 +36,9 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 (Rule: IsLongerThan(auditEvent.IpAddress, maxLength: 45),
                 Parameter: nameof(AuditEvent.IpAddress)),
                 (Rule: IsLongerThan(auditEvent.UserAgent, maxLength: 512),
-                Parameter: nameof(AuditEvent.UserAgent)));
+                Parameter: nameof(AuditEvent.UserAgent)),
+                (Rule: IsUnexpected(auditEvent.PreviousHash, auditEvent.SequenceNumber),
+                Parameter: nameof(AuditEvent.PreviousHash)));
         }
 
         private static void ValidateAuditEventIsNotNull(AuditEvent auditEvent)
@@ -85,6 +87,12 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
         {
             Condition = text?.Length > maxLength,
             Message = $"Must be {maxLength} characters or fewer"
+        };
+
+        private static dynamic IsUnexpected(string previousHash, int sequenceNumber) => new
+        {
+            Condition = sequenceNumber == 1 && previousHash is not null,
+            Message = "Must be empty for the first event"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
