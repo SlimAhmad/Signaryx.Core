@@ -29,9 +29,19 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
+        public async ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
             Guid signatureIdentityId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SignatureIdentity signatureIdentity =
+                await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
+                    signatureIdentityId, cancellationToken);
+
+            signatureIdentity.RevokedDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            return await this.signatureIdentityService.ModifySignatureIdentityAsync(
+                signatureIdentity, cancellationToken);
+        }
     }
 }
