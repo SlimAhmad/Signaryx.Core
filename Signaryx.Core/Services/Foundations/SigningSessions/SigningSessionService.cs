@@ -63,7 +63,7 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateSigningSessionIsNotNull(signingSession);
+            ValidateSigningSessionOnModify(signingSession);
 
             SigningSession storageSigningSession =
                 await this.storageBroker.SelectSigningSessionByIdAsync(
