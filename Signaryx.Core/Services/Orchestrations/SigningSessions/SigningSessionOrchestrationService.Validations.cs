@@ -146,6 +146,22 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 Parameter: nameof(SigningAction.ActorId)));
         }
 
+        // An action that stopped halfway can be repeated, so the status it leads to is accepted too.
+        private static void ValidateIsInProgress(SigningSession signingSession, SigningSessionStatus finalStatus)
+        {
+            Validate(
+                (Rule: IsNotInProgress(signingSession.Status, finalStatus),
+                Parameter: nameof(SigningSession.Status)));
+        }
+
+        private static dynamic IsNotInProgress(
+            SigningSessionStatus status,
+            SigningSessionStatus finalStatus) => new
+        {
+            Condition = status != SigningSessionStatus.InProgress && status != finalStatus,
+            Message = $"Signing session is {status}"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionOrchestrationException =
