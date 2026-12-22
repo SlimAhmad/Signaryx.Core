@@ -36,5 +36,29 @@ namespace Signaryx.Core.Tests.Acceptance.FileSystems
             savedFile.Should().Be(Path.Combine(this.rootPath, inputFilePath));
             File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
         }
+
+        [Fact]
+        public async Task ShouldReplaceFileOnSaveIfFileExistsAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string inputFilePath = GetRandomFilePath();
+            byte[] expectedContent = GetRandomContent();
+            using var firstContent = new MemoryStream(buffer: GetRandomContent());
+            using var secondContent = new MemoryStream(buffer: expectedContent);
+
+            await this.fileStorageProvider.SaveFileAsync(
+                inputFilePath, firstContent, cancellationToken);
+
+            // when
+            await this.fileStorageProvider.SaveFileAsync(
+                inputFilePath, secondContent, cancellationToken);
+
+            // then
+            string savedFile = GetSavedFiles().Should().ContainSingle().Subject;
+            File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
+        }
     }
 }
