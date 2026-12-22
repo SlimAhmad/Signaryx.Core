@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageApprovalException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsApprovalException =
+                    new AlreadyExistsApprovalException(
+                        message: "Approval with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsApprovalException);
+            }
         }
 
         private async ValueTask<ApprovalValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             await this.loggingBroker.LogCriticalAsync(approvalDependencyException);
 
             return approvalDependencyException;
+        }
+
+        private async ValueTask<ApprovalDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var approvalDependencyValidationException =
+                new ApprovalDependencyValidationException(
+                    message: "Approval dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(approvalDependencyValidationException);
+
+            return approvalDependencyValidationException;
         }
     }
 }
