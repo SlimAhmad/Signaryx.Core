@@ -191,5 +191,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnSealIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            var someContent = new MemoryStream();
+
+            // when
+            ValueTask<Stream> sealPdfTask =
+                this.signatureFieldOrchestrationService.SealPdfAsync(
+                    someContent, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                sealPdfTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
