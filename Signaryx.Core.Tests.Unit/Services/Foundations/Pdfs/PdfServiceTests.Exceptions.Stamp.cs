@@ -138,5 +138,60 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
             this.pdfEngineBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnStampIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutPdfException =
+                new TimeoutPdfException(
+                    message: "Failed PDF timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedPdfDependencyException =
+                new PdfDependencyException(
+                    message: "PDF dependency error occurred, contact support.",
+                    innerException: timeoutPdfException);
+
+            this.pdfEngineBrokerMock.Setup(broker =>
+                broker.StampPdfAsync(someContent, someStamp, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfService.StampPdfAsync(
+                    someContent, someStamp, randomCancellationToken);
+
+            PdfDependencyException actualPdfDependencyException =
+                await Assert.ThrowsAsync<PdfDependencyException>(
+                    stampPdfTask.AsTask);
+
+            // then
+            actualPdfDependencyException.Should()
+                .BeEquivalentTo(expectedPdfDependencyException);
+
+            this.pdfEngineBrokerMock.Verify(broker =>
+                broker.StampPdfAsync(someContent, someStamp, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedPdfDependencyException))),
+                        Times.Once);
+
+            this.pdfEngineBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
