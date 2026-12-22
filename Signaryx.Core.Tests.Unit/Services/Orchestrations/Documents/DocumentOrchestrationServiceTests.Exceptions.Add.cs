@@ -64,5 +64,54 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
             this.documentServiceMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnAddIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document someDocument = CreateRandomDocument();
+            Stream someContent = CreateRandomStream();
+
+            var expectedDocumentOrchestrationDependencyException =
+                new DocumentOrchestrationDependencyException(
+                    message: "Document orchestration dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.hashServiceMock.Setup(service =>
+                service.GenerateHashAsync(someContent, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentOrchestrationService.AddDocumentAsync(
+                    someDocument, someContent, randomCancellationToken);
+
+            DocumentOrchestrationDependencyException actualDocumentOrchestrationDependencyException =
+                await Assert.ThrowsAsync<DocumentOrchestrationDependencyException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentOrchestrationDependencyException.Should()
+                .BeEquivalentTo(expectedDocumentOrchestrationDependencyException);
+
+            this.hashServiceMock.Verify(service =>
+                service.GenerateHashAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentOrchestrationDependencyException))),
+                        Times.Once);
+
+            this.hashServiceMock.VerifyNoOtherCalls();
+            this.fileServiceMock.VerifyNoOtherCalls();
+            this.documentServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }

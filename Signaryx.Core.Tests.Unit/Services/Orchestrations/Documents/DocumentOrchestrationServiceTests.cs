@@ -96,5 +96,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new HashDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new HashServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new FileDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new FileServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }
