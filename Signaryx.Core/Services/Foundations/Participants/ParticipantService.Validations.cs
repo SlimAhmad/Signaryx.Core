@@ -139,6 +139,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsChanged(participant.RequiresCode, storageParticipant.RequiresCode),
                 Parameter: nameof(Participant.RequiresCode)),
 
+                (Rule: IsChangedOnCompletion(participant, storageParticipant),
+                Parameter: nameof(Participant.ConfirmedDate)),
+
                 (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
                 Parameter: nameof(Participant.CreatedDate)),
 
@@ -216,6 +219,16 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = storageStatus != ParticipantStatus.Pending,
             Message = "Already signed or declined"
+        };
+
+        private static dynamic IsChangedOnCompletion(
+            Participant participant,
+            Participant storageParticipant) => new
+        {
+            Condition = participant.Status != ParticipantStatus.Pending
+                && participant.ConfirmedDate != storageParticipant.ConfirmedDate,
+
+            Message = "Must not change"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
