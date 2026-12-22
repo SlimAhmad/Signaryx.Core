@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -69,9 +68,12 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 signingAction, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<SigningSession> SignDocumentAsync(
+        public async ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingSessionOrchestrationService.SignDocumentAsync(
+                signingAction, cancellationToken);
+        }
     }
 }
