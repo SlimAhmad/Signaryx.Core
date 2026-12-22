@@ -80,5 +80,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfSigningSessionAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningSession someSigningSession = CreateRandomSigningSession(randomDateTimeOffset);
+            var duplicateKeyException = new DuplicateKeyException(GetRandomString());
+            duplicateKeyException.Data.Add("ErrorCode", new List<string> { "DuplicateKeyException" });
+
+            var alreadyExistsSigningSessionException =
+                new AlreadyExistsSigningSessionException(
+                    message: "Signing session with the same id already exists.",
+                    innerException: duplicateKeyException,
+                    data: duplicateKeyException.Data);
+
+            var expectedSigningSessionDependencyValidationException =
+                new SigningSessionDependencyValidationException(
+                    message: "Signing session dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsSigningSessionException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSigningSessionAsync(someSigningSession, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyException);
+
+            // when
+            ValueTask<SigningSession> addSigningSessionTask =
+                this.signingSessionService.AddSigningSessionAsync(
+                    someSigningSession, randomCancellationToken);
+
+            SigningSessionDependencyValidationException actualSigningSessionDependencyValidationException =
+                await Assert.ThrowsAsync<SigningSessionDependencyValidationException>(
+                    addSigningSessionTask.AsTask);
+
+            // then
+            actualSigningSessionDependencyValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningSessionAsync(someSigningSession, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionDependencyValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
