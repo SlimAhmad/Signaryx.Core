@@ -282,5 +282,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
             this.pdfEngineBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnStampIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfService.StampPdfAsync(
+                    someContent, someStamp, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                stampPdfTask.AsTask);
+
+            this.pdfEngineBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
