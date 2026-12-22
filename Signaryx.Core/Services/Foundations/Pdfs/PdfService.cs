@@ -52,7 +52,7 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ValidateContentIsNotNull(content);
+            ValidateContent(content);
 
             return await this.pdfEngineBroker.SealPdfAsync(content, cancellationToken);
         }, cancellationToken);

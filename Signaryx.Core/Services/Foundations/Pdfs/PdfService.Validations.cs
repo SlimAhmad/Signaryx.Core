@@ -31,6 +31,16 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
                 (Rule: IsInvalidLength(stamp.Top, stamp.Height), Parameter: nameof(PdfStamp.Height)));
         }
 
+        private static void ValidateContent(Stream content)
+        {
+            ValidateContentIsNotNull(content);
+
+            Validate(
+                (Rule: IsNotReadable(content), Parameter: nameof(Stream.CanRead)),
+                (Rule: IsEmpty(content), Parameter: nameof(Stream.Length)),
+                (Rule: IsNotAtStart(content), Parameter: nameof(Stream.Position)));
+        }
+
         private static void ValidateContentIsNotNull(Stream content)
         {
             if (content is null)
