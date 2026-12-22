@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 
@@ -11,5 +13,10 @@ namespace Signaryx.Core.Brokers.Storages
     internal partial class StorageBroker
     {
         public DbSet<AuditEvent> AuditEvents { get; set; }
+
+        public async ValueTask<AuditEvent> InsertAuditEventAsync(
+            AuditEvent auditEvent,
+            CancellationToken cancellationToken = default) =>
+            await InsertAsync(auditEvent, cancellationToken);
     }
 }

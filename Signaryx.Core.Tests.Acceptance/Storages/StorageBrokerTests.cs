@@ -14,6 +14,7 @@ using Force.DeepCloner;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
@@ -221,6 +222,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             actualParticipant.Should().BeEquivalentTo(expectedParticipant, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertAuditEventAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            AuditEvent inputAuditEvent = CreateAuditEvent(DateTimeOffset.UtcNow);
+            AuditEvent expectedAuditEvent = inputAuditEvent.DeepClone();
+
+            // when
+            await storageBroker.InsertAuditEventAsync(inputAuditEvent, cancellationToken);
+
+            AuditEvent actualAuditEvent =
+                await storageBroker.AuditEvents.SingleAsync(
+                    auditEvent => auditEvent.Id == inputAuditEvent.Id, cancellationToken);
+
+            // then
+            actualAuditEvent.Should().BeEquivalentTo(expectedAuditEvent, options =>
                 options.Using<DateTimeOffset>(context =>
                     context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
                         .WhenTypeIs<DateTimeOffset>());
@@ -609,6 +639,52 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateParticipantTask.AsTask);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowUniqueIndexExceptionOnInsertIfSequenceNumberIsTakenAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            AuditEvent existingAuditEvent = CreateAuditEvent(DateTimeOffset.UtcNow);
+            AuditEvent duplicateAuditEvent = CreateAuditEvent(DateTimeOffset.UtcNow);
+            duplicateAuditEvent.SigningSessionId = existingAuditEvent.SigningSessionId;
+            await storageBroker.InsertAuditEventAsync(existingAuditEvent, cancellationToken);
+
+            // when
+            ValueTask<AuditEvent> insertAuditEventTask =
+                storageBroker.InsertAuditEventAsync(duplicateAuditEvent, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DuplicateKeyWithUniqueIndexException>(insertAuditEventTask.AsTask);
+        }
+
+        private static AuditEvent CreateAuditEvent(DateTimeOffset createdDate)
+        {
+            return new AuditEvent
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                SigningSessionId = Guid.NewGuid(),
+                ParticipantId = Guid.NewGuid(),
+                SequenceNumber = 1,
+                Type = AuditEventType.ParticipantSigned,
+                ActorId = Guid.NewGuid().ToString(),
+                Detail = "Signed on the customer portal",
+                IpAddress = "203.0.113.7",
+                UserAgent = "Mozilla/5.0",
+                DocumentHash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                PreviousHash = null,
+                Hash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                CreatedDate = createdDate
+            };
         }
     }
 }
