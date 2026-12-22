@@ -64,10 +64,26 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             ValidateParticipantIsNotNull(participant);
 
-            if (participant.Status is not ParticipantStatus.Pending)
+            if (participant.Status is ParticipantStatus.Pending)
+            {
+                ValidateConfirmation(participant);
+            }
+            else
             {
                 await ValidateCompletionAsync(participant);
             }
+        }
+
+        private static void ValidateConfirmation(Participant participant)
+        {
+            Validate(
+                (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
+
+                (Rule: IsInvalid(participant.ConfirmedDate.GetValueOrDefault()),
+                Parameter: nameof(Participant.ConfirmedDate)),
+
+                (Rule: IsTooEarly(participant.CompletedDate),
+                Parameter: nameof(Participant.CompletedDate)));
         }
 
         private async ValueTask ValidateCompletionAsync(Participant participant)
@@ -181,6 +197,12 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = date is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsTooEarly(DateTimeOffset? completedDate) => new
+        {
+            Condition = completedDate is not null,
+            Message = "Must be empty until signed or declined"
         };
 
         private static dynamic IsAlreadyCompleted(ParticipantStatus storageStatus) => new
