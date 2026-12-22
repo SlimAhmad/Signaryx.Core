@@ -38,6 +38,11 @@ namespace Signaryx.Core.Clients.Documents
             {
                 throw CreateDependencyException(documentOrchestrationServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 var failedDocumentClientServiceException =
