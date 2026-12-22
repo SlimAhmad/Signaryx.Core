@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
 using Xeptions;
 
@@ -54,6 +55,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSignatureFieldException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageSignatureFieldException =
+                    new FailedStorageSignatureFieldException(
+                        message: "Failed signature field storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageSignatureFieldException);
+            }
         }
 
         private async ValueTask<SignatureFieldValidationException>
@@ -93,6 +105,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             await this.loggingBroker.LogErrorAsync(signatureFieldDependencyValidationException);
 
             return signatureFieldDependencyValidationException;
+        }
+
+        private async ValueTask<SignatureFieldDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signatureFieldDependencyException =
+                new SignatureFieldDependencyException(
+                    message: "Signature field dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureFieldDependencyException);
+
+            return signatureFieldDependencyException;
         }
     }
 }
