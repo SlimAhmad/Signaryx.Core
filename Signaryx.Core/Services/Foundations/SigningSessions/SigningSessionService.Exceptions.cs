@@ -82,6 +82,10 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSigningSessionException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningSessionServiceException =
