@@ -167,5 +167,65 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(SigningSessionStatus.Created)]
+        [InlineData(SigningSessionStatus.Declined)]
+        [InlineData(SigningSessionStatus.Expired)]
+        [InlineData(SigningSessionStatus.Cancelled)]
+        public async Task ShouldThrowValidationExceptionOnSignIfSigningSessionIsNotInProgressAndLogItAsync(SigningSessionStatus invalidStatus)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession =
+                CreateRandomSigningSession(invalidStatus);
+
+            SigningAction someAction = CreateRandomSigningAction(retrievedSigningSession);
+
+            var invalidSigningSessionOrchestrationException =
+                new InvalidSigningSessionOrchestrationException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionOrchestrationException.AddData(
+                key: nameof(SigningSession.Status),
+                values: $"Signing session is {invalidStatus}");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SigningSessionOrchestrationValidationException(
+                    message: "Signing session orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionOrchestrationException);
+
+            this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            // when
+            ValueTask<SigningSession> signDocumentTask =
+                this.signingSessionOrchestrationService.SignDocumentAsync(
+                    someAction, randomCancellationToken);
+
+            SigningSessionOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningSessionOrchestrationValidationException>(
+                    signDocumentTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionProcessingServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
