@@ -6,6 +6,8 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Xeptions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
@@ -30,6 +32,22 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningRequestCoordinationException);
             }
+            catch (DocumentOrchestrationValidationException documentOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationValidationException);
+            }
+            catch (DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationDependencyValidationException);
+            }
+            catch (SigningSessionOrchestrationValidationException signingSessionOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationValidationException);
+            }
+            catch (SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationDependencyValidationException);
+            }
         }
 
         private async ValueTask<SigningRequestCoordinationValidationException>
@@ -43,6 +61,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             await this.loggingBroker.LogErrorAsync(signingRequestCoordinationValidationException);
 
             return signingRequestCoordinationValidationException;
+        }
+
+        private async ValueTask<SigningRequestCoordinationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingRequestCoordinationDependencyValidationException =
+                new SigningRequestCoordinationDependencyValidationException(
+                    message: "Signing request coordination dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingRequestCoordinationDependencyValidationException);
+
+            return signingRequestCoordinationDependencyValidationException;
         }
     }
 }
