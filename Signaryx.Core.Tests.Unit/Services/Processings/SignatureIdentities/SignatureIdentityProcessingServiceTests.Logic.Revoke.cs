@@ -71,5 +71,39 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnSignatureIdentityOnRevokeIfAlreadyRevokedAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SignatureIdentity retrievedSignatureIdentity =
+                CreateRandomSignatureIdentity(revokedDate: GetRandomDateTimeOffset());
+
+            Guid inputSignatureIdentityId = retrievedSignatureIdentity.Id;
+            SignatureIdentity expectedSignatureIdentity = retrievedSignatureIdentity.DeepClone();
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    inputSignatureIdentityId, randomCancellationToken))
+                        .ReturnsAsync(retrievedSignatureIdentity);
+
+            // when
+            SignatureIdentity actualSignatureIdentity =
+                await this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
+                    inputSignatureIdentityId, randomCancellationToken);
+
+            // then
+            actualSignatureIdentity.Should().BeEquivalentTo(expectedSignatureIdentity);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    inputSignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
