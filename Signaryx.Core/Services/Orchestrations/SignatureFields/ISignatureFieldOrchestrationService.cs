@@ -1,0 +1,21 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+
+namespace Signaryx.Core.Services.Orchestrations.SignatureFields
+{
+    internal interface ISignatureFieldOrchestrationService
+    {
+        ValueTask<Stream> StampSignatureFieldsAsync(
+            Stream content,
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken = default);
+    }
+}
