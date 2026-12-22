@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Codes;
@@ -31,5 +32,10 @@ namespace Signaryx.Core.Services.Foundations.Codes
 
             return await this.codeBroker.GenerateCodeAsync(cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<string> HashCodeAsync(
+            string code,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
