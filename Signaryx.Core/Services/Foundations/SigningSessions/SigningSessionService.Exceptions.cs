@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
@@ -65,6 +66,21 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
                 throw await CreateAndLogDependencyExceptionAsync(
                     failedStorageSigningSessionException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutSigningSessionException =
+                    new TimeoutSigningSessionException(
+                        message: "Failed signing session timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    timeoutSigningSessionException);
             }
         }
 
