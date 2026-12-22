@@ -14,6 +14,9 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Processings.AuditEvents.Exceptions;
+using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
+using Signaryx.Core.Models.Services.Processings.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Processings.AuditEvents;
 using Signaryx.Core.Services.Processings.Participants;
@@ -103,6 +106,38 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
             {
                 { [], "At least one is required" },
                 { [new Participant { TenantId = Guid.NewGuid() }], "Must belong to the same tenant" }
+            };
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningSessionProcessingValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionProcessingDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ParticipantProcessingValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ParticipantProcessingDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new AuditEventProcessingValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new AuditEventProcessingDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
             };
         }
     }
