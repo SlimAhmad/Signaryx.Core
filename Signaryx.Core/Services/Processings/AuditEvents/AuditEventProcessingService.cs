@@ -4,6 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -29,9 +34,74 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<AuditEvent> RecordAuditEventAsync(
+        public async ValueTask<AuditEvent> RecordAuditEventAsync(
             AuditEvent auditEvent,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            List<AuditEvent> auditEvents =
+                await this.auditEventService.RetrieveAuditEventsBySigningSessionIdAsync(
+                    auditEvent.SigningSessionId, cancellationToken);
+
+            AuditEvent linkedAuditEvent =
+                await LinkAuditEventAsync(auditEvent, auditEvents);
+
+            return await this.auditEventService.AddAuditEventAsync(
+                linkedAuditEvent, cancellationToken);
+        }
+
+        private async ValueTask<AuditEvent> LinkAuditEventAsync(
+            AuditEvent auditEvent,
+            List<AuditEvent> existingAuditEvents)
+        {
+            AuditEvent previousAuditEvent =
+                existingAuditEvents.MaxBy(existing => existing.SequenceNumber);
+
+            var linkedAuditEvent = new AuditEvent
+            {
+                Id = Guid.NewGuid(),
+                TenantId = auditEvent.TenantId,
+                SigningSessionId = auditEvent.SigningSessionId,
+                ParticipantId = auditEvent.ParticipantId,
+                SequenceNumber = (previousAuditEvent?.SequenceNumber ?? 0) + 1,
+                Type = auditEvent.Type,
+                ActorId = auditEvent.ActorId,
+                Detail = auditEvent.Detail,
+                IpAddress = auditEvent.IpAddress,
+                UserAgent = auditEvent.UserAgent,
+                DocumentHash = auditEvent.DocumentHash,
+                PreviousHash = previousAuditEvent?.Hash,
+                CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
+            };
+
+            linkedAuditEvent.Hash = GenerateHash(linkedAuditEvent);
+
+            return linkedAuditEvent;
+        }
+
+        // Changing what is hashed, or its order, would break every trail already recorded.
+        // Dates are hashed to the millisecond, because databases keep different precisions.
+        private static string GenerateHash(AuditEvent auditEvent)
+        {
+            string[] values =
+            [
+                auditEvent.TenantId.ToString(),
+                auditEvent.SigningSessionId.ToString(),
+                auditEvent.ParticipantId?.ToString(),
+                auditEvent.SequenceNumber.ToString(CultureInfo.InvariantCulture),
+                auditEvent.Type.ToString(),
+                auditEvent.ActorId,
+                auditEvent.Detail,
+                auditEvent.IpAddress,
+                auditEvent.UserAgent,
+                auditEvent.DocumentHash,
+                auditEvent.PreviousHash,
+
+                auditEvent.CreatedDate.UtcDateTime.ToString(
+                    "yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)
+            ];
+
+            return Convert.ToHexStringLower(
+                SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values)));
+        }
     }
 }
