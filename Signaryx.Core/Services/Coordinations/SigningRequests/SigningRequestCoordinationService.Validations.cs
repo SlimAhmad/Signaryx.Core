@@ -9,6 +9,7 @@ using System.Linq;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
@@ -53,6 +54,15 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw new NullSigningRequestCoordinationException(
                     message: "Participants are null.");
+            }
+        }
+
+        private static void ValidateSignatureFieldsAreNotNull(List<SignatureField> signatureFields)
+        {
+            if (signatureFields is null || signatureFields.Contains(item: null))
+            {
+                throw new NullSigningRequestCoordinationException(
+                    message: "Signature fields are null.");
             }
         }
 
