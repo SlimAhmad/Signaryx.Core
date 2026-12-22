@@ -89,5 +89,46 @@ namespace Signaryx.Core.Tests.Unit.Clients.Approvals
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnApproveIfExceptionOccursAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someApproval = new Approval();
+            var someStamp = new PdfStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+            var serviceException = new Exception(message: GetRandomString());
+
+            var failedApprovalClientServiceException =
+                new FailedApprovalClientServiceException(
+                    message: "Failed approval client service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new ApprovalClientServiceException(
+                    message: "Approval client service error occurred, contact support.",
+                    innerException: failedApprovalClientServiceException);
+
+            this.approvalCoordinationServiceMock.Setup(service =>
+                service.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalsClient.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken);
+
+            ApprovalClientServiceException actualException =
+                await Assert.ThrowsAsync<ApprovalClientServiceException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
