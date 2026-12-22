@@ -1,0 +1,112 @@
+# Signaryx.Core design
+
+This is the target design. Services are added one operation at a time, test first.
+
+## Dependency rules
+
+| Layer | Dependencies | Allowed dependency |
+|---|---|---|
+| Foundations | 1 | An entity broker |
+| Processings | 1 | A foundation service |
+| Orchestrations | 2 to 3 | All foundation services, or all processing services |
+| Coordinations | 2 to 3 | Orchestration services |
+| Managements | 2 to 3 | Coordination services |
+| UberManagements | 2 to 3 | Management services |
+
+- Calls go down the hierarchy only. A service never calls another service in its own layer.
+- The logging and date-time support brokers are allowed in any layer and are not counted. This follows
+  The Standard and EventHighway.
+- A layer is added only when a flow needs it. No flow needs an UberManagement service today.
+
+`ServiceRulesTests` checks these rules against every service in `Signaryx.Core` on each build. It
+supports review and does not replace it.
+
+## Services
+
+### Foundations
+
+| Service | Broker |
+|---|---|
+| `DocumentService` | `IStorageBroker` |
+| `SigningSessionService` | `IStorageBroker` |
+| `ParticipantService` | `IStorageBroker` |
+| `SignatureIdentityService` | `IStorageBroker` |
+| `ApprovalService` | `IStorageBroker` |
+| `AuditEventService` | `IStorageBroker` |
+| `ProviderAccountService` | `IStorageBroker` |
+| `ProviderEventService` | `IStorageBroker` |
+| `FileService` | `IFileBroker` |
+| `HashService` | `IHashBroker` |
+| `SigningProviderService` | `ISigningProviderBroker` |
+| `PdfService` | `IPdfEngineBroker` |
+
+### Processings
+
+| Service | Foundation | Logic |
+|---|---|---|
+| `SigningSessionProcessingService` | `SigningSessionService` | Allowed status changes, idempotent creation |
+| `ParticipantProcessingService` | `ParticipantService` | Signing order, all-signed check |
+| `AuditEventProcessingService` | `AuditEventService` | Links each audit event to the one before it |
+
+### Orchestrations
+
+| Service | Dependencies | Purpose |
+|---|---|---|
+| `DocumentOrchestrationService` | Document, File, Hash foundations | Stores each document version with its hash |
+| `SigningSessionOrchestrationService` | SigningSession, Participant, AuditEvent processings | Moves a session forward and records it |
+| `SigningProviderOrchestrationService` | ProviderAccount, SigningProvider foundations | Calls a provider with the right tenant account |
+| `ProviderEventOrchestrationService` | ProviderAccount, SigningProvider, ProviderEvent foundations | Verifies and stores a webhook |
+| `StampingOrchestrationService` | Approval, SignatureIdentity, Pdf foundations | Applies an approved company signature |
+
+### Coordinations
+
+| Service | Orchestrations | Purpose |
+|---|---|---|
+| `SigningRequestCoordinationService` | Document, SigningSession, SigningProvider | Creates, retrieves and cancels a signing session |
+| `SigningCompletionCoordinationService` | Document, SigningSession, SigningProvider | Downloads and stores the signed document |
+| `ApprovalCoordinationService` | Document, Stamping, SigningSession | Records an approval and stores the stamped version |
+| `ProviderEventCoordinationService` | ProviderEvent, SigningSession | Applies a stored webhook to its session |
+
+### Managements
+
+| Service | Coordinations | Purpose |
+|---|---|---|
+| `ApprovedSigningManagementService` | Approval, SigningRequest | Approves, stamps, then sends to the customer |
+| `ProviderEventManagementService` | ProviderEvent, SigningCompletion | Processes webhooks through to the final document |
+
+### Clients
+
+`ISignaryxClient` is the public entry point. Each client under it exposes one service.
+
+| Client | Service |
+|---|---|
+| `SigningSessions` | `SigningRequestCoordinationService` |
+| `ApprovedSignings` | `ApprovedSigningManagementService` |
+| `ProviderEvents` | `ProviderEventManagementService` |
+
+## Providers
+
+Signing providers, PDF engines and databases are plugged in through contracts in
+`Signaryx.Abstractions`. Core reaches each one through a broker. Every provider package is a system of
+its own, with its own brokers, services and exposers.
+
+`Signaryx.Core` ships no database engine. As in EventHighway, a storage provider package supplies the
+engine and its migrations.
+
+## Cancellation
+
+- Every asynchronous method on a broker, service or client ends with a `CancellationToken`. Support
+  brokers are the exception.
+- Services check the token before validating or calling a dependency, and pass it on.
+- A cancellation the caller asked for is rethrown as `OperationCanceledException`, not wrapped or logged.
+- A cancellation the caller did not ask for is a timeout and becomes a dependency exception.
+- After a provider accepts a request, saving its reference ignores the caller's token. Otherwise a
+  cancelled call could leave a live signing request that Signaryx has no record of.
+
+## Tests
+
+- Unit tests come first, in The Standard's order: logic, validations, exceptions. Each cycle is a
+  `-> FAIL` commit followed by a `-> PASS` commit.
+- Acceptance tests use only the public client through a `ClientBroker`, against a real database and
+  emulated vendor APIs.
+- Each branch and pull request covers one operation and is titled `CATEGORY: Description`.

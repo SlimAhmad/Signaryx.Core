@@ -1,0 +1,41 @@
+name: Signaryx.Core
+on:
+  push:
+    branches:
+    - main
+  pull_request:
+    branches:
+    - main
+jobs:
+  build:
+    name: Build & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out
+      uses: actions/checkout@v5
+    - name: Setup Dot Net Version
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.100
+    - name: Restore
+      run: dotnet restore
+    - name: Build
+      run: dotnet build --no-restore
+    - name: Test - Core Unit
+      run: dotnet test Signaryx.Core.Tests.Unit --no-build --verbosity normal
+  build-acceptance:
+    name: Build & Acceptance Tests
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out
+      uses: actions/checkout@v5
+    - name: Setup Dot Net Version
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.100
+    - name: Restore
+      run: dotnet restore
+    - name: Build
+      run: dotnet build --no-restore
+    - name: Test - Core Acceptance
+      run: dotnet test Signaryx.Core.Tests.Acceptance --no-build --verbosity normal

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>CS1998</NoWarn>
+    <PackageId>Signaryx.Core</PackageId>
+    <Title>Signaryx.Core</Title>
+    <Authors>SlimAhmad</Authors>
+    <Product>Signaryx.Core</Product>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <IsPackable>true</IsPackable>
+    <Description>Standard-compliant, vendor-independent .NET library for electronic and digital document signing.</Description>
+    <Copyright>Copyright (c) 2026 SlimAhmad</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/SlimAhmad/Signaryx.Core</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SlimAhmad/Signaryx.Core</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>signing;pdf;electronic-signature;digital-signature</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Signaryx.Core.Tests.Unit" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Signaryx.Abstractions\Signaryx.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>
