@@ -46,6 +46,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSignatureIdentityId(signatureIdentityId);
 
             SignatureIdentity maybeSignatureIdentity =
