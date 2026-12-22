@@ -7,6 +7,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
@@ -374,6 +375,75 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             // then
             actualParticipantValidationException.Should()
                 .BeEquivalentTo(expectedParticipantValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateParticipantAsync(
+                    It.IsAny<Participant>(), It.IsAny<Participant>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfParticipantIsAlreadyCompletedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant invalidParticipant = CreateRandomModifiedParticipant(randomDateTimeOffset);
+            Participant storageParticipant = invalidParticipant.DeepClone();
+            storageParticipant.Status = ParticipantStatus.Declined;
+
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Status),
+                values: "Already signed or declined");
+
+            var expectedParticipantValidationException =
+                new ParticipantValidationException(
+                    message: "Participant validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectParticipantByIdAsync(invalidParticipant.Id, randomCancellationToken))
+                    .ReturnsAsync(storageParticipant);
+
+            // when
+            ValueTask<Participant> modifyParticipantTask =
+                this.participantService.ModifyParticipantAsync(
+                    invalidParticipant, randomCancellationToken);
+
+            ParticipantValidationException actualParticipantValidationException =
+                await Assert.ThrowsAsync<ParticipantValidationException>(
+                    modifyParticipantTask.AsTask);
+
+            // then
+            actualParticipantValidationException.Should()
+                .BeEquivalentTo(expectedParticipantValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectParticipantByIdAsync(invalidParticipant.Id, randomCancellationToken),
+                    Times.Once);
 
             this.storageBrokerMock.Verify(broker =>
                 broker.UpdateParticipantAsync(
