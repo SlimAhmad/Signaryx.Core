@@ -3,12 +3,12 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Processings.AuditEvents;
@@ -39,10 +39,35 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningSession> CreateSigningSessionAsync(
+        public async ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession ensuredSigningSession =
+                await this.signingSessionProcessingService.EnsureSigningSessionAsync(
+                    signingSession, cancellationToken);
+
+            List<AuditEvent> auditTrail =
+                await this.auditEventProcessingService.RetrieveAuditTrailAsync(
+                    ensuredSigningSession.Id, cancellationToken);
+
+            await this.participantProcessingService.EnsureParticipantsAsync(
+                ensuredSigningSession.Id, participants, cancellationToken);
+
+            // Recorded last: a session without this event was not created completely and cannot start.
+            await this.auditEventProcessingService.RecordAuditEventAsync(
+                new AuditEvent
+                {
+                    TenantId = ensuredSigningSession.TenantId,
+                    SigningSessionId = ensuredSigningSession.Id,
+                    Type = AuditEventType.SessionCreated,
+                    ActorId = ensuredSigningSession.CreatedBy,
+                    DocumentHash = ensuredSigningSession.DocumentHash
+                },
+                cancellationToken);
+
+            return ensuredSigningSession;
+        }
     }
 }
