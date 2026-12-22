@@ -33,11 +33,14 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Document> AddDocumentAsync(
+        public ValueTask<Document> AddDocumentAsync(
             Document document,
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateDocumentIsNotNull(document);
+
             string hash =
                 await this.hashService.GenerateHashAsync(content, cancellationToken);
 
@@ -54,6 +57,6 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
 
             return await this.documentService.AddDocumentAsync(
                 document, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
