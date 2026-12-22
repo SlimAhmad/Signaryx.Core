@@ -64,5 +64,55 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnRetrieveByIdIfDocumentIsNotFoundAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someDocumentId = Guid.NewGuid();
+            Document noDocument = null;
+
+            var notFoundDocumentException =
+                new NotFoundDocumentException(
+                    message: $"Document with id {someDocumentId} was not found.");
+
+            var expectedDocumentValidationException =
+                new DocumentValidationException(
+                    message: "Document validation error occurred, fix the errors and try again.",
+                    innerException: notFoundDocumentException);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectDocumentByIdAsync(someDocumentId, randomCancellationToken))
+                    .ReturnsAsync(noDocument);
+
+            // when
+            ValueTask<Document> retrieveDocumentByIdTask =
+                this.documentService.RetrieveDocumentByIdAsync(
+                    someDocumentId, randomCancellationToken);
+
+            DocumentValidationException actualDocumentValidationException =
+                await Assert.ThrowsAsync<DocumentValidationException>(
+                    retrieveDocumentByIdTask.AsTask);
+
+            // then
+            actualDocumentValidationException.Should()
+                .BeEquivalentTo(expectedDocumentValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectDocumentByIdAsync(someDocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
