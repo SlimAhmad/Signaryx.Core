@@ -1,0 +1,84 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.SigningCodes;
+using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
+{
+    public partial class SigningCodeServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowCriticalDependencyExceptionOnAddIfDatabaseErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningCode someSigningCode = CreateRandomSigningCode(randomDateTimeOffset);
+            DbException dbException = CreateDbException();
+            dbException.Data.Add("ErrorCode", new List<string> { "DbException" });
+
+            var failedStorageSigningCodeException =
+                new FailedStorageSigningCodeException(
+                    message: "Failed signing code storage error occurred, contact support.",
+                    innerException: dbException,
+                    data: dbException.Data);
+
+            var expectedSigningCodeDependencyException =
+                new SigningCodeDependencyException(
+                    message: "Signing code dependency error occurred, contact support.",
+                    innerException: failedStorageSigningCodeException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSigningCodeAsync(someSigningCode, randomCancellationToken))
+                    .ThrowsAsync(dbException);
+
+            // when
+            ValueTask<SigningCode> addSigningCodeTask =
+                this.signingCodeService.AddSigningCodeAsync(
+                    someSigningCode, randomCancellationToken);
+
+            SigningCodeDependencyException actualSigningCodeDependencyException =
+                await Assert.ThrowsAsync<SigningCodeDependencyException>(
+                    addSigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeDependencyException.Should()
+                .BeEquivalentTo(expectedSigningCodeDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningCodeAsync(someSigningCode, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogCriticalAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
