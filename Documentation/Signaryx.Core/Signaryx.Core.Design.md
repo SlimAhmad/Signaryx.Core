@@ -65,7 +65,7 @@ supports review and does not replace it.
 |---|---|---|
 | `SigningRequestCoordinationService` | Document, SigningSession, SigningProvider | Creates, retrieves and cancels a signing session |
 | `SigningCompletionCoordinationService` | Document, SigningSession, SigningProvider | Downloads and stores the signed document |
-| `ApprovalCoordinationService` | Document, Stamping, SigningSession | Records an approval and stores the stamped version |
+| `ApprovalCoordinationService` | Document, Stamping, later SigningSession | Records an approval and stores the stamped version |
 | `ProviderEventCoordinationService` | ProviderEvent, SigningSession | Applies a stored webhook to its session |
 
 ### Managements
@@ -128,8 +128,12 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   and the signature is effective and not revoked. It records the approval before stamping.
 - Repeating the same approval stamps again and adds no second approval, so a failed stamp can be retried.
   Approving the same version with other details is refused.
-- It does not check that the content matches `DocumentHash`. `ApprovalCoordinationService` must do that,
-  because it reads the document. The application must confirm who the approver is before calling Signaryx.
+- `ApprovalCoordinationService` refuses an approval whose hash or tenant does not match the stored document, then
+  stamps that document and stores the result as its next version. The original version stays as it was.
+- `DocumentOrchestrationService` hashes a stored file again when it opens it, and refuses a file that changed.
+- Approving a version that already has a newer one fails when the stamped version is stored. The approval row
+  remains, because it is recorded before stamping.
+- The application must confirm who the approver is before calling Signaryx.
 
 ## Cancellation
 
@@ -151,5 +155,5 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
-- `DocumentTests` and `StampingTests` build the services themselves until the public client exists.
+- `DocumentTests`, `StampingTests` and `ApprovalTests` build the services themselves until the public client exists.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
