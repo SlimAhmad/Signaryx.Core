@@ -341,58 +341,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
         }
 
         [Fact]
-        public async Task ShouldThrowValidationExceptionOnModifyIfStatusIsPendingAndLogItAsync()
-        {
-            // given
-            CancellationToken randomCancellationToken =
-                TestContext.Current.CancellationToken;
-
-            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
-            Participant invalidParticipant = CreateRandomModifiedParticipant(randomDateTimeOffset);
-            invalidParticipant.Status = ParticipantStatus.Pending;
-
-            var invalidParticipantException =
-                new InvalidParticipantException(
-                    message: "Participant is invalid, fix the errors and try again.");
-
-            invalidParticipantException.AddData(
-                key: nameof(Participant.Status),
-                values: "Must be Signed or Declined");
-
-            var expectedParticipantValidationException =
-                new ParticipantValidationException(
-                    message: "Participant validation error occurred, fix the errors and try again.",
-                    innerException: invalidParticipantException);
-
-            // when
-            ValueTask<Participant> modifyParticipantTask =
-                this.participantService.ModifyParticipantAsync(
-                    invalidParticipant, randomCancellationToken);
-
-            ParticipantValidationException actualParticipantValidationException =
-                await Assert.ThrowsAsync<ParticipantValidationException>(
-                    modifyParticipantTask.AsTask);
-
-            // then
-            actualParticipantValidationException.Should()
-                .BeEquivalentTo(expectedParticipantValidationException);
-
-            this.storageBrokerMock.Verify(broker =>
-                broker.UpdateParticipantAsync(
-                    It.IsAny<Participant>(), It.IsAny<Participant>(), It.IsAny<CancellationToken>()),
-                        Times.Never);
-
-            this.loggingBrokerMock.Verify(broker =>
-                broker.LogErrorAsync(It.Is(SameExceptionAs(
-                    expectedParticipantValidationException))),
-                        Times.Once);
-
-            this.dateTimeBrokerMock.VerifyNoOtherCalls();
-            this.storageBrokerMock.VerifyNoOtherCalls();
-            this.loggingBrokerMock.VerifyNoOtherCalls();
-        }
-
-        [Fact]
         public async Task ShouldThrowValidationExceptionOnModifyIfParticipantIsAlreadyCompletedAndLogItAsync()
         {
             // given

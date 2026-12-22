@@ -93,5 +93,13 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
 
             return storageParticipant;
         }
+
+        private static Participant CreateRandomConfirmedParticipant(DateTimeOffset confirmedDate)
+        {
+            Participant participant = CreateRandomParticipant(confirmedDate.AddDays(-1));
+            participant.ConfirmedDate = confirmedDate;
+
+            return participant;
+        }
     }
 }
