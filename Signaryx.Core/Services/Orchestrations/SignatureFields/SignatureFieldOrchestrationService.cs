@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -91,5 +92,11 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
                 Height = signatureField.Height
             };
         }
+
+        public ValueTask<List<SignatureField>> EnsureSignatureFieldsAsync(
+            Guid signingSessionId,
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
