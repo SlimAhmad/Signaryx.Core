@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs;
@@ -102,7 +103,12 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
                 await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
 
-            foreach (SignatureField signatureField in signatureFields)
+            IEnumerable<SignatureField> missingSignatureFields =
+                signatureFields.ExceptBy(
+                    existingSignatureFields.Select(existingSignatureField => existingSignatureField.Id),
+                    signatureField => signatureField.Id);
+
+            foreach (SignatureField signatureField in missingSignatureFields)
             {
                 await this.signatureFieldService.AddSignatureFieldAsync(
                     signatureField, cancellationToken);
