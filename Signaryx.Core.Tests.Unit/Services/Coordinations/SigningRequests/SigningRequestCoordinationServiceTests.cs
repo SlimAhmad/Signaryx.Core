@@ -183,5 +183,17 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             return filler.Create();
         }
+
+        // The smallest PNG: one transparent pixel.
+        private static byte[] GetBlankImage() =>
+            Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
+
+        private static Expression<Func<List<SignatureField>, bool>> SameSignatureFieldsAs(
+            List<SignatureField> expectedSignatureFields)
+        {
+            return actualSignatureFields =>
+                new CompareLogic().Compare(expectedSignatureFields, actualSignatureFields).AreEqual;
+        }
     }
 }
