@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             {
                 throw await CreateAndLogValidationExceptionAsync(nullAuditEventException);
             }
+            catch (InvalidAuditEventException invalidAuditEventException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidAuditEventException);
+            }
         }
 
         private async ValueTask<AuditEventValidationException>
