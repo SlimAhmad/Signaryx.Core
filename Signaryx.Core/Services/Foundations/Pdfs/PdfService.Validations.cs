@@ -11,7 +11,7 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
 {
     internal partial class PdfService
     {
-        // Fractions such as 1/3 and 2/3 can add up to slightly more than 1.
+        // Rounded fractions, such as 0.6666667 and 0.3333334, can add up to slightly more than 1.
         private const double RoundingTolerance = 0.000001;
 
         private static void ValidatePdfOnStamp(Stream content, PdfStamp stamp)
