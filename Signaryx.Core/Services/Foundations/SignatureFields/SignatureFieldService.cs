@@ -42,12 +42,15 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 signatureField, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<List<SignatureField>> RetrieveSignatureFieldsBySigningSessionIdAsync(
+        public ValueTask<List<SignatureField>> RetrieveSignatureFieldsBySigningSessionIdAsync(
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningSessionId(signingSessionId);
+
             return await this.storageBroker.SelectSignatureFieldsBySigningSessionIdAsync(
                 signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }

@@ -59,6 +59,9 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 Parameter: nameof(SignatureField.CreatedDate)));
         }
 
+        private static void ValidateSigningSessionId(Guid signingSessionId) =>
+            Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(SignatureField.SigningSessionId)));
+
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
         {
             if (signatureField is null)
