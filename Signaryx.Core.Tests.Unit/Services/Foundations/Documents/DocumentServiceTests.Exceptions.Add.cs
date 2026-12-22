@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
 using FluentAssertions;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
@@ -195,6 +196,68 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
                     expectedDocumentDependencyValidationException))),
+                        Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertDocumentAsync(someDocument, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnAddIfDatabaseUpdateErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Document someDocument = CreateRandomDocument(randomDateTimeOffset);
+            var dbUpdateException = new DbUpdateException();
+            dbUpdateException.Data.Add("ErrorCode", new List<string> { "DbUpdateError" });
+
+            var failedStorageDocumentException =
+                new FailedStorageDocumentException(
+                    message: "Failed document storage error occurred, contact support.",
+                    innerException: dbUpdateException,
+                    data: dbUpdateException.Data);
+
+            var expectedDocumentDependencyException =
+                new DocumentDependencyException(
+                    message: "Document dependency error occurred, contact support.",
+                    innerException: failedStorageDocumentException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertDocumentAsync(someDocument, randomCancellationToken))
+                    .ThrowsAsync(dbUpdateException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentService.AddDocumentAsync(
+                    someDocument, randomCancellationToken);
+
+            DocumentDependencyException actualDocumentDependencyException =
+                await Assert.ThrowsAsync<DocumentDependencyException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentDependencyException.Should()
+                .BeEquivalentTo(expectedDocumentDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentDependencyException))),
                         Times.Once);
 
             this.storageBrokerMock.Verify(broker =>
