@@ -27,6 +27,16 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 (Rule: IsInvalid(document.Name), Parameter: nameof(Document.Name)),
                 (Rule: IsInvalid(document.ContentType), Parameter: nameof(Document.ContentType)),
                 (Rule: IsInvalid(document.FileReference), Parameter: nameof(Document.FileReference)),
+
+                (Rule: IsLongerThan(document.Name, maxLength: 255),
+                Parameter: nameof(Document.Name)),
+
+                (Rule: IsLongerThan(document.ContentType, maxLength: 255),
+                Parameter: nameof(Document.ContentType)),
+
+                (Rule: IsLongerThan(document.FileReference, maxLength: 1024),
+                Parameter: nameof(Document.FileReference)),
+
                 (Rule: IsInvalidHash(document.Hash), Parameter: nameof(Document.Hash)),
                 (Rule: IsInvalidSize(document.Size), Parameter: nameof(Document.Size)),
                 (Rule: IsInvalid(document.CreatedDate), Parameter: nameof(Document.CreatedDate)));
@@ -57,6 +67,12 @@ namespace Signaryx.Core.Services.Foundations.Documents
         {
             Condition = date == default,
             Message = "Required"
+        };
+
+        private static dynamic IsLongerThan(string text, int maxLength) => new
+        {
+            Condition = text?.Length > maxLength,
+            Message = $"Must be {maxLength} characters or fewer"
         };
 
         private static dynamic IsInvalidVersion(int version) => new
