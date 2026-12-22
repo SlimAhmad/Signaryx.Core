@@ -58,6 +58,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     signingSession.DocumentId, cancellationToken);
 
+            ValidateDocument(document, signingSession);
+
             List<SignatureField> signatureFields =
                 await this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
                     tenantId, signingSessionId, cancellationToken);

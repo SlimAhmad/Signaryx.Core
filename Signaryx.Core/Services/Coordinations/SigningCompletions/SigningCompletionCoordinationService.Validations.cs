@@ -3,7 +3,9 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using Signaryx.Core.Models.Services.Coordinations.SigningCompletions.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningCompletions
@@ -17,6 +19,29 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
         {
             Condition = status is not SigningSessionStatus.Completed,
             Message = "Signing session is not completed"
+        };
+
+        // The signatures belong to exactly the file that people signed.
+        private static void ValidateDocument(Document document, SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(document.TenantId, signingSession.TenantId),
+                Parameter: nameof(SigningSession.TenantId)),
+
+                (Rule: IsNotSameHash(document.Hash, signingSession.DocumentHash),
+                Parameter: nameof(SigningSession.DocumentHash)));
+        }
+
+        private static dynamic IsNotSameTenant(Guid documentTenantId, Guid sessionTenantId) => new
+        {
+            Condition = documentTenantId != sessionTenantId,
+            Message = "Document belongs to another tenant"
+        };
+
+        private static dynamic IsNotSameHash(string documentHash, string sessionDocumentHash) => new
+        {
+            Condition = documentHash != sessionDocumentHash,
+            Message = "Does not match the document"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
