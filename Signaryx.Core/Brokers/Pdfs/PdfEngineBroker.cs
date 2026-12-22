@@ -22,5 +22,8 @@ namespace Signaryx.Core.Brokers.Pdfs
             PdfStamp stamp,
             CancellationToken cancellationToken = default) =>
             await this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+        public async ValueTask<bool> CanSealPdfsAsync(CancellationToken cancellationToken = default) =>
+            await this.pdfEngine.CanSealPdfsAsync(cancellationToken);
     }
 }

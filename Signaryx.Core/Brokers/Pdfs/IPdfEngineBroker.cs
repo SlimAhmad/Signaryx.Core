@@ -16,5 +16,7 @@ namespace Signaryx.Core.Brokers.Pdfs
             Stream content,
             PdfStamp stamp,
             CancellationToken cancellationToken = default);
+
+        ValueTask<bool> CanSealPdfsAsync(CancellationToken cancellationToken = default);
     }
 }
