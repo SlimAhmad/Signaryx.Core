@@ -240,5 +240,97 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfOtherDetailsChangedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningCode invalidSigningCode = CreateRandomModifiedSigningCode(randomDateTimeOffset);
+
+            SigningCode storageSigningCode =
+                CreateRandomSigningCode(randomDateTimeOffset.AddDays(-2));
+
+            storageSigningCode.Id = invalidSigningCode.Id;
+
+            var invalidSigningCodeException =
+                new InvalidSigningCodeException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.TenantId),
+                values: "Must not change");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.SigningSessionId),
+                values: "Must not change");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.ParticipantId),
+                values: "Must not change");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.Hash),
+                values: "Must not change");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.ExpirationDate),
+                values: "Must not change");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.CreatedDate),
+                values: "Must not change");
+
+            var expectedSigningCodeValidationException =
+                new SigningCodeValidationException(
+                    message: "Signing code validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectSigningCodeByIdAsync(invalidSigningCode.Id, randomCancellationToken))
+                    .ReturnsAsync(storageSigningCode);
+
+            // when
+            ValueTask<SigningCode> modifySigningCodeTask =
+                this.signingCodeService.ModifySigningCodeAsync(
+                    invalidSigningCode, randomCancellationToken);
+
+            SigningCodeValidationException actualSigningCodeValidationException =
+                await Assert.ThrowsAsync<SigningCodeValidationException>(
+                    modifySigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeValidationException.Should()
+                .BeEquivalentTo(expectedSigningCodeValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectSigningCodeByIdAsync(invalidSigningCode.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateSigningCodeAsync(
+                    It.IsAny<SigningCode>(), It.IsAny<SigningCode>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
