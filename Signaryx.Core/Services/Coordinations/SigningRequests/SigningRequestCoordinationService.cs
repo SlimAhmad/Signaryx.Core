@@ -79,12 +79,13 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 signingAction, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<SigningSession> DeclineDocumentAsync(
+        public ValueTask<SigningSession> DeclineDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             return await this.signingSessionOrchestrationService.DeclineDocumentAsync(
                 signingAction, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
