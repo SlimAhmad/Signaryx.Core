@@ -28,6 +28,10 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             {
                 throw await CreateAndLogValidationExceptionAsync(nullAuditEventProcessingException);
             }
+            catch (InvalidAuditEventProcessingException invalidAuditEventProcessingException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidAuditEventProcessingException);
+            }
             catch (AuditEventValidationException auditEventValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(auditEventValidationException);
