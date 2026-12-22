@@ -41,6 +41,7 @@
   <ItemGroup>
     <PackageReference Include="EFxceptions.Core" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <!-- EFxceptions brings in a version of this with known vulnerabilities. -->
     <PackageReference Include="Xeption" Version="2.9.0" />
