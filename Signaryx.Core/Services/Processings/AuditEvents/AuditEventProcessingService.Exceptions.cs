@@ -35,6 +35,14 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(auditEventDependencyValidationException);
             }
+            catch (AuditEventDependencyException auditEventDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(auditEventDependencyException);
+            }
+            catch (AuditEventServiceException auditEventServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(auditEventServiceException);
+            }
         }
 
         private async ValueTask<AuditEventProcessingValidationException>
@@ -61,6 +69,19 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             await this.loggingBroker.LogErrorAsync(auditEventProcessingDependencyValidationException);
 
             return auditEventProcessingDependencyValidationException;
+        }
+
+        private async ValueTask<AuditEventProcessingDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var auditEventProcessingDependencyException =
+                new AuditEventProcessingDependencyException(
+                    message: "Audit event processing dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(auditEventProcessingDependencyException);
+
+            return auditEventProcessingDependencyException;
         }
     }
 }
