@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -96,6 +97,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
             this.signingCodeSenderBrokerMock.Setup(broker =>
                 broker.SendSigningCodeAsync(someMessage, randomCancellationToken))
                     .ThrowsAsync(signingCodeSenderDependencyException);
+
+            // when
+            ValueTask<SigningCodeMessage> sendSigningCodeMessageTask =
+                this.signingCodeMessageService.SendSigningCodeMessageAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningCodeMessageDependencyException actualException =
+                await Assert.ThrowsAsync<SigningCodeMessageDependencyException>(
+                    sendSigningCodeMessageTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingCodeSenderBrokerMock.Verify(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningCodeMessage someMessage = CreateRandomSigningCodeMessage();
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutSigningCodeMessageException =
+                new TimeoutSigningCodeMessageException(
+                    message: "Failed signing code message timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedException =
+                new SigningCodeMessageDependencyException(
+                    message: "Signing code message dependency error occurred, contact support.",
+                    innerException: timeoutSigningCodeMessageException);
+
+            this.signingCodeSenderBrokerMock.Setup(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
 
             // when
             ValueTask<SigningCodeMessage> sendSigningCodeMessageTask =
