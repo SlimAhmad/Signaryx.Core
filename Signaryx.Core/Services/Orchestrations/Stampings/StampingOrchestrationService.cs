@@ -55,7 +55,7 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
                     approval.SignatureIdentityId, cancellationToken);
 
-            ValidateSignatureIdentity(signatureIdentity, approval);
+            await ValidateSignatureIdentityAsync(signatureIdentity, approval);
             await EnsureApprovalAsync(approval, cancellationToken);
 
             return await this.pdfService.StampPdfAsync(

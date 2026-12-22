@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Orchestrations.Stampings.Exceptions;
@@ -21,16 +22,25 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             }
         }
 
-        private static void ValidateSignatureIdentity(
+        private async ValueTask ValidateSignatureIdentityAsync(
             SignatureIdentity signatureIdentity,
             Approval approval)
         {
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
             Validate(
                 (Rule: IsNotSame(signatureIdentity.TenantId, approval.TenantId),
                 Parameter: nameof(Approval.TenantId)),
 
                 (Rule: IsNotOwner(signatureIdentity.UserId, approval.ApproverId),
-                Parameter: nameof(Approval.ApproverId)));
+                Parameter: nameof(Approval.ApproverId)),
+
+                (Rule: IsNotEffective(signatureIdentity, currentDate),
+                Parameter: nameof(Approval.SignatureIdentityId)),
+
+                (Rule: IsRevoked(signatureIdentity, currentDate),
+                Parameter: nameof(Approval.SignatureIdentityId)));
         }
 
         private static dynamic IsNotSame(Guid signatureTenantId, Guid approvalTenantId) => new
@@ -43,6 +53,22 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         {
             Condition = userId != approverId,
             Message = "Approver does not own the signature"
+        };
+
+        private static dynamic IsNotEffective(
+            SignatureIdentity signatureIdentity,
+            DateTimeOffset currentDate) => new
+        {
+            Condition = signatureIdentity.EffectiveDate > currentDate,
+            Message = "Signature is not effective yet"
+        };
+
+        private static dynamic IsRevoked(
+            SignatureIdentity signatureIdentity,
+            DateTimeOffset currentDate) => new
+        {
+            Condition = signatureIdentity.RevokedDate <= currentDate,
+            Message = "Signature is revoked"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
