@@ -213,5 +213,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveByIdIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someSignatureIdentityId = Guid.NewGuid();
+
+            // when
+            ValueTask<SignatureIdentity> retrieveSignatureIdentityByIdTask =
+                this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                retrieveSignatureIdentityByIdTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
