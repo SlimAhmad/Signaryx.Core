@@ -60,6 +60,13 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             Message = "Signature is missing, repeat the signing of its participant"
         };
 
+        private static void ValidateTenant(Document document, Guid tenantId)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(document.TenantId, tenantId),
+                Parameter: nameof(Document.TenantId)));
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningCompletionCoordinationException =

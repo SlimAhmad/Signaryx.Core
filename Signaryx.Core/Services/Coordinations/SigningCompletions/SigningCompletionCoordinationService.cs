@@ -152,18 +152,21 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
         private static bool IsPdf(Document document) =>
             string.Equals(document.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase);
 
-        public async ValueTask<List<PdfSignature>> CheckDocumentSignaturesAsync(
+        public ValueTask<List<PdfSignature>> CheckDocumentSignaturesAsync(
             Guid tenantId,
             Guid documentId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(documentId, cancellationToken);
+
+            ValidateTenant(document, tenantId);
 
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(document, cancellationToken);
 
             return await this.signatureFieldOrchestrationService.CheckPdfSignaturesAsync(content, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
