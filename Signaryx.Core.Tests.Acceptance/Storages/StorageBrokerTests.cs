@@ -927,5 +927,32 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 CreatedDate = createdDate
             };
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectSigningCodesByParticipantIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningCode existingSigningCode = CreateSigningCode(DateTimeOffset.UtcNow);
+            SigningCode otherSigningCode = CreateSigningCode(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSigningCodeAsync(existingSigningCode, cancellationToken);
+            await storageBroker.InsertSigningCodeAsync(otherSigningCode, cancellationToken);
+
+            // when
+            List<SigningCode> actualSigningCodes =
+                await storageBroker.SelectSigningCodesByParticipantIdAsync(
+                    existingSigningCode.ParticipantId, cancellationToken);
+
+            // then
+            actualSigningCodes.Should().ContainSingle()
+                .Which.Id.Should().Be(existingSigningCode.Id);
+        }
     }
 }

@@ -19,22 +19,32 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             Validate(
                 (Rule: IsInvalid(signingCode.Id), Parameter: nameof(SigningCode.Id)),
                 (Rule: IsInvalid(signingCode.TenantId), Parameter: nameof(SigningCode.TenantId)),
+
                 (Rule: IsInvalid(signingCode.SigningSessionId),
                 Parameter: nameof(SigningCode.SigningSessionId)),
+
                 (Rule: IsInvalid(signingCode.ParticipantId),
                 Parameter: nameof(SigningCode.ParticipantId)),
+
                 (Rule: IsInvalid(signingCode.Hash), Parameter: nameof(SigningCode.Hash)),
+
                 (Rule: IsInvalid(signingCode.ExpirationDate),
                 Parameter: nameof(SigningCode.ExpirationDate)),
+
                 (Rule: IsInvalid(signingCode.CreatedDate),
                 Parameter: nameof(SigningCode.CreatedDate)),
+
                 (Rule: IsLongerThan(signingCode.Hash, maxLength: 255),
                 Parameter: nameof(SigningCode.Hash)),
+
                 (Rule: IsNotAfter(signingCode.ExpirationDate, signingCode.CreatedDate),
                 Parameter: nameof(SigningCode.ExpirationDate)),
+
                 (Rule: IsNotZero(signingCode.FailedAttempts),
                 Parameter: nameof(SigningCode.FailedAttempts)),
+
                 (Rule: IsNotPending(signingCode.Status), Parameter: nameof(SigningCode.Status)),
+
                 (Rule: IsNotEmpty(signingCode.AttemptedDate),
                 Parameter: nameof(SigningCode.AttemptedDate)));
 
