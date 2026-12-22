@@ -59,5 +59,83 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfSignatureFieldIsInvalidAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidSignatureField = new SignatureField();
+
+            var invalidSignatureFieldException =
+                new InvalidSignatureFieldException(
+                    message: "Signature field is invalid, fix the errors and try again.");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.Id),
+                values: "Required");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.TenantId),
+                values: "Required");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.SigningSessionId),
+                values: "Required");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.ParticipantId),
+                values: "Required");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.PageNumber),
+                values: "Must be 1 or higher");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.Width),
+                values: "Must be more than 0 and stay on the page");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.Height),
+                values: "Must be more than 0 and stay on the page");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.CreatedDate),
+                values: "Required");
+
+            var expectedSignatureFieldValidationException =
+                new SignatureFieldValidationException(
+                    message: "Signature field validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureFieldException);
+
+            // when
+            ValueTask<SignatureField> addSignatureFieldTask =
+                this.signatureFieldService.AddSignatureFieldAsync(
+                    invalidSignatureField, randomCancellationToken);
+
+            SignatureFieldValidationException actualSignatureFieldValidationException =
+                await Assert.ThrowsAsync<SignatureFieldValidationException>(
+                    addSignatureFieldTask.AsTask);
+
+            // then
+            actualSignatureFieldValidationException.Should()
+                .BeEquivalentTo(expectedSignatureFieldValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureFieldAsync(
+                    It.IsAny<SignatureField>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureFieldValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
