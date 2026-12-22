@@ -41,9 +41,12 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 signingSession, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+        public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.storageBroker.SelectSigningSessionByIdAsync(
+                signingSessionId, cancellationToken);
+        }
     }
 }
