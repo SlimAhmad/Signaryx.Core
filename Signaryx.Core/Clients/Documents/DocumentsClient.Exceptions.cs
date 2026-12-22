@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.Documents
             {
                 throw CreateDependencyException(documentOrchestrationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedDocumentClientServiceException =
+                    new FailedDocumentClientServiceException(
+                        message: "Failed document client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new DocumentClientServiceException(
+                    message: "Document client service error occurred, contact support.",
+                    innerException: failedDocumentClientServiceException);
+            }
         }
 
         private static DocumentClientValidationException CreateValidationException(Xeption exception)
