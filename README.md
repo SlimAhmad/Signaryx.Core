@@ -13,6 +13,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines and storage providers |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
+| `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |

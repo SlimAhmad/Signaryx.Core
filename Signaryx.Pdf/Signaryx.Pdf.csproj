@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>CS1998</NoWarn>
+    <PackageId>Signaryx.Pdf</PackageId>
+    <Title>Signaryx.Pdf</Title>
+    <Authors>SlimAhmad</Authors>
+    <Product>Signaryx.Pdf</Product>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <IsPackable>true</IsPackable>
+    <Description>Default PDF engine for Signaryx.</Description>
+    <Copyright>Copyright (c) 2026 SlimAhmad</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/SlimAhmad/Signaryx.Core</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SlimAhmad/Signaryx.Core</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>signing;pdf;electronic-signature;digital-signature</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Signaryx.Abstractions\Signaryx.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -17,6 +17,7 @@
     <PackageReference Include="DeepCloner" Version="0.10.4" />
     <PackageReference Include="FluentAssertions" Version="[7.2.2]" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+    <PackageReference Include="PDFtoImage" Version="6.1.0" />
     <PackageReference Include="Tynamix.ObjectFiller" Version="1.5.9" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
@@ -29,6 +30,7 @@
     <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
     <ProjectReference Include="..\Signaryx.Core.Tests.AppHost\Signaryx.Core.Tests.AppHost.csproj" />
     <ProjectReference Include="..\Signaryx.FileSystem\Signaryx.FileSystem.csproj" />
+    <ProjectReference Include="..\Signaryx.Pdf\Signaryx.Pdf.csproj" />
     <ProjectReference Include="..\Signaryx.PostgreSql\Signaryx.PostgreSql.csproj" />
     <ProjectReference Include="..\Signaryx.SqlServer\Signaryx.SqlServer.csproj" />
   </ItemGroup>

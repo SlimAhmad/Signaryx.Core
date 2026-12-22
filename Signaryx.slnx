@@ -17,6 +17,9 @@
   <Folder Name="/Signaryx.FileSystem/">
     <Project Path="Signaryx.FileSystem/Signaryx.FileSystem.csproj" />
   </Folder>
+  <Folder Name="/Signaryx.Pdf/">
+    <Project Path="Signaryx.Pdf/Signaryx.Pdf.csproj" />
+  </Folder>
   <Folder Name="/Signaryx.PostgreSql/">
     <Project Path="Signaryx.PostgreSql/Signaryx.PostgreSql.csproj" />
   </Folder>
