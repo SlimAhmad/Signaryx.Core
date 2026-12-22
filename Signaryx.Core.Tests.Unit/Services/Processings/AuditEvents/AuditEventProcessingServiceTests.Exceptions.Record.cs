@@ -216,5 +216,72 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnRecordIfEventsKeepCollidingAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(someSigningSessionId);
+
+            var alreadyExistsAuditEventException =
+                new AlreadyExistsAuditEventException(
+                    message: GetRandomString(),
+                    innerException: new Exception(),
+                    data: new Dictionary<string, object>());
+
+            var auditEventDependencyValidationException =
+                new AuditEventDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException: alreadyExistsAuditEventException);
+
+            var expectedException =
+                new AuditEventProcessingDependencyValidationException(
+                    message: "Audit event processing dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsAuditEventException);
+
+            this.auditEventServiceMock.Setup(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(() => []);
+
+            this.auditEventServiceMock.Setup(service =>
+                service.AddAuditEventAsync(It.IsAny<AuditEvent>(), randomCancellationToken))
+                    .ThrowsAsync(auditEventDependencyValidationException);
+
+            // when
+            ValueTask<AuditEvent> recordAuditEventTask =
+                this.auditEventProcessingService.RecordAuditEventAsync(
+                    someAuditEvent, randomCancellationToken);
+
+            AuditEventProcessingDependencyValidationException actualException =
+                await Assert.ThrowsAsync<AuditEventProcessingDependencyValidationException>(
+                    recordAuditEventTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Exactly(3));
+
+            this.auditEventServiceMock.Verify(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Exactly(3));
+
+            this.auditEventServiceMock.Verify(service =>
+                service.AddAuditEventAsync(It.IsAny<AuditEvent>(), randomCancellationToken),
+                    Times.Exactly(3));
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
