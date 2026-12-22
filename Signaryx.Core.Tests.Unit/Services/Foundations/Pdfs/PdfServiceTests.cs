@@ -4,7 +4,9 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Linq.Expressions;
 using Moq;
 using Signaryx.Abstractions.Pdfs;
@@ -88,5 +90,15 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
                 CreateRandomStream(),
                 CreateNonSeekableStream()
             };
+
+        private static List<PdfSignature> CreateRandomPdfSignatures()
+        {
+            var filler = new Filler<PdfSignature>();
+
+            filler.Setup()
+                .OnType<DateTimeOffset?>().Use(DateTimeOffset.UtcNow);
+
+            return filler.Create(count: GetRandomNumber()).ToList();
+        }
     }
 }
