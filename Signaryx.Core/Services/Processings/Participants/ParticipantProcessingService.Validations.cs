@@ -104,6 +104,15 @@ namespace Signaryx.Core.Services.Processings.Participants
             Message = "Must be Signed or Declined"
         };
 
+        private static void ValidateParticipantIsFound(Participant maybeParticipant, Guid participantId)
+        {
+            if (maybeParticipant is null)
+            {
+                throw new NotFoundParticipantProcessingException(
+                    message: $"Participant with id {participantId} was not found in this signing session.");
+            }
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =
