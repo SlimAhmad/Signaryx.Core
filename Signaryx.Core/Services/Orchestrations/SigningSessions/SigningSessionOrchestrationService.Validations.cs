@@ -128,6 +128,24 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Message = "Signing session is expired"
         };
 
+        private static void ValidateSigningActionWithParticipant(SigningAction signingAction)
+        {
+            ValidateSigningActionIsNotNull(signingAction);
+
+            Validate(
+                (Rule: IsInvalid(signingAction.TenantId),
+                Parameter: nameof(SigningAction.TenantId)),
+
+                (Rule: IsInvalid(signingAction.SigningSessionId),
+                Parameter: nameof(SigningAction.SigningSessionId)),
+
+                (Rule: IsInvalid(signingAction.ParticipantId.GetValueOrDefault()),
+                Parameter: nameof(SigningAction.ParticipantId)),
+
+                (Rule: IsInvalid(signingAction.ActorId),
+                Parameter: nameof(SigningAction.ActorId)));
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionOrchestrationException =
