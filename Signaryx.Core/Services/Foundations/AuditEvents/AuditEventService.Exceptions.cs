@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageAuditEventException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsAuditEventException =
+                    new AlreadyExistsAuditEventException(
+                        message: "Audit event with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsAuditEventException);
+            }
         }
 
         private async ValueTask<AuditEventValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             await this.loggingBroker.LogCriticalAsync(auditEventDependencyException);
 
             return auditEventDependencyException;
+        }
+
+        private async ValueTask<AuditEventDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var auditEventDependencyValidationException =
+                new AuditEventDependencyValidationException(
+                    message: "Audit event dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(auditEventDependencyValidationException);
+
+            return auditEventDependencyValidationException;
         }
     }
 }
