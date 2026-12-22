@@ -63,6 +63,15 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
 
+            // The signed document has the id of its session, so a repeated request finds it.
+            Document signedDocument =
+                documentVersions.Find(documentVersion => documentVersion.Id == signingSession.Id);
+
+            if (signedDocument is not null)
+            {
+                return signedDocument;
+            }
+
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(
                     document, cancellationToken);
