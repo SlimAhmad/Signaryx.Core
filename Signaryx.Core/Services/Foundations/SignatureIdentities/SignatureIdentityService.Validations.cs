@@ -38,7 +38,9 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 (Rule: IsNotSupported(signatureIdentity.Image),
                 Parameter: nameof(SignatureIdentity.Image)),
                 (Rule: IsTooLarge(signatureIdentity.Image),
-                Parameter: nameof(SignatureIdentity.Image)));
+                Parameter: nameof(SignatureIdentity.Image)),
+                (Rule: IsRevoked(signatureIdentity.RevokedDate),
+                Parameter: nameof(SignatureIdentity.RevokedDate)));
         }
 
         private static void ValidateSignatureIdentityIsNotNull(SignatureIdentity signatureIdentity)
@@ -96,6 +98,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         {
             Condition = image?.Length > 1024 * 1024,
             Message = "Must be 1 MB or smaller"
+        };
+
+        private static dynamic IsRevoked(DateTimeOffset? revokedDate) => new
+        {
+            Condition = revokedDate is not null,
+            Message = "Must be empty when added"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
