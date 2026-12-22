@@ -95,5 +95,49 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStampIfThereAreNoSignatureFieldsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someContent = new MemoryStream();
+            List<SignatureField> noSignatureFields = [];
+
+            var invalidSignatureFieldOrchestrationException =
+                new InvalidSignatureFieldOrchestrationException(
+                    message: "Signature fields is invalid, fix the errors and try again.");
+
+            invalidSignatureFieldOrchestrationException.AddData(
+                key: "signatureFields",
+                values: "At least one is required");
+
+            var expectedException =
+                new SignatureFieldOrchestrationValidationException(
+                    message: "Signature field orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureFieldOrchestrationException);
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    someContent, noSignatureFields, randomCancellationToken);
+
+            SignatureFieldOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SignatureFieldOrchestrationValidationException>(
+                    stampSignatureFieldsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
