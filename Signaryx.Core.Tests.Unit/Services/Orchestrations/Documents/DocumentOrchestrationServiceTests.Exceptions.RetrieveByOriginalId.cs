@@ -19,7 +19,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
     {
         [Theory]
         [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
-        public async Task ShouldThrowDependencyValidationExceptionOnRetrieveByOriginalIdIfDependencyIsInvalidAndLogItAsync(
+        public async Task ShouldThrowDependencyValidationExceptionOnRetrieveByOriginalIdIfInputIsRefusedAndLogItAsync(
             Xeption dependencyValidationException)
         {
             // given
