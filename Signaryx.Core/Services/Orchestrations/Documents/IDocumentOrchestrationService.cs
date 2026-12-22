@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,10 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
         ValueTask<Document> AddDocumentAsync(
             Document document,
             Stream content,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<Document> RetrieveDocumentByIdAsync(
+            Guid documentId,
             CancellationToken cancellationToken = default);
     }
 }
