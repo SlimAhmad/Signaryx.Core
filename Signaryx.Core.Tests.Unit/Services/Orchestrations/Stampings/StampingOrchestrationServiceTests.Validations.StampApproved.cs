@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,6 +11,7 @@ using FluentAssertions;
 using Moq;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Orchestrations.Stampings.Exceptions;
 
 namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
@@ -130,6 +132,76 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
             // then
             actualStampingOrchestrationValidationException.Should()
                 .BeEquivalentTo(expectedStampingOrchestrationValidationException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedStampingOrchestrationValidationException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStampApprovedIfApproverIsNotSignerAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Approval invalidApproval = CreateRandomApproval();
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+
+            SignatureIdentity retrievedSignatureIdentity =
+                CreateActiveSignatureIdentity(invalidApproval, randomDateTimeOffset);
+
+            retrievedSignatureIdentity.TenantId = Guid.NewGuid();
+            retrievedSignatureIdentity.UserId = Guid.NewGuid().ToString();
+
+            var invalidStampingOrchestrationException =
+                new InvalidStampingOrchestrationException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            invalidStampingOrchestrationException.AddData(
+                key: nameof(Approval.TenantId),
+                values: "Signature belongs to another tenant");
+
+            invalidStampingOrchestrationException.AddData(
+                key: nameof(Approval.ApproverId),
+                values: "Approver does not own the signature");
+
+            var expectedStampingOrchestrationValidationException =
+                new StampingOrchestrationValidationException(
+                    message: "Stamping orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidStampingOrchestrationException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    invalidApproval.SignatureIdentityId, randomCancellationToken))
+                        .ReturnsAsync(retrievedSignatureIdentity);
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    invalidApproval, someContent, someStamp, randomCancellationToken);
+
+            StampingOrchestrationValidationException actualStampingOrchestrationValidationException =
+                await Assert.ThrowsAsync<StampingOrchestrationValidationException>(
+                    stampApprovedPdfTask.AsTask);
+
+            // then
+            actualStampingOrchestrationValidationException.Should()
+                .BeEquivalentTo(expectedStampingOrchestrationValidationException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    invalidApproval.SignatureIdentityId, randomCancellationToken),
+                        Times.Once);
 
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
