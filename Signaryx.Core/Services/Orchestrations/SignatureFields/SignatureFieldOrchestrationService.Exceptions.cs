@@ -5,6 +5,8 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
 using Xeptions;
 
@@ -30,6 +32,22 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSignatureFieldOrchestrationException);
             }
+            catch (SignatureFieldValidationException signatureFieldValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldValidationException);
+            }
+            catch (SignatureFieldDependencyValidationException signatureFieldDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldDependencyValidationException);
+            }
+            catch (PdfValidationException pdfValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(pdfValidationException);
+            }
+            catch (PdfDependencyValidationException pdfDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(pdfDependencyValidationException);
+            }
         }
 
         private async ValueTask<SignatureFieldOrchestrationValidationException>
@@ -43,6 +61,19 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationValidationException);
 
             return signatureFieldOrchestrationValidationException;
+        }
+
+        private async ValueTask<SignatureFieldOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signatureFieldOrchestrationDependencyValidationException =
+                new SignatureFieldOrchestrationDependencyValidationException(
+                    message: "Signature field orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationDependencyValidationException);
+
+            return signatureFieldOrchestrationDependencyValidationException;
         }
     }
 }
