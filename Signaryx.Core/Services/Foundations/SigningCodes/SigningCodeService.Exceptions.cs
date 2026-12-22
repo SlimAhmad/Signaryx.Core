@@ -34,6 +34,10 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningCodeException);
             }
+            catch (NotFoundSigningCodeException notFoundSigningCodeException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundSigningCodeException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageSigningCodeException =

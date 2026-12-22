@@ -71,6 +71,15 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 Parameter: nameof(SigningCode.AttemptedDate)));
         }
 
+        private static void ValidateSigningCodeIsFound(SigningCode maybeSigningCode, Guid signingCodeId)
+        {
+            if (maybeSigningCode is null)
+            {
+                throw new NotFoundSigningCodeException(
+                    message: $"Signing code with id {signingCodeId} was not found.");
+            }
+        }
+
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
         {
             if (signingCode is null)

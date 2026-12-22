@@ -61,12 +61,14 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         {
             await ValidateSigningCodeOnModifyAsync(signingCode);
 
-            SigningCode storageSigningCode =
+            SigningCode maybeSigningCode =
                 await this.storageBroker.SelectSigningCodeByIdAsync(
                     signingCode.Id, cancellationToken);
 
+            ValidateSigningCodeIsFound(maybeSigningCode, signingCode.Id);
+
             return await this.storageBroker.UpdateSigningCodeAsync(
-                signingCode, storageSigningCode, cancellationToken);
+                signingCode, maybeSigningCode, cancellationToken);
         }, cancellationToken);
     }
 }
