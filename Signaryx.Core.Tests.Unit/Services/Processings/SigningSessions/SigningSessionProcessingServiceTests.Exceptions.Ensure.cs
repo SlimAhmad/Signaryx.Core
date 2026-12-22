@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -88,6 +90,57 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SigningSessions
 
             SigningSessionProcessingDependencyException actualException =
                 await Assert.ThrowsAsync<SigningSessionProcessingDependencyException>(
+                    ensureSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionServiceMock.Verify(service =>
+                service.AddSigningSessionAsync(someSigningSession, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnEnsureIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSigningSessionProcessingServiceException =
+                new FailedSigningSessionProcessingServiceException(
+                    message: "Failed signing session processing service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SigningSessionProcessingServiceException(
+                    message: "Signing session processing service error occurred, contact support.",
+                    innerException: failedSigningSessionProcessingServiceException);
+
+            this.signingSessionServiceMock.Setup(service =>
+                service.AddSigningSessionAsync(someSigningSession, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SigningSession> ensureSigningSessionTask =
+                this.signingSessionProcessingService.EnsureSigningSessionAsync(
+                    someSigningSession, randomCancellationToken);
+
+            SigningSessionProcessingServiceException actualException =
+                await Assert.ThrowsAsync<SigningSessionProcessingServiceException>(
                     ensureSigningSessionTask.AsTask);
 
             // then
