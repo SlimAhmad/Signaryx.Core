@@ -60,5 +60,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfSigningCodeIsInvalidAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidSigningCode = new SigningCode();
+
+            var invalidSigningCodeException =
+                new InvalidSigningCodeException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.Id),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.AttemptedDate),
+                values: "Required");
+
+            var expectedSigningCodeValidationException =
+                new SigningCodeValidationException(
+                    message: "Signing code validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeException);
+
+            // when
+            ValueTask<SigningCode> modifySigningCodeTask =
+                this.signingCodeService.ModifySigningCodeAsync(
+                    invalidSigningCode, randomCancellationToken);
+
+            SigningCodeValidationException actualSigningCodeValidationException =
+                await Assert.ThrowsAsync<SigningCodeValidationException>(
+                    modifySigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeValidationException.Should()
+                .BeEquivalentTo(expectedSigningCodeValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateSigningCodeAsync(
+                    It.IsAny<SigningCode>(), It.IsAny<SigningCode>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
