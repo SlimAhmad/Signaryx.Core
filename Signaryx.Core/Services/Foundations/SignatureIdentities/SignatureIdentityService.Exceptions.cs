@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSignatureIdentityException);
             }
+            catch (InvalidSignatureIdentityException invalidSignatureIdentityException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSignatureIdentityException);
+            }
         }
 
         private async ValueTask<SignatureIdentityValidationException>
