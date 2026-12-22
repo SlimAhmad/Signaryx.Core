@@ -21,7 +21,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
     {
         [Theory]
         [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
-        public async Task ShouldThrowDependencyValidationExceptionOnStampApprovedIfDependencyValidationErrorOccursAndLogItAsync(
+        public async Task ShouldThrowDependencyValidationExceptionOnStampApprovedIfDependencyIsInvalidAndLogItAsync(
             Xeption dependencyValidationException)
         {
             // given
@@ -34,7 +34,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             var expectedStampingOrchestrationDependencyValidationException =
                 new StampingOrchestrationDependencyValidationException(
-                    message: "Stamping orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Stamping orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.signatureIdentityServiceMock.Setup(service =>
@@ -47,9 +48,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
                 this.stampingOrchestrationService.StampApprovedPdfAsync(
                     someApproval, someContent, someStamp, randomCancellationToken);
 
-            StampingOrchestrationDependencyValidationException actualStampingOrchestrationDependencyValidationException =
-                await Assert.ThrowsAsync<StampingOrchestrationDependencyValidationException>(
-                    stampApprovedPdfTask.AsTask);
+            StampingOrchestrationDependencyValidationException
+                actualStampingOrchestrationDependencyValidationException =
+                    await Assert.ThrowsAsync<StampingOrchestrationDependencyValidationException>(
+                        stampApprovedPdfTask.AsTask);
 
             // then
             actualStampingOrchestrationDependencyValidationException.Should()

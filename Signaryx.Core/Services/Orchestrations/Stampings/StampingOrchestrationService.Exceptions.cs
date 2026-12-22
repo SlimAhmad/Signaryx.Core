@@ -41,7 +41,8 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             }
             catch (SignatureIdentityDependencyValidationException signatureIdentityDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signatureIdentityDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signatureIdentityDependencyValidationException);
             }
             catch (ApprovalValidationException approvalValidationException)
             {
@@ -119,7 +120,8 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         {
             var stampingOrchestrationDependencyValidationException =
                 new StampingOrchestrationDependencyValidationException(
-                    message: "Stamping orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Stamping orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(stampingOrchestrationDependencyValidationException);
