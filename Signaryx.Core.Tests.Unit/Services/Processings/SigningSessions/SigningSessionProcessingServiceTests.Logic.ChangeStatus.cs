@@ -76,5 +76,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnSigningSessionOnChangeStatusIfStatusIsAlreadySetAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession =
+                CreateRandomSigningSession(SigningSessionStatus.Completed);
+
+            Guid inputSigningSessionId = retrievedSigningSession.Id;
+            SigningSession expectedSigningSession = retrievedSigningSession.DeepClone();
+
+            this.signingSessionServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
+                    inputSigningSessionId, SigningSessionStatus.Completed, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);
+
+            this.signingSessionServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
