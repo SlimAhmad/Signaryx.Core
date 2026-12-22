@@ -686,5 +686,32 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 CreatedDate = createdDate
             };
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectAuditEventsBySigningSessionIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            AuditEvent existingAuditEvent = CreateAuditEvent(DateTimeOffset.UtcNow);
+            AuditEvent otherAuditEvent = CreateAuditEvent(DateTimeOffset.UtcNow);
+            await storageBroker.InsertAuditEventAsync(existingAuditEvent, cancellationToken);
+            await storageBroker.InsertAuditEventAsync(otherAuditEvent, cancellationToken);
+
+            // when
+            List<AuditEvent> actualAuditEvents =
+                await storageBroker.SelectAuditEventsBySigningSessionIdAsync(
+                    existingAuditEvent.SigningSessionId, cancellationToken);
+
+            // then
+            actualAuditEvents.Should().ContainSingle()
+                .Which.Id.Should().Be(existingAuditEvent.Id);
+        }
     }
 }
