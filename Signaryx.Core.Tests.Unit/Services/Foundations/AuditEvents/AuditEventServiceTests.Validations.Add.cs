@@ -263,5 +263,56 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfLaterEventHasNoPreviousHashAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            AuditEvent invalidAuditEvent = CreateRandomAuditEvent(GetRandomDateTimeOffset());
+            invalidAuditEvent.PreviousHash = null;
+
+            var invalidAuditEventException =
+                new InvalidAuditEventException(
+                    message: "Audit event is invalid, fix the errors and try again.");
+
+            invalidAuditEventException.AddData(
+                key: nameof(AuditEvent.PreviousHash),
+                values: "Must be the hash of the event before it");
+
+            var expectedAuditEventValidationException =
+                new AuditEventValidationException(
+                    message: "Audit event validation error occurred, fix the errors and try again.",
+                    innerException: invalidAuditEventException);
+
+            // when
+            ValueTask<AuditEvent> addAuditEventTask =
+                this.auditEventService.AddAuditEventAsync(
+                    invalidAuditEvent, randomCancellationToken);
+
+            AuditEventValidationException actualAuditEventValidationException =
+                await Assert.ThrowsAsync<AuditEventValidationException>(
+                    addAuditEventTask.AsTask);
+
+            // then
+            actualAuditEventValidationException.Should()
+                .BeEquivalentTo(expectedAuditEventValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertAuditEventAsync(
+                    It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedAuditEventValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
