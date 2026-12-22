@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -78,6 +79,16 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             {
                 throw await CreateAndLogDependencyExceptionAsync(documentServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedDocumentOrchestrationServiceException =
+                    new FailedDocumentOrchestrationServiceException(
+                        message: "Failed document orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(failedDocumentOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<DocumentOrchestrationValidationException>
@@ -117,6 +128,19 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             await this.loggingBroker.LogErrorAsync(documentOrchestrationDependencyException);
 
             return documentOrchestrationDependencyException;
+        }
+
+        private async ValueTask<DocumentOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var documentOrchestrationServiceException =
+                new DocumentOrchestrationServiceException(
+                    message: "Document orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(documentOrchestrationServiceException);
+
+            return documentOrchestrationServiceException;
         }
     }
 }
