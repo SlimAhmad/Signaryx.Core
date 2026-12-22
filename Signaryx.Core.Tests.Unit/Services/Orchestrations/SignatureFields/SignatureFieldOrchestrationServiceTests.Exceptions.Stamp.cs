@@ -208,5 +208,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnStampIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            var someContent = new MemoryStream();
+            List<SignatureField> someSignatureFields = CreateRandomSignatureFields();
+            var sequence = new MockSequence();
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    someContent, someSignatureFields, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                stampSignatureFieldsTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
