@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
@@ -55,6 +56,7 @@ namespace Signaryx.Core.Brokers.Storages
             ConfigureSignatureIdentities(modelBuilder.Entity<SignatureIdentity>());
             ConfigureApprovals(modelBuilder.Entity<Approval>());
             ConfigureSigningSessions(modelBuilder.Entity<SigningSession>());
+            ConfigureParticipants(modelBuilder.Entity<Participant>());
 
             this.storageBrokerProvider.ConfigureModel(modelBuilder);
         }
