@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
 using Xeptions;
@@ -43,6 +44,17 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageDocumentException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsDocumentException =
+                    new AlreadyExistsDocumentException(
+                        message: "Document with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsDocumentException);
+            }
         }
 
         private async ValueTask<DocumentValidationException>
@@ -69,6 +81,19 @@ namespace Signaryx.Core.Services.Foundations.Documents
             await this.loggingBroker.LogCriticalAsync(documentDependencyException);
 
             return documentDependencyException;
+        }
+
+        private async ValueTask<DocumentDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var documentDependencyValidationException =
+                new DocumentDependencyValidationException(
+                    message: "Document dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(documentDependencyValidationException);
+
+            return documentDependencyValidationException;
         }
     }
 }
