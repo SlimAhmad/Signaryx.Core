@@ -71,5 +71,69 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldLinkAuditEventToTheLastOneOnRecordAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            AuditEvent inputAuditEvent = CreateRandomAuditEvent(inputSigningSessionId);
+
+            AuditEvent firstAuditEvent =
+                CreateRandomAuditEvent(inputSigningSessionId, AuditEventType.SessionCreated);
+
+            AuditEvent previousAuditEvent =
+                CreateRandomAuditEvent(inputSigningSessionId, AuditEventType.SessionStarted);
+
+            firstAuditEvent.SequenceNumber = 1;
+            previousAuditEvent.SequenceNumber = 2;
+            List<AuditEvent> retrievedAuditEvents = [previousAuditEvent, firstAuditEvent];
+
+            AuditEvent linkedAuditEvent =
+                CreateLinkedAuditEvent(inputAuditEvent, previousAuditEvent, randomDateTimeOffset);
+
+            AuditEvent addedAuditEvent = linkedAuditEvent.DeepClone();
+            AuditEvent expectedAuditEvent = addedAuditEvent.DeepClone();
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.auditEventServiceMock.Setup(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedAuditEvents);
+
+            this.auditEventServiceMock.Setup(service =>
+                service.AddAuditEventAsync(
+                    It.Is(SameAuditEventAs(linkedAuditEvent)), randomCancellationToken))
+                    .ReturnsAsync(addedAuditEvent);
+
+            // when
+            AuditEvent actualAuditEvent =
+                await this.auditEventProcessingService.RecordAuditEventAsync(
+                    inputAuditEvent, randomCancellationToken);
+
+            // then
+            actualAuditEvent.Should().BeEquivalentTo(expectedAuditEvent);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.auditEventServiceMock.Verify(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.auditEventServiceMock.Verify(service =>
+                service.AddAuditEventAsync(
+                    It.Is(SameAuditEventAs(linkedAuditEvent)), randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
