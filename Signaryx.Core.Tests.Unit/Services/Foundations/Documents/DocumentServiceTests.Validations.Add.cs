@@ -154,5 +154,66 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
             this.loggingBrokerMock.VerifyNoOtherCalls();
             this.storageBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfDocumentTextIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document invalidDocument = CreateRandomDocument(GetRandomDateTimeOffset());
+            invalidDocument.Name = GetRandomStringWithLengthOf(256);
+            invalidDocument.ContentType = GetRandomStringWithLengthOf(256);
+            invalidDocument.FileReference = GetRandomStringWithLengthOf(1025);
+
+            var invalidDocumentException =
+                new InvalidDocumentException(
+                    message: "Document is invalid, fix the errors and try again.");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.Name),
+                values: "Must be 255 characters or fewer");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.ContentType),
+                values: "Must be 255 characters or fewer");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.FileReference),
+                values: "Must be 1024 characters or fewer");
+
+            var expectedDocumentValidationException =
+                new DocumentValidationException(
+                    message: "Document validation error occurred, fix the errors and try again.",
+                    innerException: invalidDocumentException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentService.AddDocumentAsync(
+                    invalidDocument, randomCancellationToken);
+
+            DocumentValidationException actualDocumentValidationException =
+                await Assert.ThrowsAsync<DocumentValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentValidationException.Should()
+                .BeEquivalentTo(expectedDocumentValidationException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentValidationException))),
+                        Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertDocumentAsync(
+                    It.IsAny<Document>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
