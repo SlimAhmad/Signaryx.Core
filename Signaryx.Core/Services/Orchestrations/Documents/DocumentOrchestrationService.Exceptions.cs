@@ -54,6 +54,30 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(documentDependencyValidationException);
             }
+            catch (HashDependencyException hashDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(hashDependencyException);
+            }
+            catch (HashServiceException hashServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(hashServiceException);
+            }
+            catch (FileDependencyException fileDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(fileDependencyException);
+            }
+            catch (FileServiceException fileServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(fileServiceException);
+            }
+            catch (DocumentDependencyException documentDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentDependencyException);
+            }
+            catch (DocumentServiceException documentServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentServiceException);
+            }
         }
 
         private async ValueTask<DocumentOrchestrationValidationException>
@@ -80,6 +104,19 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             await this.loggingBroker.LogErrorAsync(documentOrchestrationDependencyValidationException);
 
             return documentOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<DocumentOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var documentOrchestrationDependencyException =
+                new DocumentOrchestrationDependencyException(
+                    message: "Document orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(documentOrchestrationDependencyException);
+
+            return documentOrchestrationDependencyException;
         }
     }
 }
