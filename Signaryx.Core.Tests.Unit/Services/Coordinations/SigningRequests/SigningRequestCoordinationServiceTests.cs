@@ -178,6 +178,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
                 new SigningSessionOrchestrationServiceException(
                     message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationServiceException(
+                    message: GetRandomString(),
                     innerException)
             };
         }
