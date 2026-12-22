@@ -527,5 +527,32 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 CreatedDate = createdDate
             };
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectParticipantsBySigningSessionIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Participant existingParticipant = CreateParticipant(DateTimeOffset.UtcNow);
+            Participant otherParticipant = CreateParticipant(DateTimeOffset.UtcNow);
+            await storageBroker.InsertParticipantAsync(existingParticipant, cancellationToken);
+            await storageBroker.InsertParticipantAsync(otherParticipant, cancellationToken);
+
+            // when
+            List<Participant> actualParticipants =
+                await storageBroker.SelectParticipantsBySigningSessionIdAsync(
+                    existingParticipant.SigningSessionId, cancellationToken);
+
+            // then
+            actualParticipants.Should().ContainSingle()
+                .Which.Id.Should().Be(existingParticipant.Id);
+        }
     }
 }
