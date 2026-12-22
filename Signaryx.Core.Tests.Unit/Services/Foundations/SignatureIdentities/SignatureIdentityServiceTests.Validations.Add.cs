@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -107,6 +108,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             invalidSignatureIdentityException.AddData(
                 key: nameof(SignatureIdentity.CreatedDate),
                 values: "Required");
+
+            var expectedSignatureIdentityValidationException =
+                new SignatureIdentityValidationException(
+                    message: "Signature identity validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureIdentityException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentityService.AddSignatureIdentityAsync(
+                    invalidSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityValidationException actualSignatureIdentityValidationException =
+                await Assert.ThrowsAsync<SignatureIdentityValidationException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualSignatureIdentityValidationException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureIdentityAsync(
+                    It.IsAny<SignatureIdentity>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfSignatureIdentityTextIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SignatureIdentity invalidSignatureIdentity = CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
+            invalidSignatureIdentity.UserId = GetRandomStringWithLengthOf(256);
+            invalidSignatureIdentity.Name = GetRandomStringWithLengthOf(256);
+            invalidSignatureIdentity.Title = GetRandomStringWithLengthOf(256);
+
+            var invalidSignatureIdentityException =
+                new InvalidSignatureIdentityException(
+                    message: "Signature identity is invalid, fix the errors and try again.");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.UserId),
+                values: "Must be 255 characters or fewer");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.Name),
+                values: "Must be 255 characters or fewer");
+
+            invalidSignatureIdentityException.AddData(
+                key: nameof(SignatureIdentity.Title),
+                values: "Must be 255 characters or fewer");
 
             var expectedSignatureIdentityValidationException =
                 new SignatureIdentityValidationException(
