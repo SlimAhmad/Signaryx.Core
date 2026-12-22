@@ -55,6 +55,17 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsDocumentException);
             }
+            catch (DuplicateKeyWithUniqueIndexException duplicateKeyWithUniqueIndexException)
+            {
+                var alreadyExistsDocumentException =
+                    new AlreadyExistsDocumentException(
+                        message: "Document with the same version already exists.",
+                        innerException: duplicateKeyWithUniqueIndexException,
+                        data: duplicateKeyWithUniqueIndexException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsDocumentException);
+            }
         }
 
         private async ValueTask<DocumentValidationException>
