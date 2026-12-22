@@ -82,6 +82,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 return signedDocument;
             }
 
+            ValidateSignatureFieldsAreSigned(signatureFields);
+
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(
                     document, cancellationToken);

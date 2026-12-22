@@ -4,8 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Signaryx.Core.Models.Services.Coordinations.SigningCompletions.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningCompletions
@@ -42,6 +45,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
         {
             Condition = documentHash != sessionDocumentHash,
             Message = "Does not match the document"
+        };
+
+        private static void ValidateSignatureFieldsAreSigned(List<SignatureField> signatureFields)
+        {
+            Validate(
+                (Rule: IsNotSigned(signatureFields),
+                Parameter: nameof(SignatureField.SignedDate)));
+        }
+
+        private static dynamic IsNotSigned(List<SignatureField> signatureFields) => new
+        {
+            Condition = signatureFields.Any(signatureField => signatureField.SignedDate is null),
+            Message = "Signature is missing, repeat the signing of its participant"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
