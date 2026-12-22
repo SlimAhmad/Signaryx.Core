@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SignatureIdentity> AddSignatureIdentityAsync(
+        public ValueTask<SignatureIdentity> AddSignatureIdentityAsync(
             SignatureIdentity signatureIdentity,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSignatureIdentityIsNotNull(signatureIdentity);
+
             return await this.storageBroker.InsertSignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
