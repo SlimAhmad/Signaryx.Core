@@ -57,6 +57,30 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(auditEventProcessingDependencyValidationException);
             }
+            catch (SigningSessionProcessingDependencyException signingSessionProcessingDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionProcessingDependencyException);
+            }
+            catch (SigningSessionProcessingServiceException signingSessionProcessingServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionProcessingServiceException);
+            }
+            catch (ParticipantProcessingDependencyException participantProcessingDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(participantProcessingDependencyException);
+            }
+            catch (ParticipantProcessingServiceException participantProcessingServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(participantProcessingServiceException);
+            }
+            catch (AuditEventProcessingDependencyException auditEventProcessingDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(auditEventProcessingDependencyException);
+            }
+            catch (AuditEventProcessingServiceException auditEventProcessingServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(auditEventProcessingServiceException);
+            }
         }
 
         private async ValueTask<SigningSessionOrchestrationValidationException>
@@ -83,6 +107,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionOrchestrationDependencyValidationException);
 
             return signingSessionOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<SigningSessionOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingSessionOrchestrationDependencyException =
+                new SigningSessionOrchestrationDependencyException(
+                    message: "Signing session orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionOrchestrationDependencyException);
+
+            return signingSessionOrchestrationDependencyException;
         }
     }
 }
