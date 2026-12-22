@@ -4,9 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -18,6 +20,7 @@ using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 using Signaryx.Pdf;
 using Signaryx.Pdf.Models.Checks;
+using Signaryx.Pdf.Models.Seals;
 using SimpleSign.PAdES;
 using SimpleSign.PAdES.Signing;
 using SkiaSharp;
@@ -132,6 +135,55 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             return int.Abs(first.Red - second.Red) < 60
                 && int.Abs(first.Green - second.Green) < 60
                 && int.Abs(first.Blue - second.Blue) < 60;
+        }
+
+        private PdfEngine CreateSealingPdfEngine(
+            PdfSealLevel level = PdfSealLevel.Timestamped,
+            X509Certificate2 certificate = null,
+            IPdfSealKey key = null,
+            Uri timestampServer = null)
+        {
+            X509Certificate2 rootCertificate = this.certificateAuthorityBroker.RootCertificate;
+
+            return new PdfEngine(
+                new PdfSealOptions
+                {
+                    Certificate = certificate ?? this.certificateAuthorityBroker.IssueCertificate("Acme"),
+                    IssuerCertificates = [rootCertificate],
+                    Key = key,
+                    Level = level,
+                    TimestampServer = timestampServer ?? this.certificateAuthorityBroker.TimestampServer,
+                    TimestampIssuerCertificates = [rootCertificate]
+                },
+                new PdfCheckOptions
+                {
+                    TrustedRoots = [rootCertificate],
+                    PrivateAddresses = [this.certificateAuthorityBroker.Address]
+                });
+        }
+
+        // Stands in for a key vault, which signs without giving the key away.
+        private class VaultKey : IPdfSealKey
+        {
+            private readonly RSA key;
+
+            public VaultKey(X509Certificate2 certificate) =>
+                this.key = certificate.GetRSAPrivateKey();
+
+            public async ValueTask<byte[]> SignHashAsync(
+                ReadOnlyMemory<byte> hash,
+                HashAlgorithmName hashAlgorithm,
+                CancellationToken cancellationToken = default) =>
+                this.key.SignHash(hash.Span, hashAlgorithm, RSASignaturePadding.Pkcs1);
+        }
+
+        private async Task<List<PdfSignature>> CheckPdfSignaturesAsync(
+            Stream pdf,
+            CancellationToken cancellationToken)
+        {
+            pdf.Position = 0;
+
+            return await this.pdfEngine.CheckPdfSignaturesAsync(pdf, cancellationToken);
         }
 
         private async Task<byte[]> SignPdfAsync(

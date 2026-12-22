@@ -4,11 +4,15 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Pdf.Models.Seals;
 using SimpleSign.PAdES.Inspection;
+using SimpleSign.PAdES.Signing;
 
 namespace Signaryx.Pdf
 {
@@ -62,5 +66,122 @@ namespace Signaryx.Pdf
 
         private static bool IsJpeg(ReadOnlySpan<byte> image) =>
             image.StartsWith<byte>([0xFF, 0xD8, 0xFF]);
+
+        private static void ValidateSealLevel(PadesSigningResult signingResult)
+        {
+            if (signingResult.AchievedLevel != signingResult.RequestedLevel)
+            {
+                throw new InvalidOperationException(
+                    message: "The seal is weaker than the level that was asked for.");
+            }
+        }
+
+        // Signing a password protected PDF would damage it, and signing one that an earlier signature
+        // locked would break that signature.
+        private static void ValidateCanBeSealed(PdfInspectionResult inspection)
+        {
+            ValidateIsNotEncrypted(inspection);
+
+            if (inspection.Document.DocMdpPermissionLevel == 1)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF is locked by an earlier signature, so it can't be sealed.");
+            }
+        }
+
+        private void ValidateCanSeal()
+        {
+            if (this.sealOptions is null)
+            {
+                throw new InvalidPdfSealOptionsException(
+                    message: "PDF engine has no certificate to seal with.");
+            }
+
+            DateTime now = DateTime.Now;
+
+            if (now < this.sealOptions.Certificate.NotBefore || now > this.sealOptions.Certificate.NotAfter)
+            {
+                throw new InvalidPdfSealOptionsException(
+                    message: "The certificate to seal with has expired or is not valid yet.");
+            }
+        }
+
+        private static void ValidateSealOptions(PdfSealOptions sealOptions)
+        {
+            if (sealOptions is null)
+            {
+                return;
+            }
+
+            ValidateSealOptions(
+                (Rule: IsInvalid(sealOptions.Certificate), Parameter: nameof(PdfSealOptions.Certificate)),
+                (Rule: HasNoKey(sealOptions), Parameter: nameof(PdfSealOptions.Key)),
+
+                (Rule: IsInvalid(sealOptions.IssuerCertificates),
+                    Parameter: nameof(PdfSealOptions.IssuerCertificates)),
+
+                (Rule: IsInvalid(sealOptions.Level), Parameter: nameof(PdfSealOptions.Level)),
+                (Rule: HasNoTimestampServer(sealOptions), Parameter: nameof(PdfSealOptions.TimestampServer)),
+
+                (Rule: IsInvalid(sealOptions.TimestampIssuerCertificates),
+                    Parameter: nameof(PdfSealOptions.TimestampIssuerCertificates)));
+        }
+
+        private static dynamic IsInvalid(X509Certificate2 certificate) => new
+        {
+            Condition = certificate is null,
+            Message = "Certificate is required"
+        };
+
+        private static dynamic HasNoKey(PdfSealOptions sealOptions) => new
+        {
+            Condition = sealOptions.Certificate is { HasPrivateKey: false } && sealOptions.Key is null,
+            Message = "Key is required when the certificate has no private key"
+        };
+
+        private static dynamic IsInvalid(IReadOnlyList<X509Certificate2> issuerCertificates) => new
+        {
+            Condition = issuerCertificates is null || issuerCertificates.Contains(null),
+            Message = "Certificates are required"
+        };
+
+        private static dynamic IsInvalid(PdfSealLevel level) => new
+        {
+            Condition = Enum.IsDefined(level) is false,
+            Message = "Value is not recognized"
+        };
+
+        private static dynamic HasNoTimestampServer(PdfSealOptions sealOptions) => new
+        {
+            Condition = sealOptions.Level is not PdfSealLevel.Basic
+                && IsWebAddress(sealOptions.TimestampServer) is false,
+
+            Message = "Web address is required, unless the level is basic"
+        };
+
+        private static bool IsWebAddress(Uri address)
+        {
+            return address is { IsAbsoluteUri: true }
+                && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps);
+        }
+
+        private static void ValidateSealOptions(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidPdfSealOptionsException =
+                new InvalidPdfSealOptionsException(
+                    message: "PDF seal options are invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidPdfSealOptionsException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidPdfSealOptionsException.ThrowIfContainsErrors();
+        }
     }
 }

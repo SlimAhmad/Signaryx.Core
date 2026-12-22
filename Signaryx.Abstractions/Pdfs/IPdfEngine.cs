@@ -28,6 +28,28 @@ namespace Signaryx.Abstractions.Pdfs
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Says whether the app gave the engine a certificate, so that it can seal PDFs.
+        /// </summary>
+        ValueTask<bool> CanSealPdfsAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Signs a finished PDF with the app's certificate, so that any later change can be detected, and
+        /// returns the new PDF at its start. The given content is not changed. Signatures that the PDF
+        /// already has must stay intact.
+        /// </summary>
+        /// <exception cref="Exceptions.PdfEngineValidationException">
+        /// The PDF can't be sealed: for example it is damaged, password protected, or locked by an earlier
+        /// signature.
+        /// </exception>
+        /// <exception cref="Exceptions.PdfEngineDependencyException">
+        /// The engine has no usable certificate, a service it needs could not be reached, or it failed. A
+        /// weaker seal than the app asked for must never be returned.
+        /// </exception>
+        ValueTask<Stream> SealPdfAsync(
+            Stream content,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Checks every digital signature in a PDF. The list is empty when the PDF has none. A change made
         /// after signing must make a signature invalid, unless the signature allows it.
         /// </summary>
