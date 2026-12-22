@@ -80,5 +80,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfApprovalAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Approval someApproval = CreateRandomApproval(randomDateTimeOffset);
+            var duplicateKeyException = new DuplicateKeyException(GetRandomString());
+            duplicateKeyException.Data.Add("ErrorCode", new List<string> { "DuplicateKeyException" });
+
+            var alreadyExistsApprovalException =
+                new AlreadyExistsApprovalException(
+                    message: "Approval with the same id already exists.",
+                    innerException: duplicateKeyException,
+                    data: duplicateKeyException.Data);
+
+            var expectedApprovalDependencyValidationException =
+                new ApprovalDependencyValidationException(
+                    message: "Approval dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsApprovalException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertApprovalAsync(someApproval, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyException);
+
+            // when
+            ValueTask<Approval> addApprovalTask =
+                this.approvalService.AddApprovalAsync(
+                    someApproval, randomCancellationToken);
+
+            ApprovalDependencyValidationException actualApprovalDependencyValidationException =
+                await Assert.ThrowsAsync<ApprovalDependencyValidationException>(
+                    addApprovalTask.AsTask);
+
+            // then
+            actualApprovalDependencyValidationException.Should()
+                .BeEquivalentTo(expectedApprovalDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertApprovalAsync(someApproval, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedApprovalDependencyValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
