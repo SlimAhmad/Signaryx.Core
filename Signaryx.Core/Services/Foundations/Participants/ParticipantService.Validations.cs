@@ -56,7 +56,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
         private static void ValidateSigningSessionId(Guid signingSessionId) =>
             Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)));
 
-        private static void ValidateParticipantOnModify(Participant participant)
+        private async ValueTask ValidateParticipantOnModifyAsync(Participant participant)
         {
             ValidateParticipantIsNotNull(participant);
 
@@ -64,6 +64,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
 
                 (Rule: IsInvalid(participant.CompletedDate.GetValueOrDefault()),
+                Parameter: nameof(Participant.CompletedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(participant.CompletedDate.Value),
                 Parameter: nameof(Participant.CompletedDate)));
         }
 
