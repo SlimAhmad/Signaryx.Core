@@ -367,5 +367,29 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnModifyIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+
+            SignatureIdentity someSignatureIdentity =
+                CreateRandomRevokedSignatureIdentity(randomDateTimeOffset);
+
+            // when
+            ValueTask<SignatureIdentity> modifySignatureIdentityTask =
+                this.signatureIdentityService.ModifySignatureIdentityAsync(
+                    someSignatureIdentity, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                modifySignatureIdentityTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
