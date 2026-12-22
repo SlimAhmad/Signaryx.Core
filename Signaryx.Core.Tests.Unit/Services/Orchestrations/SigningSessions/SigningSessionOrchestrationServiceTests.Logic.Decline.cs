@@ -58,7 +58,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             this.participantProcessingServiceMock.InSequence(sequence).Setup(service =>
                 service.CompleteParticipantAsync(
-                    inputAction.SigningSessionId, inputAction.ParticipantId.Value, ParticipantStatus.Declined, randomCancellationToken))
+                    inputAction.SigningSessionId,
+                    inputAction.ParticipantId.Value,
+                    ParticipantStatus.Declined,
+                    randomCancellationToken))
                     .ReturnsAsync(completedParticipant);
 
             this.auditEventProcessingServiceMock.InSequence(sequence).Setup(service =>
@@ -85,7 +88,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             this.participantProcessingServiceMock.Verify(service =>
                 service.CompleteParticipantAsync(
-                    inputAction.SigningSessionId, inputAction.ParticipantId.Value, ParticipantStatus.Declined, randomCancellationToken),
+                    inputAction.SigningSessionId,
+                    inputAction.ParticipantId.Value,
+                    ParticipantStatus.Declined,
+                    randomCancellationToken),
                     Times.Once);
 
             this.auditEventProcessingServiceMock.Verify(service =>
