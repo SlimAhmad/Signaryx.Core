@@ -52,5 +52,80 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnSendIfMessageIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidMessage = new SigningCodeMessage
+            {
+                Name = invalidText,
+                Email = invalidText,
+                Code = invalidText
+            };
+
+            var invalidSigningCodeMessageException =
+                new InvalidSigningCodeMessageException(
+                    message: "Signing code message is invalid, fix the errors and try again.");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.TenantId),
+                values: "Required");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.SigningSessionId),
+                values: "Required");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.ParticipantId),
+                values: "Required");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.Name),
+                values: "Required");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.Email),
+                values: "Required");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.Code),
+                values: "Required");
+
+            invalidSigningCodeMessageException.AddData(
+                key: nameof(SigningCodeMessage.ExpirationDate),
+                values: "Required");
+
+            var expectedException =
+                new SigningCodeMessageValidationException(
+                    message: "Signing code message validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeMessageException);
+
+            // when
+            ValueTask<SigningCodeMessage> sendSigningCodeMessageTask =
+                this.signingCodeMessageService.SendSigningCodeMessageAsync(
+                    invalidMessage, randomCancellationToken);
+
+            SigningCodeMessageValidationException actualException =
+                await Assert.ThrowsAsync<SigningCodeMessageValidationException>(
+                    sendSigningCodeMessageTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
