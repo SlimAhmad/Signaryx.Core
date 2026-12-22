@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,9 +24,12 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<string> GenerateHashAsync(
+        public async ValueTask<string> GenerateHashAsync(
             Stream content,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.hashBroker.ComputeSha256HashAsync(
+                content, cancellationToken);
+        }
     }
 }
