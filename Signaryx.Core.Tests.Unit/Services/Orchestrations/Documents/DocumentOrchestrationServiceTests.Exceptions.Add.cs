@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -106,6 +108,61 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
                     expectedDocumentOrchestrationDependencyException))),
+                        Times.Once);
+
+            this.hashServiceMock.VerifyNoOtherCalls();
+            this.fileServiceMock.VerifyNoOtherCalls();
+            this.documentServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document someDocument = CreateRandomDocument();
+            Stream someContent = CreateRandomStream();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceError" });
+
+            var failedDocumentOrchestrationServiceException =
+                new FailedDocumentOrchestrationServiceException(
+                    message: "Failed document orchestration service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedDocumentOrchestrationServiceException =
+                new DocumentOrchestrationServiceException(
+                    message: "Document orchestration service error occurred, contact support.",
+                    innerException: failedDocumentOrchestrationServiceException);
+
+            this.hashServiceMock.Setup(service =>
+                service.GenerateHashAsync(someContent, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentOrchestrationService.AddDocumentAsync(
+                    someDocument, someContent, randomCancellationToken);
+
+            DocumentOrchestrationServiceException actualDocumentOrchestrationServiceException =
+                await Assert.ThrowsAsync<DocumentOrchestrationServiceException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentOrchestrationServiceException.Should()
+                .BeEquivalentTo(expectedDocumentOrchestrationServiceException);
+
+            this.hashServiceMock.Verify(service =>
+                service.GenerateHashAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentOrchestrationServiceException))),
                         Times.Once);
 
             this.hashServiceMock.VerifyNoOtherCalls();
