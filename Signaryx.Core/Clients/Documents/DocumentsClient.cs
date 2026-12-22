@@ -23,8 +23,11 @@ namespace Signaryx.Core.Clients.Documents
         public async ValueTask<Document> AddDocumentAsync(
             Document document,
             Stream content,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.AddDocumentAsync(document, content, cancellationToken));
+        }
 
         public async ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
@@ -35,5 +38,17 @@ namespace Signaryx.Core.Clients.Documents
             Document document,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(Func<IDocumentOrchestrationService, ValueTask<T>> operation)
+        {
+            await using AsyncServiceScope serviceScope =
+                this.serviceScopeFactory.CreateAsyncScope();
+
+            IDocumentOrchestrationService documentOrchestrationService =
+                serviceScope.ServiceProvider.GetRequiredService<IDocumentOrchestrationService>();
+
+            return await operation(documentOrchestrationService);
+        }
     }
 }
