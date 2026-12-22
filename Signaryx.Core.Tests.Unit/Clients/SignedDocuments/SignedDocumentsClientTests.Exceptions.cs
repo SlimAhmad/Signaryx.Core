@@ -50,5 +50,40 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignedDocuments
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnCreateIfDependencyErrorOccursAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            var expectedException =
+                new SignedDocumentClientDependencyException(
+                    message: "Signed document client dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingCompletionCoordinationServiceMock.Setup(service =>
+                service.CreateSignedDocumentAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Document> createSignedDocumentTask =
+                this.signedDocumentsClient.CreateSignedDocumentAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SignedDocumentClientDependencyException actualException =
+                await Assert.ThrowsAsync<SignedDocumentClientDependencyException>(
+                    createSignedDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
