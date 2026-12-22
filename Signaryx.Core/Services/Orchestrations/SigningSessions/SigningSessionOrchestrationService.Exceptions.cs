@@ -39,7 +39,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionProcessingValidationException);
             }
             catch (
-                SigningSessionProcessingDependencyValidationException signingSessionProcessingDependencyValidationException)
+                SigningSessionProcessingDependencyValidationException
+                    signingSessionProcessingDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signingSessionProcessingDependencyValidationException);
