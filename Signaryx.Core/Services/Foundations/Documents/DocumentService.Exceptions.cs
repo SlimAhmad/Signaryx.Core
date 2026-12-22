@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -31,6 +32,17 @@ namespace Signaryx.Core.Services.Foundations.Documents
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidDocumentException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageDocumentException =
+                    new FailedStorageDocumentException(
+                        message: "Failed document storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageDocumentException);
+            }
         }
 
         private async ValueTask<DocumentValidationException>
@@ -44,6 +56,19 @@ namespace Signaryx.Core.Services.Foundations.Documents
             await this.loggingBroker.LogErrorAsync(documentValidationException);
 
             return documentValidationException;
+        }
+
+        private async ValueTask<DocumentDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var documentDependencyException =
+                new DocumentDependencyException(
+                    message: "Document dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(documentDependencyException);
+
+            return documentDependencyException;
         }
     }
 }
