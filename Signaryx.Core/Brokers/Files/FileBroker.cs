@@ -22,5 +22,10 @@ namespace Signaryx.Core.Brokers.Files
             Stream content,
             CancellationToken cancellationToken = default) =>
             await this.fileStorageProvider.SaveFileAsync(filePath, content, cancellationToken);
+
+        public async ValueTask<Stream> ReadFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default) =>
+            await this.fileStorageProvider.OpenFileAsync(fileReference, cancellationToken);
     }
 }

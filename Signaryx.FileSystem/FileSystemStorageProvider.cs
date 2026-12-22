@@ -45,6 +45,17 @@ namespace Signaryx.FileSystem
             return filePath;
         }
 
+        public async ValueTask<Stream> OpenFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return new FileStream(
+                GetFullPath(fileReference),
+                new FileStreamOptions { Options = FileOptions.Asynchronous });
+        }
+
         private string GetFullPath(string filePath)
         {
             string fullPath = Path.GetFullPath(Path.Combine(this.rootPath, filePath));
