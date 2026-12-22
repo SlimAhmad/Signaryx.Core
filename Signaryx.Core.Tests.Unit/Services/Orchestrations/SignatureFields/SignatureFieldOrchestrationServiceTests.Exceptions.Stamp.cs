@@ -1,0 +1,69 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
+{
+    public partial class SignatureFieldOrchestrationServiceTests
+    {
+        [Theory]
+        [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyValidationExceptionOnStampIfDependencyIsInvalidAndLogItAsync(
+            Xeption dependencyValidationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someContent = new MemoryStream();
+            List<SignatureField> someSignatureFields = CreateRandomSignatureFields();
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SignatureFieldOrchestrationDependencyValidationException(
+                    message: "Signature field orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: dependencyValidationException.InnerException as Xeption);
+
+            this.pdfServiceMock.InSequence(sequence).Setup(service =>
+                service.StampPdfAsync(
+                    someContent, It.Is(SameStampAs(someSignatureFields[0])), randomCancellationToken))
+                    .ThrowsAsync(dependencyValidationException);
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    someContent, someSignatureFields, randomCancellationToken);
+
+            SignatureFieldOrchestrationDependencyValidationException actualException =
+                await Assert.ThrowsAsync<SignatureFieldOrchestrationDependencyValidationException>(
+                    stampSignatureFieldsTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.pdfServiceMock.Verify(service =>
+                service.StampPdfAsync(
+                    someContent, It.Is(SameStampAs(someSignatureFields[0])), randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}

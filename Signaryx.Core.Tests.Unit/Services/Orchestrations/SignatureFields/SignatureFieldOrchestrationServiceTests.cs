@@ -12,7 +12,9 @@ using Moq;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
 using Signaryx.Core.Services.Foundations.Pdfs;
 using Signaryx.Core.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Orchestrations.SignatureFields;
@@ -97,6 +99,30 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
                 .OnProperty(signatureField => signatureField.SigningSessionId).Use(signingSessionId);
 
             return filler.Create(count: 2).ToList();
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SignatureFieldValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new PdfDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }
