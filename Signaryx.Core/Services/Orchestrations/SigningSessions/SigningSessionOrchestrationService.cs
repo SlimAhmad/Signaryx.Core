@@ -299,6 +299,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
 
+            ValidateIsInProgress(signingSession, SigningSessionStatus.InProgress);
+
             return await this.participantProcessingService.RetrieveSignerAsync(
                 signingSession.Id, signingAction.ParticipantId.Value, cancellationToken);
         }, cancellationToken);
