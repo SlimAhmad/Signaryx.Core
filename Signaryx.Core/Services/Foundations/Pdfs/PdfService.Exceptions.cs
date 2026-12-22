@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -55,6 +56,20 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
                         data: pdfEngineDependencyException.Data);
 
                 throw await CreateAndLogDependencyExceptionAsync(failedPdfEngineException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutPdfException =
+                    new TimeoutPdfException(
+                        message: "Failed PDF timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(timeoutPdfException);
             }
         }
 
