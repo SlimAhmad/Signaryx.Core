@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -57,5 +58,10 @@ namespace Signaryx.Core.Services.Foundations.Documents
 
             return maybeDocument;
         }, cancellationToken);
+
+        public ValueTask<List<Document>> RetrieveDocumentsByOriginalDocumentIdAsync(
+            Guid originalDocumentId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
