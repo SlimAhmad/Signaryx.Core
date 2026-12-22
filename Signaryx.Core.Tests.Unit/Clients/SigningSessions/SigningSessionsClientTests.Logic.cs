@@ -1,0 +1,50 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+
+namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
+{
+    public partial class SigningSessionsClientTests
+    {
+        [Fact]
+        public async Task ShouldCreateSigningSessionAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningSession = new SigningSession();
+            var inputParticipants = new List<Participant>();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.CreateSigningSessionAsync(
+                    inputSigningSession, inputParticipants, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+    }
+}

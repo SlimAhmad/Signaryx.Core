@@ -1,0 +1,64 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Signaryx.Core.Services.Coordinations.SigningRequests;
+
+namespace Signaryx.Core.Clients.SigningSessions
+{
+    internal partial class SigningSessionsClient : ISigningSessionsClient
+    {
+        private readonly IServiceScopeFactory serviceScopeFactory;
+
+        public SigningSessionsClient(IServiceScopeFactory serviceScopeFactory) =>
+            this.serviceScopeFactory = serviceScopeFactory;
+
+        public async ValueTask<SigningSession> CreateSigningSessionAsync(
+            SigningSession signingSession,
+            List<Participant> participants,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public async ValueTask<SigningSession> StartSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public async ValueTask<SigningSession> SignDocumentAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public async ValueTask<SigningSession> DeclineDocumentAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public async ValueTask<SigningSession> CancelSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public async ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+    }
+}
