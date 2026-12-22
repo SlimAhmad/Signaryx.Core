@@ -73,9 +73,18 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 documentId, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<Stream> RetrieveDocumentContentAsync(
+        public async ValueTask<Stream> RetrieveDocumentContentAsync(
             Document document,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Stream content =
+                await this.fileService.RetrieveFileAsync(
+                    document.FileReference, cancellationToken);
+
+            await this.hashService.GenerateHashAsync(content, cancellationToken);
+            content.Position = 0;
+
+            return content;
+        }
     }
 }
