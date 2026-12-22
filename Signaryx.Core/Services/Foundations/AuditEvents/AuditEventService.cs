@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<AuditEvent> AddAuditEventAsync(
+        public ValueTask<AuditEvent> AddAuditEventAsync(
             AuditEvent auditEvent,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateAuditEventIsNotNull(auditEvent);
+
             return await this.storageBroker.InsertAuditEventAsync(
                 auditEvent, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
