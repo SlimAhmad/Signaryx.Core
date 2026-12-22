@@ -170,5 +170,43 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnStampIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            var someContent = new MemoryStream();
+            List<SignatureField> someSignatureFields = CreateRandomSignatureFields();
+            var sequence = new MockSequence();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.pdfServiceMock.InSequence(sequence).Setup(service =>
+                service.StampPdfAsync(
+                    someContent, It.Is(SameStampAs(someSignatureFields[0])), inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<Stream> stampSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    someContent, someSignatureFields, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    stampSignatureFieldsTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.pdfServiceMock.Verify(service =>
+                service.StampPdfAsync(
+                    someContent, It.Is(SameStampAs(someSignatureFields[0])), inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
