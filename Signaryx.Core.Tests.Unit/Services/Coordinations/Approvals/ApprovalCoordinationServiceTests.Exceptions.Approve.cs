@@ -109,5 +109,56 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnApproveIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval(CreateRandomDocument());
+            PdfStamp someStamp = CreateRandomStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedApprovalCoordinationServiceException =
+                new FailedApprovalCoordinationServiceException(
+                    message: "Failed approval coordination service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new ApprovalCoordinationServiceException(
+                    message: "Approval coordination service error occurred, contact support.",
+                    innerException: failedApprovalCoordinationServiceException);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken);
+
+            ApprovalCoordinationServiceException actualException =
+                await Assert.ThrowsAsync<ApprovalCoordinationServiceException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(expectedException))),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
