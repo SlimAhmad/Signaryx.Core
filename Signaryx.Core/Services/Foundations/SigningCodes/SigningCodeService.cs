@@ -47,6 +47,7 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateParticipantId(participantId);
 
             return await this.storageBroker.SelectSigningCodesByParticipantIdAsync(
