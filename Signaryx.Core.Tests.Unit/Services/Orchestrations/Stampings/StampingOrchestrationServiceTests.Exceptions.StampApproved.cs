@@ -209,5 +209,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnStampApprovedIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Approval someApproval = CreateRandomApproval();
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    someApproval, someContent, someStamp, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                stampApprovedPdfTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
