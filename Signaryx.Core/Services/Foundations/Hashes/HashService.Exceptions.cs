@@ -56,6 +56,16 @@ namespace Signaryx.Core.Services.Foundations.Hashes
 
                 throw await CreateAndLogDependencyExceptionAsync(timeoutHashException);
             }
+            catch (Exception serviceException)
+            {
+                var failedHashServiceException =
+                    new FailedHashServiceException(
+                        message: "Failed hash service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(failedHashServiceException);
+            }
         }
 
         private async ValueTask<HashValidationException>
@@ -82,6 +92,19 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             await this.loggingBroker.LogErrorAsync(hashDependencyException);
 
             return hashDependencyException;
+        }
+
+        private async ValueTask<HashServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var hashServiceException =
+                new HashServiceException(
+                    message: "Hash service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(hashServiceException);
+
+            return hashServiceException;
         }
     }
 }
