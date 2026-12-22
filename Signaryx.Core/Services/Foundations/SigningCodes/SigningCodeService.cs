@@ -59,7 +59,7 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateSigningCodeIsNotNull(signingCode);
+            ValidateSigningCodeOnModify(signingCode);
 
             SigningCode storageSigningCode =
                 await this.storageBroker.SelectSigningCodeByIdAsync(
