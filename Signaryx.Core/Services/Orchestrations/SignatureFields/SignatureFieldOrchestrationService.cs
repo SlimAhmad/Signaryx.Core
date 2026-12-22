@@ -184,11 +184,12 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             return await this.pdfService.SealPdfAsync(content, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
+        public ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             return await this.pdfService.CheckPdfSignaturesAsync(content, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
