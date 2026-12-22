@@ -32,11 +32,16 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Signaryx.Core.Tests.Unit" />
+    <InternalsVisibleTo Include="Signaryx.SqlServer" />
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="EFxceptions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <!-- EFxceptions brings in a version of this with known vulnerabilities. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageReference Include="Xeption" Version="2.9.0" />
   </ItemGroup>
 
