@@ -220,10 +220,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             return signingSession;
         }, cancellationToken);
 
-        public async ValueTask<SigningSession> DeclineDocumentAsync(
+        public ValueTask<SigningSession> DeclineDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningActionIsNotNull(signingAction);
+
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
 
@@ -242,6 +245,6 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
                 signingSession.Id, SigningSessionStatus.Declined, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
