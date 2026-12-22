@@ -18,7 +18,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
     public partial class DocumentServiceTests
     {
         [Fact]
-        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveByOriginalIdIfDatabaseErrorOccursAndLogItAsync()
+        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveByOriginalIdIfDatabaseFailsAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =

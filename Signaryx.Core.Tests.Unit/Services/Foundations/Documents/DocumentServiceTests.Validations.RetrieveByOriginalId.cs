@@ -17,7 +17,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
     public partial class DocumentServiceTests
     {
         [Fact]
-        public async Task ShouldThrowValidationExceptionOnRetrieveByOriginalIdIfOriginalDocumentIdIsInvalidAndLogItAsync()
+        public async Task ShouldThrowValidationExceptionOnRetrieveByOriginalIdIfIdIsInvalidAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
