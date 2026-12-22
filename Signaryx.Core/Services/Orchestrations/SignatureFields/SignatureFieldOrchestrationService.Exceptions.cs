@@ -101,7 +101,8 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
         {
             var signatureFieldOrchestrationDependencyValidationException =
                 new SignatureFieldOrchestrationDependencyValidationException(
-                    message: "Signature field orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Signature field orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signatureFieldOrchestrationDependencyValidationException);

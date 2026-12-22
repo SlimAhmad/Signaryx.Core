@@ -11,7 +11,10 @@ namespace Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exception
 {
     public class FailedSignatureFieldOrchestrationServiceException : Xeption
     {
-        public FailedSignatureFieldOrchestrationServiceException(string message, Exception innerException, IDictionary data)
+        public FailedSignatureFieldOrchestrationServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }

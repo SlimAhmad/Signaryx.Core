@@ -33,7 +33,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             var expectedException =
                 new SignatureFieldOrchestrationDependencyValidationException(
-                    message: "Signature field orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Signature field orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.pdfServiceMock.InSequence(sequence).Setup(service =>
