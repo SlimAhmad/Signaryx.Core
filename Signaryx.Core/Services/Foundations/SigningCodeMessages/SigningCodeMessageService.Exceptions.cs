@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningCodes.Exceptions;
@@ -52,6 +53,21 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
 
                 throw await CreateAndLogDependencyExceptionAsync(
                     failedSigningCodeSenderException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutSigningCodeMessageException =
+                    new TimeoutSigningCodeMessageException(
+                        message: "Failed signing code message timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    timeoutSigningCodeMessageException);
             }
         }
 
