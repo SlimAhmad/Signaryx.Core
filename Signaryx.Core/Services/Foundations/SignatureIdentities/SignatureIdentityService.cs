@@ -41,9 +41,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 signatureIdentity, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<SignatureIdentity> RetrieveSignatureIdentityByIdAsync(
+        public async ValueTask<SignatureIdentity> RetrieveSignatureIdentityByIdAsync(
             Guid signatureIdentityId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.storageBroker.SelectSignatureIdentityByIdAsync(
+                signatureIdentityId, cancellationToken);
+        }
     }
 }
