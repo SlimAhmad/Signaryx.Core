@@ -12,6 +12,7 @@ using FluentAssertions.Extensions;
 using Force.DeepCloner;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Brokers.Storages;
+using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Tests.Acceptance.Brokers;
@@ -135,6 +136,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                         .WhenTypeIs<DateTimeOffset>());
         }
 
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertApprovalAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Approval inputApproval = CreateApproval(DateTimeOffset.UtcNow);
+            Approval expectedApproval = inputApproval.DeepClone();
+
+            // when
+            await storageBroker.InsertApprovalAsync(inputApproval, cancellationToken);
+
+            Approval actualApproval =
+                await storageBroker.Approvals.SingleAsync(
+                    approval => approval.Id == inputApproval.Id, cancellationToken);
+
+            // then
+            actualApproval.Should().BeEquivalentTo(expectedApproval, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
         private static Document CreateDocument(DateTimeOffset createdDate)
         {
             Guid documentId = Guid.NewGuid();
@@ -197,6 +227,45 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             actualSignatureIdentity.Image.Should().Equal(existingSignatureIdentity.Image);
             missingSignatureIdentity.Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowUniqueIndexExceptionOnInsertIfDocumentIsApprovedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Approval existingApproval = CreateApproval(DateTimeOffset.UtcNow);
+            Approval duplicateApproval = CreateApproval(DateTimeOffset.UtcNow);
+            duplicateApproval.DocumentId = existingApproval.DocumentId;
+            await storageBroker.InsertApprovalAsync(existingApproval, cancellationToken);
+
+            // when
+            ValueTask<Approval> insertApprovalTask =
+                storageBroker.InsertApprovalAsync(duplicateApproval, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DuplicateKeyWithUniqueIndexException>(insertApprovalTask.AsTask);
+        }
+
+        private static Approval CreateApproval(DateTimeOffset createdDate)
+        {
+            return new Approval
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                DocumentId = Guid.NewGuid(),
+                DocumentHash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                SignatureIdentityId = Guid.NewGuid(),
+                ApproverId = Guid.NewGuid().ToString(),
+                CreatedDate = createdDate
+            };
         }
     }
 }
