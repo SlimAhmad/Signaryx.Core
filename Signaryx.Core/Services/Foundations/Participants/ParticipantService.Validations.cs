@@ -108,7 +108,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 Parameter: nameof(Participant.SigningOrder)),
 
                 (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
-                Parameter: nameof(Participant.CreatedDate)));
+                Parameter: nameof(Participant.CreatedDate)),
+
+                (Rule: IsAlreadyCompleted(storageParticipant.Status),
+                Parameter: nameof(Participant.Status)));
         }
 
         private static void ValidateParticipantIsNotNull(Participant participant)
@@ -175,6 +178,12 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = status == ParticipantStatus.Pending,
             Message = "Must be Signed or Declined"
+        };
+
+        private static dynamic IsAlreadyCompleted(ParticipantStatus storageStatus) => new
+        {
+            Condition = storageStatus != ParticipantStatus.Pending,
+            Message = "Already signed or declined"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
