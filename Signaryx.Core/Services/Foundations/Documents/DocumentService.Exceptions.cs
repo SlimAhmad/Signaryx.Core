@@ -94,6 +94,17 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutDocumentException);
             }
+            catch (Exception serviceException)
+            {
+                var failedDocumentServiceException =
+                    new FailedDocumentServiceException(
+                        message: "Failed document service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedDocumentServiceException);
+            }
         }
 
         private async ValueTask<DocumentValidationException>
@@ -146,6 +157,19 @@ namespace Signaryx.Core.Services.Foundations.Documents
             await this.loggingBroker.LogErrorAsync(documentDependencyException);
 
             return documentDependencyException;
+        }
+
+        private async ValueTask<DocumentServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var documentServiceException =
+                new DocumentServiceException(
+                    message: "Document service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(documentServiceException);
+
+            return documentServiceException;
         }
     }
 }
