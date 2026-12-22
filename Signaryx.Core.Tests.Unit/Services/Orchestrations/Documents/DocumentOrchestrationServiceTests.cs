@@ -11,6 +11,9 @@ using KellermanSoftware.CompareNetObjects;
 using Moq;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Files.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Hashes.Exceptions;
 using Signaryx.Core.Services.Foundations.Documents;
 using Signaryx.Core.Services.Foundations.Files;
 using Signaryx.Core.Services.Foundations.Hashes;
@@ -68,6 +71,30 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
                 .OnType<DateTimeOffset>().Use(DateTimeOffset.UtcNow);
 
             return filler;
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new HashValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new FileValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }
