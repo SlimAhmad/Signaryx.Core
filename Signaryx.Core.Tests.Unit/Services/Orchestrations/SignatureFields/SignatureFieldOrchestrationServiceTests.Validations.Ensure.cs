@@ -59,7 +59,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
         [Theory]
         [MemberData(nameof(DifferentSignatureFields), DisableDiscoveryEnumeration = true)]
-        public async Task ShouldThrowValidationExceptionOnEnsureIfSignatureFieldsDifferFromExistingAndLogItAsync(Action<List<SignatureField>> changeSignatureFields)
+        public async Task ShouldThrowValidationExceptionOnEnsureIfSignatureFieldsDifferFromExistingAndLogItAsync(
+            Action<List<SignatureField>> changeSignatureFields)
         {
             // given
             CancellationToken randomCancellationToken =
