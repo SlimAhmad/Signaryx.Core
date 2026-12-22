@@ -35,7 +35,8 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             }
             catch (SignatureIdentityDependencyValidationException signatureIdentityDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signatureIdentityDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signatureIdentityDependencyValidationException);
             }
             catch (SignatureIdentityDependencyException signatureIdentityDependencyException)
             {
