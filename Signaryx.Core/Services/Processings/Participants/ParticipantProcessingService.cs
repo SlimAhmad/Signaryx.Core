@@ -67,5 +67,12 @@ namespace Signaryx.Core.Services.Processings.Participants
 
             return ensuredParticipants;
         }, cancellationToken);
+
+        public ValueTask<Participant> CompleteParticipantAsync(
+            Guid signingSessionId,
+            Guid participantId,
+            ParticipantStatus status,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
