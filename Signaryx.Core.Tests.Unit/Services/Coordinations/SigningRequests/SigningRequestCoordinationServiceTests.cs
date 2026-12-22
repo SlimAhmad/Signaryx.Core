@@ -237,5 +237,17 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 }
             };
         }
+
+        public static TheoryData<byte[], string> InvalidSignatureImages()
+        {
+            const int maximumImageSize = 1024 * 1024;
+
+            return new TheoryData<byte[], string>
+            {
+                { null, "Image is required" },
+                { [], "Image is required" },
+                { new byte[maximumImageSize + 1], "Must be 1 MB or smaller" }
+            };
+        }
     }
 }
