@@ -49,7 +49,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                     signingSessionOrchestrationValidationException);
             }
             catch (
-                SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+                SigningSessionOrchestrationDependencyValidationException
+                    signingSessionOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signingSessionOrchestrationDependencyValidationException);
