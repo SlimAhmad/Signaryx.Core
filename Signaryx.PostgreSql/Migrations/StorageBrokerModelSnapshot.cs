@@ -324,6 +324,56 @@ namespace Signaryx.PostgreSql.Migrations
                     b.ToTable("SignatureIdentities", (string)null);
                 });
 
+            modelBuilder.Entity("Signaryx.Core.Models.Services.Foundations.SigningCodes.SigningCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AttemptedDate")
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateTimeOffset>("ExpirationDate")
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
+                    b.Property<int>("FailedAttempts")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SigningSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("SigningCodes", (string)null);
+                });
+
             modelBuilder.Entity("Signaryx.Core.Models.Services.Foundations.SigningSessions.SigningSession", b =>
                 {
                     b.Property<Guid>("Id")
