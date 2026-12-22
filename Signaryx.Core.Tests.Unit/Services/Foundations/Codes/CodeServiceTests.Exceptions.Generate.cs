@@ -63,5 +63,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Codes
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnGenerateIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.codeBrokerMock.Setup(broker =>
+                broker.GenerateCodeAsync(inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<string> generateCodeTask =
+                this.codeService.GenerateCodeAsync(inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    generateCodeTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.codeBrokerMock.Verify(broker =>
+                broker.GenerateCodeAsync(inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
