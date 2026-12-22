@@ -94,5 +94,48 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnApproveIfStampedDocumentIdIsInvalidAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval(CreateRandomDocument());
+            PdfStamp someStamp = CreateRandomStamp();
+            Guid invalidStampedDocumentId = Guid.Empty;
+
+            var invalidApprovalCoordinationException =
+                new InvalidApprovalCoordinationException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            invalidApprovalCoordinationException.AddData(
+                key: "stampedDocumentId",
+                values: "Required");
+
+            var expectedException =
+                new ApprovalCoordinationValidationException(
+                    message: "Approval coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidApprovalCoordinationException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, invalidStampedDocumentId, randomCancellationToken);
+
+            ApprovalCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<ApprovalCoordinationValidationException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(expectedException))),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
