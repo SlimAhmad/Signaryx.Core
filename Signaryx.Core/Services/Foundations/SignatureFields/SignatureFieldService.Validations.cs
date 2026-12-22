@@ -25,6 +25,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 Parameter: nameof(SignatureField.ParticipantId)),
                 (Rule: IsInvalid(signatureField.PageNumber),
                 Parameter: nameof(SignatureField.PageNumber)),
+                (Rule: IsInvalidPosition(signatureField.Left),
+                Parameter: nameof(SignatureField.Left)),
+                (Rule: IsInvalidPosition(signatureField.Top),
+                Parameter: nameof(SignatureField.Top)),
                 (Rule: IsInvalidLength(signatureField.Left, signatureField.Width),
                 Parameter: nameof(SignatureField.Width)),
                 (Rule: IsInvalidLength(signatureField.Top, signatureField.Height),
@@ -67,6 +71,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         {
             Condition = date == default,
             Message = "Required"
+        };
+
+        private static dynamic IsInvalidPosition(double position) => new
+        {
+            Condition = position is not (>= 0 and < 1),
+            Message = "Must be from 0 up to 1"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
