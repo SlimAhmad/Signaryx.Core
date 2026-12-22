@@ -87,5 +87,30 @@ namespace Signaryx.Core.Tests.Acceptance.FileSystems
             string savedFile = GetSavedFiles().Should().ContainSingle().Subject;
             File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
         }
+
+        [Theory]
+        [InlineData("../outside")]
+        [InlineData("folder/../../outside")]
+        [InlineData("/outside")]
+        [InlineData("..")]
+        [InlineData(".")]
+        [InlineData("")]
+        public async Task ShouldRefuseToSaveFileOutsideRootFolderAsync(string invalidFilePath)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var someContent = new MemoryStream(buffer: GetRandomContent());
+
+            // when
+            ValueTask<string> saveFileTask =
+                this.fileStorageProvider.SaveFileAsync(
+                    invalidFilePath, someContent, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(saveFileTask.AsTask);
+            GetSavedFiles().Should().BeEmpty();
+        }
     }
 }
