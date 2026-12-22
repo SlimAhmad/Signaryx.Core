@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 
@@ -10,6 +12,26 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 {
     internal partial class SigningSessionService
     {
+        private static void ValidateSigningSessionOnAdd(SigningSession signingSession)
+        {
+            ValidateSigningSessionIsNotNull(signingSession);
+
+            Validate(
+                (Rule: IsInvalid(signingSession.Id), Parameter: nameof(SigningSession.Id)),
+                (Rule: IsInvalid(signingSession.TenantId),
+                Parameter: nameof(SigningSession.TenantId)),
+                (Rule: IsInvalid(signingSession.DocumentId),
+                Parameter: nameof(SigningSession.DocumentId)),
+                (Rule: IsInvalidHash(signingSession.DocumentHash),
+                Parameter: nameof(SigningSession.DocumentHash)),
+                (Rule: IsInvalid(signingSession.CreatedBy),
+                Parameter: nameof(SigningSession.CreatedBy)),
+                (Rule: IsInvalid(signingSession.CreatedDate),
+                Parameter: nameof(SigningSession.CreatedDate)),
+                (Rule: IsInvalid(signingSession.UpdatedDate),
+                Parameter: nameof(SigningSession.UpdatedDate)));
+        }
+
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
         {
             if (signingSession is null)
@@ -17,6 +39,52 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 throw new NullSigningSessionException(
                     message: "Signing session is null.");
             }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalidHash(string hash) => new
+        {
+            Condition = IsSha256Hash(hash) is false,
+            Message = "Must be a lowercase SHA-256 hash"
+        };
+
+        private static bool IsSha256Hash(string hash) =>
+            hash is { Length: 64 } && hash.All(Char.IsAsciiHexDigitLower);
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSigningSessionException =
+                new InvalidSigningSessionException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSigningSessionException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSigningSessionException.ThrowIfContainsErrors();
         }
     }
 }

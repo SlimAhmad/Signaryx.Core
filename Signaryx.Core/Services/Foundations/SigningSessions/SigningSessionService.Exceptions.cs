@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSigningSessionException);
             }
+            catch (InvalidSigningSessionException invalidSigningSessionException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSigningSessionException);
+            }
         }
 
         private async ValueTask<SigningSessionValidationException>
