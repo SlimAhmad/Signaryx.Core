@@ -42,12 +42,15 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 approval, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<List<Approval>> RetrieveApprovalsByDocumentIdAsync(
+        public ValueTask<List<Approval>> RetrieveApprovalsByDocumentIdAsync(
             Guid documentId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateDocumentId(documentId);
+
             return await this.storageBroker.SelectApprovalsByDocumentIdAsync(
                 documentId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
