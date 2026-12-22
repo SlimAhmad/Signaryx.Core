@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,10 +17,20 @@ namespace Signaryx.FileSystem
         public FileSystemStorageProvider(string rootPath) =>
             this.rootPath = Path.GetFullPath(rootPath);
 
-        public ValueTask<string> SaveFileAsync(
+        public async ValueTask<string> SaveFileAsync(
             string filePath,
             Stream content,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(this.rootPath, filePath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+
+            await using (var fileStream = new FileStream(fullPath, FileMode.CreateNew))
+            {
+                await content.CopyToAsync(fileStream, cancellationToken);
+            }
+
+            return filePath;
+        }
     }
 }
