@@ -4,8 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
@@ -43,6 +46,15 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             Condition = documentHash != sessionDocumentHash,
             Message = "Does not match the document"
         };
+
+        private static void ValidateParticipantsAreNotNull(List<Participant> participants)
+        {
+            if (participants is null || participants.Contains(item: null))
+            {
+                throw new NullSigningRequestCoordinationException(
+                    message: "Participants are null.");
+            }
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
