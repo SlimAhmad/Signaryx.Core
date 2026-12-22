@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 
 namespace Signaryx.Core.Services.Orchestrations.SignatureFields
@@ -37,6 +38,10 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             CancellationToken cancellationToken = default);
 
         ValueTask<Stream> SealPdfAsync(
+            Stream content,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
             Stream content,
             CancellationToken cancellationToken = default);
     }
