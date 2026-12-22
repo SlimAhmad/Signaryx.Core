@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -39,5 +40,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             return await this.storageBroker.InsertSignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SignatureIdentity> RetrieveSignatureIdentityByIdAsync(
+            Guid signatureIdentityId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
