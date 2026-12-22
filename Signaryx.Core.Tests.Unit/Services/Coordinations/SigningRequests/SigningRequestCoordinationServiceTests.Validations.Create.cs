@@ -121,5 +121,46 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnCreateIfParticipantsAreNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            List<SignatureField> someSignatureFields = [];
+            List<Participant> nullParticipants = null;
+
+            var nullSigningRequestCoordinationException =
+                new NullSigningRequestCoordinationException(
+                    message: "Participants are null.");
+
+            var expectedException =
+                new SigningRequestCoordinationValidationException(
+                    message: "Signing request coordination validation error occurred, fix the errors and try again.",
+                    innerException: nullSigningRequestCoordinationException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingRequestCoordinationService.CreateSigningSessionAsync(
+                    someSigningSession, nullParticipants, someSignatureFields, randomCancellationToken);
+
+            SigningRequestCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<SigningRequestCoordinationValidationException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
