@@ -14,6 +14,7 @@ using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
 using Signaryx.Core.Services.Foundations.AuditEvents;
 using Signaryx.Core.Services.Processings.AuditEvents;
 using Tynamix.ObjectFiller;
@@ -120,6 +121,22 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             return Convert.ToHexStringLower(
                 SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values)));
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new AuditEventValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new AuditEventDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }
