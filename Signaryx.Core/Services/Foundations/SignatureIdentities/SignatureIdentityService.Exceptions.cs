@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageSignatureIdentityException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsSignatureIdentityException =
+                    new AlreadyExistsSignatureIdentityException(
+                        message: "Signature identity with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsSignatureIdentityException);
+            }
         }
 
         private async ValueTask<SignatureIdentityValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             await this.loggingBroker.LogCriticalAsync(signatureIdentityDependencyException);
 
             return signatureIdentityDependencyException;
+        }
+
+        private async ValueTask<SignatureIdentityDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signatureIdentityDependencyValidationException =
+                new SignatureIdentityDependencyValidationException(
+                    message: "Signature identity dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureIdentityDependencyValidationException);
+
+            return signatureIdentityDependencyValidationException;
         }
     }
 }
