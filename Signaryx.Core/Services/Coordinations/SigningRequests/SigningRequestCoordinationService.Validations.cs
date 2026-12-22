@@ -66,6 +66,37 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             }
         }
 
+        private static void ValidateSignatureFields(
+            SigningSession signingSession,
+            List<Participant> participants,
+            List<SignatureField> signatureFields)
+        {
+            Validate(signatureFields.SelectMany(signatureField =>
+                new (dynamic Rule, string Parameter)[]
+                {
+                    (Rule: IsNotSameSession(signatureField.TenantId, signingSession.TenantId),
+                    Parameter: nameof(SignatureField.TenantId)),
+
+                    (Rule: IsNotSameSession(signatureField.SigningSessionId, signingSession.Id),
+                    Parameter: nameof(SignatureField.SigningSessionId)),
+
+                    (Rule: IsNotParticipant(signatureField.ParticipantId, participants),
+                    Parameter: nameof(SignatureField.ParticipantId))
+                }).ToArray());
+        }
+
+        private static dynamic IsNotSameSession(Guid signatureFieldValue, Guid signingSessionValue) => new
+        {
+            Condition = signatureFieldValue != signingSessionValue,
+            Message = "Does not match the signing session"
+        };
+
+        private static dynamic IsNotParticipant(Guid participantId, List<Participant> participants) => new
+        {
+            Condition = participants.All(participant => participant.Id != participantId),
+            Message = "Is not a participant of the signing session"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningRequestCoordinationException =
