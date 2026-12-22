@@ -36,10 +36,13 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<AuditEvent> RecordAuditEventAsync(
+        public ValueTask<AuditEvent> RecordAuditEventAsync(
             AuditEvent auditEvent,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateAuditEventIsNotNull(auditEvent);
+
             for (int attempt = 1; ; attempt++)
             {
                 List<AuditEvent> auditEvents =
@@ -71,7 +74,7 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
                     // Another request recorded an event first, so this one must follow that event instead.
                 }
             }
-        }
+        }, cancellationToken);
 
         private async ValueTask<AuditEvent> LinkAuditEventAsync(
             AuditEvent auditEvent,

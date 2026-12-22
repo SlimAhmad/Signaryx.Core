@@ -1,0 +1,44 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Processings.AuditEvents.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Services.Processings.AuditEvents
+{
+    internal partial class AuditEventProcessingService
+    {
+        private delegate ValueTask<T> ReturningFunction<T>();
+
+        private async ValueTask<T> TryCatch<T>(
+            ReturningFunction<T> returningFunction,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await returningFunction();
+            }
+            catch (NullAuditEventProcessingException nullAuditEventProcessingException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(nullAuditEventProcessingException);
+            }
+        }
+
+        private async ValueTask<AuditEventProcessingValidationException>
+            CreateAndLogValidationExceptionAsync(Xeption exception)
+        {
+            var auditEventProcessingValidationException =
+                new AuditEventProcessingValidationException(
+                    message: "Audit event processing validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(auditEventProcessingValidationException);
+
+            return auditEventProcessingValidationException;
+        }
+    }
+}
