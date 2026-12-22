@@ -170,5 +170,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnRetrieveSignerIfItIsNotTheirTurnAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            Participant earlierParticipant = CreateRandomParticipant(someSigningSessionId, signingOrder: 1);
+            Participant laterParticipant = CreateRandomParticipant(someSigningSessionId, signingOrder: 2);
+            List<Participant> retrievedParticipants = [earlierParticipant, laterParticipant];
+
+            var invalidParticipantProcessingException =
+                new InvalidParticipantProcessingException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.SigningOrder),
+                values: "Earlier participants must sign first");
+
+            var expectedException =
+                new ParticipantProcessingValidationException(
+                    message: "Participant processing validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantProcessingException);
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedParticipants);
+
+            // when
+            ValueTask<Participant> retrieveSignerTask =
+                this.participantProcessingService.RetrieveSignerAsync(
+                    someSigningSessionId, laterParticipant.Id, randomCancellationToken);
+
+            ParticipantProcessingValidationException actualException =
+                await Assert.ThrowsAsync<ParticipantProcessingValidationException>(
+                    retrieveSignerTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
