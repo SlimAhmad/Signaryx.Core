@@ -26,7 +26,9 @@ namespace Signaryx.Core.Clients.SignedDocuments
             {
                 throw CreateValidationException(signingCompletionCoordinationValidationException);
             }
-            catch (SigningCompletionCoordinationDependencyValidationException signingCompletionCoordinationDependencyValidationException)
+            catch (
+                SigningCompletionCoordinationDependencyValidationException
+                    signingCompletionCoordinationDependencyValidationException)
             {
                 throw CreateValidationException(signingCompletionCoordinationDependencyValidationException);
             }
