@@ -120,7 +120,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
         [Theory]
         [InlineData(-61)]
         [InlineData(61)]
-        public async Task ShouldThrowValidationExceptionOnModifyIfCompletedDateIsNotRecentAndLogItAsync(int secondsFromNow)
+        public async Task ShouldThrowValidationExceptionOnModifyIfCompletedDateIsNotRecentAndLogItAsync(
+            int secondsFromNow)
         {
             // given
             CancellationToken randomCancellationToken =

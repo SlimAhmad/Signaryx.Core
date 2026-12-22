@@ -18,7 +18,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
     public partial class ParticipantServiceTests
     {
         [Fact]
-        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveBySigningSessionIdIfDatabaseErrorOccursAndLogItAsync()
+        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveBySessionIdIfDatabaseErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -71,7 +71,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
         }
 
         [Fact]
-        public async Task ShouldThrowDependencyExceptionOnRetrieveBySigningSessionIdIfTimeoutOccursAndLogItAsync()
+        public async Task ShouldThrowDependencyExceptionOnRetrieveBySessionIdIfTimeoutOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -126,7 +126,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
         }
 
         [Fact]
-        public async Task ShouldThrowServiceExceptionOnRetrieveBySigningSessionIdIfExceptionOccursAndLogItAsync()
+        public async Task ShouldThrowServiceExceptionOnRetrieveBySessionIdIfExceptionOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -179,7 +179,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
         }
 
         [Fact]
-        public async Task ShouldRethrowOperationCanceledExceptionOnRetrieveBySigningSessionIdIfCanceledWhileRetrievingAsync()
+        public async Task ShouldRethrowOperationCanceledExceptionOnRetrieveBySessionIdIfCanceledWhileRetrievingAsync()
         {
             // given
             using var cancellationTokenSource = new CancellationTokenSource();
@@ -215,7 +215,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
         }
 
         [Fact]
-        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveBySigningSessionIdIfAlreadyCanceledAsync()
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveBySessionIdIfAlreadyCanceledAsync()
         {
             // given
             var canceledToken = new CancellationToken(canceled: true);
