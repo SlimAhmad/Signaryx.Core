@@ -52,6 +52,20 @@ namespace Signaryx.Core.Services.Foundations.Files
 
                 throw await CreateAndLogDependencyExceptionAsync(failedFileStorageException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutFileException =
+                    new TimeoutFileException(
+                        message: "Failed file timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(timeoutFileException);
+            }
         }
 
         private async ValueTask<FileValidationException>
