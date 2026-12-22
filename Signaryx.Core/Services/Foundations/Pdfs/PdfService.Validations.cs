@@ -11,6 +11,9 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
 {
     internal partial class PdfService
     {
+        // Fractions such as 1/3 and 2/3 can add up to slightly more than 1.
+        private const double RoundingTolerance = 0.000001;
+
         private static void ValidatePdfOnStamp(Stream content, PdfStamp stamp)
         {
             ValidateContentIsNotNull(content);
@@ -24,8 +27,8 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
                 (Rule: IsInvalid(stamp.PageNumber), Parameter: nameof(PdfStamp.PageNumber)),
                 (Rule: IsInvalidPosition(stamp.Left), Parameter: nameof(PdfStamp.Left)),
                 (Rule: IsInvalidPosition(stamp.Top), Parameter: nameof(PdfStamp.Top)),
-                (Rule: IsInvalidLength(stamp.Width), Parameter: nameof(PdfStamp.Width)),
-                (Rule: IsInvalidLength(stamp.Height), Parameter: nameof(PdfStamp.Height)));
+                (Rule: IsInvalidLength(stamp.Left, stamp.Width), Parameter: nameof(PdfStamp.Width)),
+                (Rule: IsInvalidLength(stamp.Top, stamp.Height), Parameter: nameof(PdfStamp.Height)));
         }
 
         private static void ValidateContentIsNotNull(Stream content)
@@ -82,9 +85,9 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             Message = "Value must be from 0 up to 1"
         };
 
-        private static dynamic IsInvalidLength(double length) => new
+        private static dynamic IsInvalidLength(double position, double length) => new
         {
-            Condition = length is not > 0,
+            Condition = length is not > 0 || position + length > 1 + RoundingTolerance,
             Message = "Value must be more than 0 and stay on the page"
         };
 
