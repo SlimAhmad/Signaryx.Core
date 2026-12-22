@@ -101,5 +101,21 @@ namespace Signaryx.Core.Services.Processings.Participants
             return await this.participantService.ModifyParticipantAsync(
                 participant, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<bool> HaveAllParticipantsSignedAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningSessionId(signingSessionId);
+
+            List<Participant> participants =
+                await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            return participants.Count > 0
+                && participants.All(participant => participant.Status == ParticipantStatus.Signed);
+        }, cancellationToken);
     }
 }

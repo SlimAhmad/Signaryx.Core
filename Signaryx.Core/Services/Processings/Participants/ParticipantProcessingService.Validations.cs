@@ -125,6 +125,9 @@ namespace Signaryx.Core.Services.Processings.Participants
             Message = "Earlier participants must sign first"
         };
 
+        private static void ValidateSigningSessionId(Guid signingSessionId) =>
+            Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)));
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =

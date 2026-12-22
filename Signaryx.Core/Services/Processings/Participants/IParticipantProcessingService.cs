@@ -23,5 +23,9 @@ namespace Signaryx.Core.Services.Processings.Participants
             Guid participantId,
             ParticipantStatus status,
             CancellationToken cancellationToken = default);
+
+        ValueTask<bool> HaveAllParticipantsSignedAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
     }
 }
