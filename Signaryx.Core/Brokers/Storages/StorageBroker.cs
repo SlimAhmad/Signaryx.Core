@@ -3,7 +3,9 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Data.Common;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Brokers.DbErrors;
@@ -50,6 +52,12 @@ namespace Signaryx.Core.Brokers.Storages
 
             this.storageBrokerProvider.ConfigureModel(modelBuilder);
         }
+
+        private async ValueTask<T> SelectAsync<T>(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            where T : class =>
+            await this.Set<T>().FirstOrDefaultAsync(predicate, cancellationToken);
 
         private async ValueTask<T> InsertAsync<T>(
             T entity,

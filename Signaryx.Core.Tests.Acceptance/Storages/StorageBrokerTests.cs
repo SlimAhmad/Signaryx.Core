@@ -169,5 +169,34 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 CreatedDate = createdDate
             };
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectSignatureIdentityByIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureIdentity existingSignatureIdentity = CreateSignatureIdentity(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSignatureIdentityAsync(existingSignatureIdentity, cancellationToken);
+
+            // when
+            SignatureIdentity actualSignatureIdentity =
+                await storageBroker.SelectSignatureIdentityByIdAsync(
+                    existingSignatureIdentity.Id, cancellationToken);
+
+            SignatureIdentity missingSignatureIdentity =
+                await storageBroker.SelectSignatureIdentityByIdAsync(
+                    Guid.NewGuid(), cancellationToken);
+
+            // then
+            actualSignatureIdentity.Image.Should().Equal(existingSignatureIdentity.Image);
+            missingSignatureIdentity.Should().BeNull();
+        }
     }
 }
