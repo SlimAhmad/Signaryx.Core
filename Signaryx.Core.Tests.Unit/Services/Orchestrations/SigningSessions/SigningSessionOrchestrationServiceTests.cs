@@ -14,6 +14,7 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Processings.AuditEvents.Exceptions;
 using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
 using Signaryx.Core.Models.Services.Processings.SigningSessions.Exceptions;
@@ -170,6 +171,40 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
                 new AuditEventProcessingServiceException(
                     message: GetRandomString(),
                     innerException)
+            };
+        }
+
+        private static SigningAction CreateRandomSigningAction(SigningSession signingSession)
+        {
+            return new SigningAction
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = Guid.NewGuid(),
+                ActorId = GetRandomString(),
+                Detail = GetRandomString(),
+                IpAddress = GetRandomString(),
+                UserAgent = GetRandomString()
+            };
+        }
+
+        private static AuditEvent CreateAuditEvent(
+            SigningSession signingSession,
+            SigningAction signingAction,
+            AuditEventType type,
+            Guid? participantId = null)
+        {
+            return new AuditEvent
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participantId,
+                Type = type,
+                ActorId = signingAction.ActorId,
+                Detail = signingAction.Detail,
+                IpAddress = signingAction.IpAddress,
+                UserAgent = signingAction.UserAgent,
+                DocumentHash = signingSession.DocumentHash
             };
         }
     }

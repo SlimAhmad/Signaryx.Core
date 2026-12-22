@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -12,6 +13,7 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Processings.AuditEvents;
 using Signaryx.Core.Services.Processings.Participants;
 using Signaryx.Core.Services.Processings.SigningSessions;
@@ -84,5 +86,10 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
         private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
             auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
+
+        public ValueTask<SigningSession> CancelSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
