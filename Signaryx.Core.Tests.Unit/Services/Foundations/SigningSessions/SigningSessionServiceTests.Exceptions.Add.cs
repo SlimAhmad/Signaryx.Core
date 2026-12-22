@@ -330,5 +330,50 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnAddIfCanceledWhileAddingAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningSession someSigningSession = CreateRandomSigningSession(randomDateTimeOffset);
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSigningSessionAsync(someSigningSession, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<SigningSession> addSigningSessionTask =
+                this.signingSessionService.AddSigningSessionAsync(
+                    someSigningSession, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    addSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningSessionAsync(someSigningSession, inputCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
