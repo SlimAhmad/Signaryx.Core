@@ -240,5 +240,66 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfAlreadyAttemptedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningCode invalidSigningCode = CreateRandomSigningCode(GetRandomDateTimeOffset());
+            invalidSigningCode.FailedAttempts = 1;
+            invalidSigningCode.Status = SigningCodeStatus.Used;
+            invalidSigningCode.AttemptedDate = invalidSigningCode.CreatedDate;
+
+            var invalidSigningCodeException =
+                new InvalidSigningCodeException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.FailedAttempts),
+                values: "Must be 0 when added");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.Status),
+                values: "Must be Pending when added");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.AttemptedDate),
+                values: "Must be empty when added");
+
+            var expectedSigningCodeValidationException =
+                new SigningCodeValidationException(
+                    message: "Signing code validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeException);
+
+            // when
+            ValueTask<SigningCode> addSigningCodeTask =
+                this.signingCodeService.AddSigningCodeAsync(
+                    invalidSigningCode, randomCancellationToken);
+
+            SigningCodeValidationException actualSigningCodeValidationException =
+                await Assert.ThrowsAsync<SigningCodeValidationException>(
+                    addSigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeValidationException.Should()
+                .BeEquivalentTo(expectedSigningCodeValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningCodeAsync(
+                    It.IsAny<SigningCode>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
