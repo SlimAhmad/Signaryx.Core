@@ -54,9 +54,16 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 signingSessionId, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<SignatureField> ModifySignatureFieldAsync(
+        public async ValueTask<SignatureField> ModifySignatureFieldAsync(
             SignatureField signatureField,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SignatureField storageSignatureField =
+                await this.storageBroker.SelectSignatureFieldByIdAsync(
+                    signatureField.Id, cancellationToken);
+
+            return await this.storageBroker.UpdateSignatureFieldAsync(
+                signatureField, storageSignatureField, cancellationToken);
+        }
     }
 }
