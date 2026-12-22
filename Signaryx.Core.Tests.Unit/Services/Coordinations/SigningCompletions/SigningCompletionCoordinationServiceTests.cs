@@ -147,5 +147,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new DocumentOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentOrchestrationServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }
