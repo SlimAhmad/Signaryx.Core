@@ -23,6 +23,11 @@ namespace Signaryx.Core.Services.Foundations.Codes
             {
                 return await returningFunction();
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedCodeServiceException =
