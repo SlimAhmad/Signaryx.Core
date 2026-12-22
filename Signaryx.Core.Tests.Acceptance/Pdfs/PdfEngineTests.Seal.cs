@@ -5,6 +5,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -68,6 +69,36 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             // then
             actualAnswerWithCertificate.Should().BeTrue();
             actualAnswerWithoutCertificate.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task ShouldSealPdfWithKeyKeptElsewhereAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+
+            using X509Certificate2 certificate =
+                this.certificateAuthorityBroker.IssueCertificate("Acme");
+
+            using X509Certificate2 certificateWithoutKey =
+                X509CertificateLoader.LoadCertificate(certificate.RawData);
+
+            PdfEngine sealingPdfEngine =
+                CreateSealingPdfEngine(certificate: certificateWithoutKey, key: new VaultKey(certificate));
+
+            // when
+            await using Stream sealedPdf =
+                await sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            // then
+            List<PdfSignature> actualPdfSignatures =
+                await CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
+
+            actualPdfSignatures.Should().ContainSingle()
+                .Which.Status.Should().Be(PdfSignatureStatus.Valid);
         }
     }
 }

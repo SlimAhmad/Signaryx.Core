@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -159,6 +160,21 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                     TrustedRoots = [rootCertificate],
                     PrivateAddresses = [this.certificateAuthorityBroker.Address]
                 });
+        }
+
+        // Stands in for a key vault, which signs without giving the key away.
+        private class VaultKey : IPdfSealKey
+        {
+            private readonly RSA key;
+
+            public VaultKey(X509Certificate2 certificate) =>
+                this.key = certificate.GetRSAPrivateKey();
+
+            public async ValueTask<byte[]> SignHashAsync(
+                ReadOnlyMemory<byte> hash,
+                HashAlgorithmName hashAlgorithm,
+                CancellationToken cancellationToken = default) =>
+                this.key.SignHash(hash.Span, hashAlgorithm, RSASignaturePadding.Pkcs1);
         }
 
         private async Task<List<PdfSignature>> CheckPdfSignaturesAsync(
