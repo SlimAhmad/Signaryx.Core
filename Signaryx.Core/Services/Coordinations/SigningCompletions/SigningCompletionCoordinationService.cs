@@ -66,6 +66,9 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
                     tenantId, signingSessionId, cancellationToken);
 
+            bool canSealPdfs =
+                await this.signatureFieldOrchestrationService.CanSealPdfsAsync(cancellationToken);
+
             if (signatureFields.Count == 0)
             {
                 return document;
@@ -91,8 +94,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                     document, cancellationToken);
 
             await using Stream signedContent =
-                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
-                    content, signatureFields, cancellationToken);
+                await CreateSignedContentAsync(content, signatureFields, canSealPdfs, cancellationToken);
 
             Document newDocument =
                 await CreateNextVersionAsync(document, documentVersions, signedDocumentId: signingSession.Id);
@@ -116,6 +118,29 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 ContentType = document.ContentType,
                 CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
             };
+        }
+
+        // The seal comes last, because any later change to the file would break it.
+        private async ValueTask<Stream> CreateSignedContentAsync(
+            Stream content,
+            List<SignatureField> signatureFields,
+            bool canSealPdfs,
+            CancellationToken cancellationToken)
+        {
+            Stream stampedContent =
+                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    content, signatureFields, cancellationToken);
+
+            if (canSealPdfs is false)
+            {
+                return stampedContent;
+            }
+
+            await using (stampedContent)
+            {
+                return await this.signatureFieldOrchestrationService.SealPdfAsync(
+                    stampedContent, cancellationToken);
+            }
         }
     }
 }
