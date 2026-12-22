@@ -295,5 +295,32 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             actualApprovals.Should().ContainSingle()
                 .Which.Id.Should().Be(existingApproval.Id);
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldUpdateSignatureIdentityAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureIdentity signatureIdentity = CreateSignatureIdentity(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSignatureIdentityAsync(signatureIdentity, cancellationToken);
+            signatureIdentity.RevokedDate = DateTimeOffset.UtcNow;
+
+            // when
+            await storageBroker.UpdateSignatureIdentityAsync(signatureIdentity, cancellationToken);
+
+            SignatureIdentity actualSignatureIdentity =
+                await storageBroker.SelectSignatureIdentityByIdAsync(signatureIdentity.Id, cancellationToken);
+
+            // then
+            actualSignatureIdentity.RevokedDate.Should().BeCloseTo(
+                signatureIdentity.RevokedDate.Value, precision: TimeSpan.FromMilliseconds(1));
+        }
     }
 }

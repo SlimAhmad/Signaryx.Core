@@ -19,5 +19,9 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         ValueTask<SignatureIdentity> RetrieveSignatureIdentityByIdAsync(
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SignatureIdentity> ModifySignatureIdentityAsync(
+            SignatureIdentity signatureIdentity,
+            CancellationToken cancellationToken = default);
     }
 }

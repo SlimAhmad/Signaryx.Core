@@ -19,5 +19,9 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<SignatureIdentity> SelectSignatureIdentityByIdAsync(
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SignatureIdentity> UpdateSignatureIdentityAsync(
+            SignatureIdentity signatureIdentity,
+            CancellationToken cancellationToken = default);
     }
 }

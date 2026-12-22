@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities.Exceptions;
@@ -58,6 +59,52 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             Validate(
                 (Rule: await IsNotRecentAsync(signatureIdentity.CreatedDate),
                 Parameter: nameof(SignatureIdentity.CreatedDate)));
+        }
+
+        private async ValueTask ValidateSignatureIdentityOnModifyAsync(SignatureIdentity signatureIdentity)
+        {
+            ValidateSignatureIdentityIsNotNull(signatureIdentity);
+
+            Validate(
+                (Rule: IsInvalid(signatureIdentity.Id), Parameter: nameof(SignatureIdentity.Id)),
+
+                (Rule: IsInvalid(signatureIdentity.RevokedDate.GetValueOrDefault()),
+                Parameter: nameof(SignatureIdentity.RevokedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signatureIdentity.RevokedDate.Value),
+                Parameter: nameof(SignatureIdentity.RevokedDate)));
+        }
+
+        // An approval points to the signature it used, so only the revoked date may ever change.
+        private static void ValidateAgainstStorageSignatureIdentity(
+            SignatureIdentity signatureIdentity,
+            SignatureIdentity storageSignatureIdentity)
+        {
+            Validate(
+                (Rule: IsChanged(signatureIdentity.TenantId, storageSignatureIdentity.TenantId),
+                Parameter: nameof(SignatureIdentity.TenantId)),
+
+                (Rule: IsChanged(signatureIdentity.UserId, storageSignatureIdentity.UserId),
+                Parameter: nameof(SignatureIdentity.UserId)),
+
+                (Rule: IsChanged(signatureIdentity.Name, storageSignatureIdentity.Name),
+                Parameter: nameof(SignatureIdentity.Name)),
+
+                (Rule: IsChanged(signatureIdentity.Title, storageSignatureIdentity.Title),
+                Parameter: nameof(SignatureIdentity.Title)),
+
+                (Rule: IsChanged(signatureIdentity.Image, storageSignatureIdentity.Image),
+                Parameter: nameof(SignatureIdentity.Image)),
+
+                (Rule: IsChanged(signatureIdentity.EffectiveDate, storageSignatureIdentity.EffectiveDate),
+                Parameter: nameof(SignatureIdentity.EffectiveDate)),
+
+                (Rule: IsChanged(signatureIdentity.CreatedDate, storageSignatureIdentity.CreatedDate),
+                Parameter: nameof(SignatureIdentity.CreatedDate)),
+
+                (Rule: IsAlreadyRevoked(storageSignatureIdentity.RevokedDate),
+                Parameter: nameof(SignatureIdentity.RevokedDate)));
         }
 
         private static void ValidateSignatureIdentityId(Guid signatureIdentityId) =>
@@ -135,6 +182,24 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         {
             Condition = revokedDate is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
+        };
+
+        private static dynamic IsChanged(byte[] image, byte[] storageImage) => new
+        {
+            Condition = image.AsSpan().SequenceEqual(storageImage) is false,
+            Message = "Must not change"
+        };
+
+        private static dynamic IsAlreadyRevoked(DateTimeOffset? storageRevokedDate) => new
+        {
+            Condition = storageRevokedDate is not null,
+            Message = "Already revoked"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)

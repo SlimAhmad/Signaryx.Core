@@ -57,5 +57,24 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
 
             return maybeSignatureIdentity;
         }, cancellationToken);
+
+        public ValueTask<SignatureIdentity> ModifySignatureIdentityAsync(
+            SignatureIdentity signatureIdentity,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await ValidateSignatureIdentityOnModifyAsync(signatureIdentity);
+
+            SignatureIdentity maybeSignatureIdentity =
+                await this.storageBroker.SelectSignatureIdentityByIdAsync(
+                    signatureIdentity.Id, cancellationToken);
+
+            ValidateSignatureIdentityIsFound(maybeSignatureIdentity, signatureIdentity.Id);
+            ValidateAgainstStorageSignatureIdentity(signatureIdentity, maybeSignatureIdentity);
+
+            return await this.storageBroker.UpdateSignatureIdentityAsync(
+                signatureIdentity, cancellationToken);
+        }, cancellationToken);
     }
 }
