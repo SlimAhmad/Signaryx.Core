@@ -89,5 +89,21 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SigningSessions
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningSessionDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }
