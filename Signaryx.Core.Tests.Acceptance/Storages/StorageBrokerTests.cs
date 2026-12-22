@@ -744,6 +744,9 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 .Which.Id.Should().Be(existingAuditEvent.Id);
         }
 
+        private static byte[] CreateRandomImage() =>
+            [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. Guid.NewGuid().ToByteArray()];
+
         private static SignatureField CreateSignatureField(DateTimeOffset createdDate)
         {
             return new SignatureField
@@ -788,6 +791,62 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             actualSignatureFields.Should().ContainSingle()
                 .Which.Id.Should().Be(existingSignatureField.Id);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldUpdateSignatureFieldAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureField storageSignatureField = CreateSignatureField(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSignatureFieldAsync(storageSignatureField, cancellationToken);
+            SignatureField signatureField = storageSignatureField.DeepClone();
+            signatureField.Image = CreateRandomImage();
+            signatureField.SignedDate = DateTimeOffset.UtcNow;
+
+            // when
+            await storageBroker.UpdateSignatureFieldAsync(signatureField, storageSignatureField, cancellationToken);
+
+            SignatureField actualSignatureField =
+                await storageBroker.SignatureFields.SingleAsync(
+                    storedSignatureField => storedSignatureField.Id == signatureField.Id, cancellationToken);
+
+            // then
+            actualSignatureField.Image.Should().Equal(signatureField.Image);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowConcurrencyExceptionOnUpdateIfSignatureFieldWasSignedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SignatureField storageSignatureField = CreateSignatureField(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSignatureFieldAsync(storageSignatureField, cancellationToken);
+            SignatureField signatureField = storageSignatureField.DeepClone();
+            signatureField.Image = CreateRandomImage();
+            signatureField.SignedDate = DateTimeOffset.UtcNow;
+            await storageBroker.UpdateSignatureFieldAsync(signatureField, storageSignatureField, cancellationToken);
+
+            // when
+            ValueTask<SignatureField> updateSignatureFieldTask =
+                storageBroker.UpdateSignatureFieldAsync(signatureField, storageSignatureField, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateSignatureFieldTask.AsTask);
         }
     }
 }

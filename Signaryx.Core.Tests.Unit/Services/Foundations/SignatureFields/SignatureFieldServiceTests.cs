@@ -6,6 +6,7 @@
 using System;
 using System.Data.Common;
 using System.Linq.Expressions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
@@ -76,6 +77,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
                 .OnType<int>().Use(GetRandomNumber);
 
             return filler;
+        }
+
+        private static SignatureField CreateRandomModifiedSignatureField(DateTimeOffset modifiedDate)
+        {
+            SignatureField signatureField = CreateRandomSignatureField(modifiedDate.AddDays(-1));
+            signatureField.Image = CreateRandomImage();
+            signatureField.SignedDate = modifiedDate;
+
+            return signatureField;
+        }
+
+        private static SignatureField CreateStorageSignatureField(SignatureField modifiedSignatureField)
+        {
+            SignatureField storageSignatureField = modifiedSignatureField.DeepClone();
+            storageSignatureField.Image = null;
+            storageSignatureField.SignedDate = null;
+
+            return storageSignatureField;
         }
     }
 }

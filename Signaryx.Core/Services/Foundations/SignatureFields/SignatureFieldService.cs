@@ -53,5 +53,24 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             return await this.storageBroker.SelectSignatureFieldsBySigningSessionIdAsync(
                 signingSessionId, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SignatureField> ModifySignatureFieldAsync(
+            SignatureField signatureField,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await ValidateSignatureFieldOnModifyAsync(signatureField);
+
+            SignatureField maybeSignatureField =
+                await this.storageBroker.SelectSignatureFieldByIdAsync(
+                    signatureField.Id, cancellationToken);
+
+            ValidateSignatureFieldIsFound(maybeSignatureField, signatureField.Id);
+            ValidateAgainstStorageSignatureField(signatureField, maybeSignatureField);
+
+            return await this.storageBroker.UpdateSignatureFieldAsync(
+                signatureField, maybeSignatureField, cancellationToken);
+        }, cancellationToken);
     }
 }
