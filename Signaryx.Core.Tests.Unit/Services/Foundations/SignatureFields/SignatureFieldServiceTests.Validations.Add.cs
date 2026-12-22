@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -104,6 +105,64 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
             invalidSignatureFieldException.AddData(
                 key: nameof(SignatureField.CreatedDate),
                 values: "Required");
+
+            var expectedSignatureFieldValidationException =
+                new SignatureFieldValidationException(
+                    message: "Signature field validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureFieldException);
+
+            // when
+            ValueTask<SignatureField> addSignatureFieldTask =
+                this.signatureFieldService.AddSignatureFieldAsync(
+                    invalidSignatureField, randomCancellationToken);
+
+            SignatureFieldValidationException actualSignatureFieldValidationException =
+                await Assert.ThrowsAsync<SignatureFieldValidationException>(
+                    addSignatureFieldTask.AsTask);
+
+            // then
+            actualSignatureFieldValidationException.Should()
+                .BeEquivalentTo(expectedSignatureFieldValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureFieldAsync(
+                    It.IsAny<SignatureField>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureFieldValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Theory]
+        [InlineData(-0.01)]
+        [InlineData(double.NaN)]
+        public async Task ShouldThrowValidationExceptionOnAddIfPositionIsOffThePageAndLogItAsync(double invalidPosition)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SignatureField invalidSignatureField = CreateRandomSignatureField(GetRandomDateTimeOffset());
+            invalidSignatureField.Left = invalidPosition;
+            invalidSignatureField.Top = invalidPosition;
+
+            var invalidSignatureFieldException =
+                new InvalidSignatureFieldException(
+                    message: "Signature field is invalid, fix the errors and try again.");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.Left),
+                values: "Must be from 0 up to 1");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.Top),
+                values: "Must be from 0 up to 1");
 
             var expectedSignatureFieldValidationException =
                 new SignatureFieldValidationException(
