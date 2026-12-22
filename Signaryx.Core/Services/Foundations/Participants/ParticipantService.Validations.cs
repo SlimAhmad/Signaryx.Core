@@ -5,6 +5,7 @@
 
 using System;
 using System.Net.Mail;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
 
@@ -12,7 +13,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
 {
     internal partial class ParticipantService
     {
-        private static void ValidateParticipantOnAdd(Participant participant)
+        private async ValueTask ValidateParticipantOnAddAsync(Participant participant)
         {
             ValidateParticipantIsNotNull(participant);
 
@@ -37,6 +38,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsNotPending(participant.Status), Parameter: nameof(Participant.Status)),
                 (Rule: IsCompleted(participant.CompletedDate),
                 Parameter: nameof(Participant.CompletedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(participant.CreatedDate),
+                Parameter: nameof(Participant.CreatedDate)));
         }
 
         private static void ValidateParticipantIsNotNull(Participant participant)
@@ -98,6 +103,20 @@ namespace Signaryx.Core.Services.Foundations.Participants
             Condition = completedDate is not null,
             Message = "Must be empty when added"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
