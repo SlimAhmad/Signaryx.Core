@@ -77,6 +77,15 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 Parameter: nameof(SignatureField.SignedDate)));
         }
 
+        private static void ValidateSignatureFieldIsFound(SignatureField maybeSignatureField, Guid signatureFieldId)
+        {
+            if (maybeSignatureField is null)
+            {
+                throw new NotFoundSignatureFieldException(
+                    message: $"Signature field with id {signatureFieldId} was not found.");
+            }
+        }
+
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
         {
             if (signatureField is null)

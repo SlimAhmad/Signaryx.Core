@@ -34,6 +34,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSignatureFieldException);
             }
+            catch (NotFoundSignatureFieldException notFoundSignatureFieldException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundSignatureFieldException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageSignatureFieldException =

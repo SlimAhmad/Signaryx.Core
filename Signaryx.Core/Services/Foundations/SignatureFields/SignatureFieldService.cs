@@ -61,12 +61,14 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         {
             await ValidateSignatureFieldOnModifyAsync(signatureField);
 
-            SignatureField storageSignatureField =
+            SignatureField maybeSignatureField =
                 await this.storageBroker.SelectSignatureFieldByIdAsync(
                     signatureField.Id, cancellationToken);
 
+            ValidateSignatureFieldIsFound(maybeSignatureField, signatureField.Id);
+
             return await this.storageBroker.UpdateSignatureFieldAsync(
-                signatureField, storageSignatureField, cancellationToken);
+                signatureField, maybeSignatureField, cancellationToken);
         }, cancellationToken);
     }
 }
