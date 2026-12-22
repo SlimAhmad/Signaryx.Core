@@ -106,7 +106,10 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 Parameter: nameof(SigningCode.CreatedDate)),
 
                 (Rule: IsAlreadyUsed(storageSigningCode.Status),
-                Parameter: nameof(SigningCode.Status)));
+                Parameter: nameof(SigningCode.Status)),
+
+                (Rule: IsNotCounted(signingCode, storageSigningCode),
+                Parameter: nameof(SigningCode.FailedAttempts)));
         }
 
         private static void ValidateSigningCodeIsNotNull(SigningCode signingCode)
@@ -171,6 +174,20 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             Condition = storageStatus != SigningCodeStatus.Pending,
             Message = "Already used"
         };
+
+        private static dynamic IsNotCounted(SigningCode signingCode, SigningCode storageSigningCode)
+        {
+            int newFailedAttempts =
+                signingCode.Status == SigningCodeStatus.Used ? 0 : 1;
+
+            return new
+            {
+                Condition = storageSigningCode.Status == SigningCodeStatus.Pending
+                    && signingCode.FailedAttempts != storageSigningCode.FailedAttempts + newFailedAttempts,
+
+                Message = "Must go up by 1 after a wrong code only"
+            };
+        }
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
         {
