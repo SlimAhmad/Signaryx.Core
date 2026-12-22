@@ -133,7 +133,17 @@ namespace Signaryx.Core.Services.Processings.Participants
                 await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
 
-            return participants.SingleOrDefault(existing => existing.Id == participantId);
+            return FindSigner(participants, participantId);
         }, cancellationToken);
+
+        private static Participant FindSigner(List<Participant> participants, Guid participantId)
+        {
+            Participant participant =
+                participants.SingleOrDefault(existing => existing.Id == participantId);
+
+            ValidateParticipantIsFound(participant, participantId);
+
+            return participant;
+        }
     }
 }
