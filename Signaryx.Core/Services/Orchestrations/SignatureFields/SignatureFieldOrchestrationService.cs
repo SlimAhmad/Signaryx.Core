@@ -139,5 +139,30 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
 
             return signatureFields;
         }, cancellationToken);
+
+        public ValueTask<List<SignatureField>> SignSignatureFieldsAsync(
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSignatureFieldsAreNotNull(signatureFields);
+
+            DateTimeOffset signedDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            var signedSignatureFields = new List<SignatureField>();
+
+            foreach (SignatureField signatureField in signatureFields)
+            {
+                signatureField.SignedDate = signedDate;
+
+                signedSignatureFields.Add(
+                    await this.signatureFieldService.ModifySignatureFieldAsync(
+                        signatureField, cancellationToken));
+            }
+
+            return signedSignatureFields;
+        }, cancellationToken);
     }
 }
