@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -54,6 +55,55 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
             // then
             actualException.Should()
                 .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnRetrieveSignerIfParticipantIsNotFoundAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            Guid someParticipantId = Guid.NewGuid();
+            List<Participant> otherParticipants = [CreateRandomParticipant(someSigningSessionId)];
+
+            var notFoundParticipantProcessingException =
+                new NotFoundParticipantProcessingException(
+                    message: $"Participant with id {someParticipantId} was not found in this signing session.");
+
+            var expectedException =
+                new ParticipantProcessingValidationException(
+                    message: "Participant processing validation error occurred, fix the errors and try again.",
+                    innerException: notFoundParticipantProcessingException);
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(otherParticipants);
+
+            // when
+            ValueTask<Participant> retrieveSignerTask =
+                this.participantProcessingService.RetrieveSignerAsync(
+                    someSigningSessionId, someParticipantId, randomCancellationToken);
+
+            ParticipantProcessingValidationException actualException =
+                await Assert.ThrowsAsync<ParticipantProcessingValidationException>(
+                    retrieveSignerTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
 
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
