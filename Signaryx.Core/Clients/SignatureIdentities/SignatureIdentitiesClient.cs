@@ -21,12 +21,27 @@ namespace Signaryx.Core.Clients.SignatureIdentities
 
         public async ValueTask<SignatureIdentity> AddSignatureIdentityAsync(
             SignatureIdentity signatureIdentity,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.AddSignatureIdentityAsync(signatureIdentity, cancellationToken));
+        }
 
         public async ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(Func<ISignatureIdentityProcessingService, ValueTask<T>> operation)
+        {
+            await using AsyncServiceScope serviceScope =
+                this.serviceScopeFactory.CreateAsyncScope();
+
+            ISignatureIdentityProcessingService signatureIdentityProcessingService =
+                serviceScope.ServiceProvider.GetRequiredService<ISignatureIdentityProcessingService>();
+
+            return await operation(signatureIdentityProcessingService);
+        }
     }
 }
