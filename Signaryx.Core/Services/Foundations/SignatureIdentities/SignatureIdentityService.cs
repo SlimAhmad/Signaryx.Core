@@ -58,9 +58,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             return maybeSignatureIdentity;
         }, cancellationToken);
 
-        public ValueTask<SignatureIdentity> ModifySignatureIdentityAsync(
+        public async ValueTask<SignatureIdentity> ModifySignatureIdentityAsync(
             SignatureIdentity signatureIdentity,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.storageBroker.UpdateSignatureIdentityAsync(
+                signatureIdentity, cancellationToken);
+        }
     }
 }
