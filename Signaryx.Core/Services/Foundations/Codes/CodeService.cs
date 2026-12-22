@@ -49,6 +49,7 @@ namespace Signaryx.Core.Services.Foundations.Codes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateOnVerify(code, hash);
 
             return await this.codeBroker.VerifyCodeAsync(code, hash, cancellationToken);
