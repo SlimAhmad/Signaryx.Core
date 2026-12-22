@@ -23,6 +23,10 @@ namespace Signaryx.Core.Services.Foundations.Codes
             {
                 return await returningFunction();
             }
+            catch (InvalidCodeException invalidCodeException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidCodeException);
+            }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
@@ -52,6 +56,19 @@ namespace Signaryx.Core.Services.Foundations.Codes
             await this.loggingBroker.LogErrorAsync(codeServiceException);
 
             return codeServiceException;
+        }
+
+        private async ValueTask<CodeValidationException>
+            CreateAndLogValidationExceptionAsync(Xeption exception)
+        {
+            var codeValidationException =
+                new CodeValidationException(
+                    message: "Code validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(codeValidationException);
+
+            return codeValidationException;
         }
     }
 }

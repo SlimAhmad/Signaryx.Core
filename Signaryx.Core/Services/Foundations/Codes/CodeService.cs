@@ -32,11 +32,14 @@ namespace Signaryx.Core.Services.Foundations.Codes
             return await this.codeBroker.GenerateCodeAsync(cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<string> HashCodeAsync(
+        public ValueTask<string> HashCodeAsync(
             string code,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateCode(code);
+
             return await this.codeBroker.HashCodeAsync(code, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
