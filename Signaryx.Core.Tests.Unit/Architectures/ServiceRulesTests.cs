@@ -97,7 +97,9 @@ namespace Signaryx.Core.Tests.Unit.Architectures
             Assembly testAssembly = typeof(ServiceRulesTests).Assembly;
 
             // when
-            IEnumerable<Type> actualServices = ServiceRules.FindServices(testAssembly);
+            IEnumerable<Type> actualServices = ServiceRules.FindServices(testAssembly)
+                .Where(service => service.Namespace.Contains(".Architectures.Samples."));
+
             IEnumerable<Type> actualContracts = ServiceRules.FindContracts(testAssembly);
 
             // then

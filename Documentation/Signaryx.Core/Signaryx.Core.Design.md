@@ -99,7 +99,8 @@ engine and its migrations.
   brokers are the exception.
 - Services check the token before validating or calling a dependency, and pass it on.
 - A cancellation the caller asked for is rethrown as `OperationCanceledException`, not wrapped or logged.
-- A cancellation the caller did not ask for is a timeout and becomes a dependency exception.
+- A cancellation the caller did not ask for is a timeout and becomes a dependency exception. Services tell the two
+  apart by the caller's own token, because a vendor client can cancel with a token of its own.
 - After a provider accepts a request, saving its reference ignores the caller's token. Otherwise a
   cancelled call could leave a live signing request that Signaryx has no record of.
 
