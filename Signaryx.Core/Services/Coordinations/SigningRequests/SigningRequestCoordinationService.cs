@@ -38,6 +38,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningSessionIsNotNull(signingSession);
 
             Document document =
