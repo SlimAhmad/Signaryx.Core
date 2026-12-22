@@ -93,6 +93,10 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutAuditEventException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedAuditEventServiceException =
