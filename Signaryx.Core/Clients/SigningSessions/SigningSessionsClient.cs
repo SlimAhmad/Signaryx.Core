@@ -76,8 +76,11 @@ namespace Signaryx.Core.Clients.SigningSessions
         public async ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RetrieveAuditTrailAsync(tenantId, signingSessionId, cancellationToken));
+        }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(Func<ISigningRequestCoordinationService, ValueTask<T>> operation)
