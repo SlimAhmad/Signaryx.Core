@@ -59,6 +59,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await ValidateParticipantOnModifyAsync(participant);
 
             Participant maybeParticipant =
