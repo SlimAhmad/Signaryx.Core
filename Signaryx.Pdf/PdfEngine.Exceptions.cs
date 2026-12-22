@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs.Exceptions;
@@ -29,12 +30,34 @@ namespace Signaryx.Pdf
             {
                 throw CreateValidationException(invalidPdfStampException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                var failedPdfEngineException =
+                    new FailedPdfEngineException(
+                        message: "Failed PDF engine error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw CreateDependencyException(failedPdfEngineException);
+            }
         }
 
         private static PdfEngineValidationException CreateValidationException(Xeption exception)
         {
             return new PdfEngineValidationException(
                 message: "PDF engine validation error occurred, fix the errors and try again.",
+                innerException: exception,
+                data: exception.Data);
+        }
+
+        private static PdfEngineDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new PdfEngineDependencyException(
+                message: "PDF engine dependency error occurred, contact support.",
                 innerException: exception,
                 data: exception.Data);
         }
