@@ -62,5 +62,51 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnRecordIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSigningSessionId = Guid.NewGuid();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(someSigningSessionId);
+
+            var expectedException =
+                new AuditEventProcessingDependencyException(
+                    message: "Audit event processing dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.auditEventServiceMock.Setup(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<AuditEvent> recordAuditEventTask =
+                this.auditEventProcessingService.RecordAuditEventAsync(
+                    someAuditEvent, randomCancellationToken);
+
+            AuditEventProcessingDependencyException actualException =
+                await Assert.ThrowsAsync<AuditEventProcessingDependencyException>(
+                    recordAuditEventTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.auditEventServiceMock.Verify(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }

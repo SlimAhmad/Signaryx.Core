@@ -138,5 +138,21 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new AuditEventDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new AuditEventServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }
