@@ -27,6 +27,10 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             {
                 throw await CreateAndLogValidationExceptionAsync(nullApprovalCoordinationException);
             }
+            catch (InvalidApprovalCoordinationException invalidApprovalCoordinationException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidApprovalCoordinationException);
+            }
         }
 
         private async ValueTask<ApprovalCoordinationValidationException>

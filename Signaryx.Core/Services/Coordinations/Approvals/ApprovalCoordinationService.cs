@@ -45,6 +45,7 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
         {
             ValidateIsNotNull(approval, name: "Approval");
             ValidateIsNotNull(stamp, name: "PDF stamp");
+            ValidateStampedDocumentId(stampedDocumentId);
 
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
