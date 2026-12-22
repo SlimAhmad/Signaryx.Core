@@ -79,6 +79,11 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             {
                 throw await CreateAndLogDependencyExceptionAsync(documentServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedDocumentOrchestrationServiceException =
