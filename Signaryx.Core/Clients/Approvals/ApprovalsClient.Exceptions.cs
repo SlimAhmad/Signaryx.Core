@@ -38,6 +38,11 @@ namespace Signaryx.Core.Clients.Approvals
             {
                 throw CreateDependencyException(approvalCoordinationServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 var failedApprovalClientServiceException =
