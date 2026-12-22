@@ -332,5 +332,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(randomDateTimeOffset);
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedAuditEventServiceException =
+                new FailedAuditEventServiceException(
+                    message: "Failed audit event service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedAuditEventServiceException =
+                new AuditEventServiceException(
+                    message: "Audit event service error occurred, contact support.",
+                    innerException: failedAuditEventServiceException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertAuditEventAsync(someAuditEvent, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<AuditEvent> addAuditEventTask =
+                this.auditEventService.AddAuditEventAsync(
+                    someAuditEvent, randomCancellationToken);
+
+            AuditEventServiceException actualAuditEventServiceException =
+                await Assert.ThrowsAsync<AuditEventServiceException>(
+                    addAuditEventTask.AsTask);
+
+            // then
+            actualAuditEventServiceException.Should()
+                .BeEquivalentTo(expectedAuditEventServiceException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertAuditEventAsync(someAuditEvent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedAuditEventServiceException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
