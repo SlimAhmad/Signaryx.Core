@@ -84,5 +84,34 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnFalseIfThereAreNoParticipantsAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputSigningSessionId = Guid.NewGuid();
+            List<Participant> noParticipants = [];
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(noParticipants);
+
+            // when
+            bool actualResult =
+                await this.participantProcessingService.HaveAllParticipantsSignedAsync(
+                    inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualResult.Should().BeFalse();
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
