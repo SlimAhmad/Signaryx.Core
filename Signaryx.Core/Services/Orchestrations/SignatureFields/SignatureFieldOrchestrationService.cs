@@ -3,8 +3,10 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs;
@@ -91,5 +93,34 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
                 Height = signatureField.Height
             };
         }
+
+        public ValueTask<List<SignatureField>> EnsureSignatureFieldsAsync(
+            Guid signingSessionId,
+            List<SignatureField> signatureFields,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSignatureFieldsAreNotNull(signatureFields);
+
+            List<SignatureField> existingSignatureFields =
+                await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateExistingSignatureFields(signatureFields, existingSignatureFields);
+
+            IEnumerable<SignatureField> missingSignatureFields =
+                signatureFields.ExceptBy(
+                    existingSignatureFields.Select(existingSignatureField => existingSignatureField.Id),
+                    signatureField => signatureField.Id);
+
+            foreach (SignatureField signatureField in missingSignatureFields)
+            {
+                await this.signatureFieldService.AddSignatureFieldAsync(
+                    signatureField, cancellationToken);
+            }
+
+            return signatureFields;
+        }, cancellationToken);
     }
 }

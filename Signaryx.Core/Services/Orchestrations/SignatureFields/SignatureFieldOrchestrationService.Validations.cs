@@ -40,6 +40,39 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             Message = "At least one is required"
         };
 
+        // A repeated request finishes the first one, so it can't move, add to or leave out what was stored.
+        private static void ValidateExistingSignatureFields(
+            List<SignatureField> signatureFields,
+            List<SignatureField> existingSignatureFields)
+        {
+            Validate(
+                (Rule: IsNotSame(signatureFields, existingSignatureFields),
+                Parameter: nameof(signatureFields)));
+        }
+
+        private static dynamic IsNotSame(
+            List<SignatureField> signatureFields,
+            List<SignatureField> existingSignatureFields) => new
+        {
+            Condition = existingSignatureFields.All(existingSignatureField =>
+                signatureFields.Any(signatureField =>
+                    IsSame(signatureField, existingSignatureField))) is false,
+
+            Message = "Do not match the ones the session already has"
+        };
+
+        private static bool IsSame(SignatureField signatureField, SignatureField existingSignatureField)
+        {
+            return signatureField.Id == existingSignatureField.Id
+                && signatureField.TenantId == existingSignatureField.TenantId
+                && signatureField.ParticipantId == existingSignatureField.ParticipantId
+                && signatureField.PageNumber == existingSignatureField.PageNumber
+                && signatureField.Left == existingSignatureField.Left
+                && signatureField.Top == existingSignatureField.Top
+                && signatureField.Width == existingSignatureField.Width
+                && signatureField.Height == existingSignatureField.Height;
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSignatureFieldOrchestrationException =
