@@ -4,8 +4,10 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 
 namespace Signaryx.Core.Services.Coordinations.SigningCompletions
@@ -15,6 +17,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
         ValueTask<Document> CreateSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<PdfSignature>> CheckDocumentSignaturesAsync(
+            Guid tenantId,
+            Guid documentId,
             CancellationToken cancellationToken = default);
     }
 }

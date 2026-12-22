@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -101,6 +102,25 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
 
             return await this.documentOrchestrationService.AddDocumentAsync(
                 newDocument, signedContent, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<List<PdfSignature>> CheckDocumentSignaturesAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(documentId, cancellationToken);
+
+            ValidateTenant(document, tenantId);
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(document, cancellationToken);
+
+            return await this.signatureFieldOrchestrationService.CheckPdfSignaturesAsync(content, cancellationToken);
         }, cancellationToken);
 
         private async ValueTask<Document> CreateNextVersionAsync(
