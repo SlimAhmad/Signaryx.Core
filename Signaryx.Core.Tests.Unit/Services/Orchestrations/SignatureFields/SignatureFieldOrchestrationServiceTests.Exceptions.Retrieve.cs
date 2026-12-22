@@ -199,5 +199,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+            var sequence = new MockSequence();
+
+            // when
+            ValueTask<List<SignatureField>> retrieveSignatureFieldsTask =
+                this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
+                    someTenantId, someSigningSessionId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                retrieveSignatureFieldsTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
