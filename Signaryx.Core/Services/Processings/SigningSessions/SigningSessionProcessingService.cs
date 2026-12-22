@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -29,9 +28,12 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningSession> EnsureSigningSessionAsync(
+        public async ValueTask<SigningSession> EnsureSigningSessionAsync(
             SigningSession signingSession,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingSessionService.AddSigningSessionAsync(
+                signingSession, cancellationToken);
+        }
     }
 }
