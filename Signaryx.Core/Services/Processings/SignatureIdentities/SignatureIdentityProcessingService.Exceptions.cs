@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
@@ -44,6 +45,17 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             {
                 throw await CreateAndLogDependencyExceptionAsync(signatureIdentityServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSignatureIdentityProcessingServiceException =
+                    new FailedSignatureIdentityProcessingServiceException(
+                        message: "Failed signature identity processing service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSignatureIdentityProcessingServiceException);
+            }
         }
 
         private async ValueTask<SignatureIdentityProcessingValidationException>
@@ -84,6 +96,19 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             await this.loggingBroker.LogErrorAsync(signatureIdentityProcessingDependencyException);
 
             return signatureIdentityProcessingDependencyException;
+        }
+
+        private async ValueTask<SignatureIdentityProcessingServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signatureIdentityProcessingServiceException =
+                new SignatureIdentityProcessingServiceException(
+                    message: "Signature identity processing service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureIdentityProcessingServiceException);
+
+            return signatureIdentityProcessingServiceException;
         }
     }
 }
