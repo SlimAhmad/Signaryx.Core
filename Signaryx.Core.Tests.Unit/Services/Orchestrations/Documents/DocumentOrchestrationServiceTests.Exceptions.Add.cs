@@ -208,5 +208,28 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
             this.documentServiceMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnAddIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Document someDocument = CreateRandomDocument();
+            Stream someContent = CreateRandomStream();
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentOrchestrationService.AddDocumentAsync(
+                    someDocument, someContent, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                addDocumentTask.AsTask);
+
+            this.hashServiceMock.VerifyNoOtherCalls();
+            this.fileServiceMock.VerifyNoOtherCalls();
+            this.documentServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
