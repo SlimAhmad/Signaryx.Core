@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.SigningCompletions.Exceptions;
@@ -77,6 +78,17 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             {
                 throw await CreateAndLogDependencyExceptionAsync(signatureFieldOrchestrationServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningCompletionCoordinationServiceException =
+                    new FailedSigningCompletionCoordinationServiceException(
+                        message: "Failed signing completion coordination service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningCompletionCoordinationServiceException);
+            }
         }
 
         private async ValueTask<SigningCompletionCoordinationValidationException>
@@ -116,6 +128,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             await this.loggingBroker.LogErrorAsync(signingCompletionCoordinationDependencyException);
 
             return signingCompletionCoordinationDependencyException;
+        }
+
+        private async ValueTask<SigningCompletionCoordinationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingCompletionCoordinationServiceException =
+                new SigningCompletionCoordinationServiceException(
+                    message: "Signing completion coordination service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingCompletionCoordinationServiceException);
+
+            return signingCompletionCoordinationServiceException;
         }
     }
 }
