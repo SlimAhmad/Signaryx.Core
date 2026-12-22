@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -52,6 +53,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 await this.auditEventProcessingService.RetrieveAuditTrailAsync(
                     ensuredSigningSession.Id, cancellationToken);
 
+            if (IsCreationComplete(auditTrail))
+            {
+                return ensuredSigningSession;
+            }
+
             await this.participantProcessingService.EnsureParticipantsAsync(
                 ensuredSigningSession.Id, participants, cancellationToken);
 
@@ -69,5 +75,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return ensuredSigningSession;
         }
+
+        private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
+            auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
     }
 }
