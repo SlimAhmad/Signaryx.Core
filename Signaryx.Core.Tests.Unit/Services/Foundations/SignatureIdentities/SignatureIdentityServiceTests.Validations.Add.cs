@@ -65,7 +65,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task ShouldThrowValidationExceptionOnAddIfSignatureIdentityIsInvalidAndLogItAsync(string invalidText)
+        public async Task ShouldThrowValidationExceptionOnAddIfSignatureIdentityIsInvalidAndLogItAsync(
+            string invalidText)
         {
             // given
             CancellationToken randomCancellationToken =
@@ -149,7 +150,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
-            SignatureIdentity invalidSignatureIdentity = CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
+            SignatureIdentity invalidSignatureIdentity =
+                CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
             invalidSignatureIdentity.UserId = GetRandomStringWithLengthOf(256);
             invalidSignatureIdentity.Name = GetRandomStringWithLengthOf(256);
             invalidSignatureIdentity.Title = GetRandomStringWithLengthOf(256);
@@ -210,7 +212,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
-            SignatureIdentity invalidSignatureIdentity = CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
+            SignatureIdentity invalidSignatureIdentity =
+                CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
             invalidSignatureIdentity.Image = Guid.NewGuid().ToByteArray();
 
             var invalidSignatureIdentityException =
@@ -261,7 +264,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
-            SignatureIdentity invalidSignatureIdentity = CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
+            SignatureIdentity invalidSignatureIdentity =
+                CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
             byte[] invalidImage = CreateRandomImage();
             Array.Resize(ref invalidImage, newSize: (1024 * 1024) + 1);
             invalidSignatureIdentity.Image = invalidImage;
@@ -314,7 +318,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
-            SignatureIdentity invalidSignatureIdentity = CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
+            SignatureIdentity invalidSignatureIdentity =
+                CreateRandomSignatureIdentity(GetRandomDateTimeOffset());
             invalidSignatureIdentity.RevokedDate = GetRandomDateTimeOffset();
 
             var invalidSignatureIdentityException =

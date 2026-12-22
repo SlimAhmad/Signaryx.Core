@@ -18,28 +18,40 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
 
             Validate(
                 (Rule: IsInvalid(signatureIdentity.Id), Parameter: nameof(SignatureIdentity.Id)),
+
                 (Rule: IsInvalid(signatureIdentity.TenantId),
                 Parameter: nameof(SignatureIdentity.TenantId)),
+
                 (Rule: IsInvalid(signatureIdentity.UserId),
                 Parameter: nameof(SignatureIdentity.UserId)),
+
                 (Rule: IsInvalid(signatureIdentity.Name),
                 Parameter: nameof(SignatureIdentity.Name)),
+
                 (Rule: IsInvalid(signatureIdentity.Image),
                 Parameter: nameof(SignatureIdentity.Image)),
+
                 (Rule: IsInvalid(signatureIdentity.EffectiveDate),
                 Parameter: nameof(SignatureIdentity.EffectiveDate)),
+
                 (Rule: IsInvalid(signatureIdentity.CreatedDate),
                 Parameter: nameof(SignatureIdentity.CreatedDate)),
+
                 (Rule: IsLongerThan(signatureIdentity.UserId, maxLength: 255),
                 Parameter: nameof(SignatureIdentity.UserId)),
+
                 (Rule: IsLongerThan(signatureIdentity.Name, maxLength: 255),
                 Parameter: nameof(SignatureIdentity.Name)),
+
                 (Rule: IsLongerThan(signatureIdentity.Title, maxLength: 255),
                 Parameter: nameof(SignatureIdentity.Title)),
+
                 (Rule: IsNotSupported(signatureIdentity.Image),
                 Parameter: nameof(SignatureIdentity.Image)),
+
                 (Rule: IsTooLarge(signatureIdentity.Image),
                 Parameter: nameof(SignatureIdentity.Image)),
+
                 (Rule: IsRevoked(signatureIdentity.RevokedDate),
                 Parameter: nameof(SignatureIdentity.RevokedDate)));
 
