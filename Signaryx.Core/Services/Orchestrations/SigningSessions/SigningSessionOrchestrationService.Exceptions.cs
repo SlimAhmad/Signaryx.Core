@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
@@ -81,6 +82,17 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             {
                 throw await CreateAndLogDependencyExceptionAsync(auditEventProcessingServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningSessionOrchestrationServiceException =
+                    new FailedSigningSessionOrchestrationServiceException(
+                        message: "Failed signing session orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningSessionOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SigningSessionOrchestrationValidationException>
@@ -120,6 +132,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionOrchestrationDependencyException);
 
             return signingSessionOrchestrationDependencyException;
+        }
+
+        private async ValueTask<SigningSessionOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingSessionOrchestrationServiceException =
+                new SigningSessionOrchestrationServiceException(
+                    message: "Signing session orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionOrchestrationServiceException);
+
+            return signingSessionOrchestrationServiceException;
         }
     }
 }
