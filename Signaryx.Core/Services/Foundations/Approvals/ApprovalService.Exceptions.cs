@@ -93,6 +93,10 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutApprovalException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedApprovalServiceException =
