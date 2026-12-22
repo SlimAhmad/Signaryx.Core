@@ -130,5 +130,33 @@ namespace Signaryx.Core.Tests.Unit.Clients.Approvals
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnApproveIfCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            var someApproval = new Approval();
+            var someStamp = new PdfStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+            var expectedException = new OperationCanceledException();
+
+            this.approvalCoordinationServiceMock.Setup(service =>
+                service.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, canceledToken))
+                        .ThrowsAsync(expectedException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalsClient.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, canceledToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+        }
     }
 }
