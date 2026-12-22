@@ -22,5 +22,9 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> StartSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }
