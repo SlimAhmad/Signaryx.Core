@@ -26,8 +26,11 @@ namespace Signaryx.Core.Clients.SigningSessions
         public async ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.CreateSigningSessionAsync(signingSession, participants, cancellationToken));
+        }
 
         public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
             Guid tenantId,
@@ -60,5 +63,17 @@ namespace Signaryx.Core.Clients.SigningSessions
             Guid signingSessionId,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(Func<ISigningRequestCoordinationService, ValueTask<T>> operation)
+        {
+            await using AsyncServiceScope serviceScope =
+                this.serviceScopeFactory.CreateAsyncScope();
+
+            ISigningRequestCoordinationService signingRequestCoordinationService =
+                serviceScope.ServiceProvider.GetRequiredService<ISigningRequestCoordinationService>();
+
+            return await operation(signingRequestCoordinationService);
+        }
     }
 }
