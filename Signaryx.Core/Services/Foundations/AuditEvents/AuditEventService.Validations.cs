@@ -5,6 +5,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
 
@@ -12,7 +13,7 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
 {
     internal partial class AuditEventService
     {
-        private static void ValidateAuditEventOnAdd(AuditEvent auditEvent)
+        private async ValueTask ValidateAuditEventOnAddAsync(AuditEvent auditEvent)
         {
             ValidateAuditEventIsNotNull(auditEvent);
 
@@ -41,6 +42,10 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 Parameter: nameof(AuditEvent.PreviousHash)),
                 (Rule: IsMissing(auditEvent.PreviousHash, auditEvent.SequenceNumber),
                 Parameter: nameof(AuditEvent.PreviousHash)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(auditEvent.CreatedDate),
+                Parameter: nameof(AuditEvent.CreatedDate)));
         }
 
         private static void ValidateAuditEventIsNotNull(AuditEvent auditEvent)
@@ -102,6 +107,20 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             Condition = sequenceNumber > 1 && IsSha256Hash(previousHash) is false,
             Message = "Must be the hash of the event before it"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
