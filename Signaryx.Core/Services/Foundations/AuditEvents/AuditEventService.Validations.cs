@@ -60,6 +60,9 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 Parameter: nameof(AuditEvent.CreatedDate)));
         }
 
+        private static void ValidateSigningSessionId(Guid signingSessionId) =>
+            Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(AuditEvent.SigningSessionId)));
+
         private static void ValidateAuditEventIsNotNull(AuditEvent auditEvent)
         {
             if (auditEvent is null)

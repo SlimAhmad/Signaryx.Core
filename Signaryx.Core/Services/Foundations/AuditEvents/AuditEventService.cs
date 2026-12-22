@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -38,6 +40,18 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
 
             return await this.storageBroker.InsertAuditEventAsync(
                 auditEvent, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<List<AuditEvent>> RetrieveAuditEventsBySigningSessionIdAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningSessionId(signingSessionId);
+
+            return await this.storageBroker.SelectAuditEventsBySigningSessionIdAsync(
+                signingSessionId, cancellationToken);
         }, cancellationToken);
     }
 }
