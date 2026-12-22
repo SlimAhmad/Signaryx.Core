@@ -51,6 +51,22 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     stampingOrchestrationDependencyValidationException);
             }
+            catch (DocumentOrchestrationDependencyException documentOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationDependencyException);
+            }
+            catch (DocumentOrchestrationServiceException documentOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationServiceException);
+            }
+            catch (StampingOrchestrationDependencyException stampingOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(stampingOrchestrationDependencyException);
+            }
+            catch (StampingOrchestrationServiceException stampingOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(stampingOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<ApprovalCoordinationValidationException>
@@ -77,6 +93,19 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             await this.loggingBroker.LogErrorAsync(approvalCoordinationDependencyValidationException);
 
             return approvalCoordinationDependencyValidationException;
+        }
+
+        private async ValueTask<ApprovalCoordinationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var approvalCoordinationDependencyException =
+                new ApprovalCoordinationDependencyException(
+                    message: "Approval coordination dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(approvalCoordinationDependencyException);
+
+            return approvalCoordinationDependencyException;
         }
     }
 }
