@@ -41,12 +41,15 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 document, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Document> RetrieveDocumentByIdAsync(
+        public ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateDocumentId(documentId);
+
             return await this.storageBroker.SelectDocumentByIdAsync(
                 documentId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }

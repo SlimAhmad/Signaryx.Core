@@ -50,6 +50,9 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 Parameter: nameof(Document.CreatedDate)));
         }
 
+        private static void ValidateDocumentId(Guid documentId) =>
+            Validate((Rule: IsInvalid(documentId), Parameter: nameof(Document.Id)));
+
         private static void ValidateDocumentIsNotNull(Document document)
         {
             if (document is null)
