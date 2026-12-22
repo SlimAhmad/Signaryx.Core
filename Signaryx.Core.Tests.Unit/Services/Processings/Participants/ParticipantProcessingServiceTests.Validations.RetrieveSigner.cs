@@ -116,7 +116,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
         [Theory]
         [InlineData(ParticipantStatus.Signed)]
         [InlineData(ParticipantStatus.Declined)]
-        public async Task ShouldThrowValidationExceptionOnRetrieveSignerIfAlreadyCompletedAndLogItAsync(ParticipantStatus invalidStatus)
+        public async Task ShouldThrowValidationExceptionOnRetrieveSignerIfAlreadyCompletedAndLogItAsync(
+            ParticipantStatus invalidStatus)
         {
             // given
             CancellationToken randomCancellationToken =
