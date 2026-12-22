@@ -19,6 +19,13 @@ namespace Signaryx.Core.Services.Foundations.Codes
             Message = "Required"
         };
 
+        private static void ValidateOnVerify(string code, string hash)
+        {
+            Validate(
+                (Rule: IsInvalid(code), Parameter: nameof(code)),
+                (Rule: IsInvalid(hash), Parameter: nameof(hash)));
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidCodeException =

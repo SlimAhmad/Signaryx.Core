@@ -43,12 +43,15 @@ namespace Signaryx.Core.Services.Foundations.Codes
             return await this.codeBroker.HashCodeAsync(code, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<bool> VerifyCodeAsync(
+        public ValueTask<bool> VerifyCodeAsync(
             string code,
             string hash,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateOnVerify(code, hash);
+
             return await this.codeBroker.VerifyCodeAsync(code, hash, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
