@@ -144,6 +144,13 @@ namespace Signaryx.Core.Services.Processings.Participants
             Message = "Confirm a one-time code first"
         };
 
+        private static void ValidateIds(Guid signingSessionId, Guid participantId)
+        {
+            Validate(
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)),
+                (Rule: IsInvalid(participantId), Parameter: nameof(Participant.Id)));
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =
