@@ -191,5 +191,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveTrailIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            // when
+            ValueTask<List<AuditEvent>> retrieveAuditTrailTask =
+                this.auditEventProcessingService.RetrieveAuditTrailAsync(
+                    someSigningSessionId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                retrieveAuditTrailTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
