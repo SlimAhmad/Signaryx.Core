@@ -1,0 +1,59 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Brokers.DateTimes;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
+using Signaryx.Core.Services.Foundations.SigningSessions;
+
+namespace Signaryx.Core.Services.Processings.SigningSessions
+{
+    internal partial class SigningSessionProcessingService : ISigningSessionProcessingService
+    {
+        private readonly ISigningSessionService signingSessionService;
+        private readonly IDateTimeBroker dateTimeBroker;
+        private readonly ILoggingBroker loggingBroker;
+
+        public SigningSessionProcessingService(
+            ISigningSessionService signingSessionService,
+            IDateTimeBroker dateTimeBroker,
+            ILoggingBroker loggingBroker)
+        {
+            this.signingSessionService = signingSessionService;
+            this.dateTimeBroker = dateTimeBroker;
+            this.loggingBroker = loggingBroker;
+        }
+
+        public ValueTask<SigningSession> EnsureSigningSessionAsync(
+            SigningSession signingSession,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningSessionIsNotNull(signingSession);
+
+            try
+            {
+                return await this.signingSessionService.AddSigningSessionAsync(
+                    signingSession, cancellationToken);
+            }
+            catch (SigningSessionDependencyValidationException signingSessionDependencyValidationException)
+                when (signingSessionDependencyValidationException.InnerException
+                    is AlreadyExistsSigningSessionException)
+            {
+                SigningSession existingSigningSession =
+                    await this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                        signingSession.Id, cancellationToken);
+
+                ValidateAgainstExistingSigningSession(signingSession, existingSigningSession);
+
+                return existingSigningSession;
+            }
+        }, cancellationToken);
+    }
+}
