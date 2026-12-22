@@ -94,11 +94,14 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             };
         }
 
-        public async ValueTask<List<SignatureField>> EnsureSignatureFieldsAsync(
+        public ValueTask<List<SignatureField>> EnsureSignatureFieldsAsync(
             Guid signingSessionId,
             List<SignatureField> signatureFields,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSignatureFieldsAreNotNull(signatureFields);
+
             List<SignatureField> existingSignatureFields =
                 await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
@@ -115,6 +118,6 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             }
 
             return signatureFields;
-        }
+        }, cancellationToken);
     }
 }
