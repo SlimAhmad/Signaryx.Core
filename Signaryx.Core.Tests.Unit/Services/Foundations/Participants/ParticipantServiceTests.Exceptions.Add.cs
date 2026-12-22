@@ -268,5 +268,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant someParticipant = CreateRandomParticipant(randomDateTimeOffset);
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedParticipantServiceException =
+                new FailedParticipantServiceException(
+                    message: "Failed participant service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedParticipantServiceException =
+                new ParticipantServiceException(
+                    message: "Participant service error occurred, contact support.",
+                    innerException: failedParticipantServiceException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    someParticipant, randomCancellationToken);
+
+            ParticipantServiceException actualParticipantServiceException =
+                await Assert.ThrowsAsync<ParticipantServiceException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantServiceException.Should()
+                .BeEquivalentTo(expectedParticipantServiceException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantServiceException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
