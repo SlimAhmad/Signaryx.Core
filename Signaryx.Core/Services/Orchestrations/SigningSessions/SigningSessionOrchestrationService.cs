@@ -279,8 +279,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         {
             ValidateIds(tenantId, signingSessionId);
 
-            return await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
-                signingSessionId, cancellationToken);
+            SigningSession signingSession =
+                await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateTenant(tenantId, signingSession);
+
+            return signingSession;
         }, cancellationToken);
     }
 }
