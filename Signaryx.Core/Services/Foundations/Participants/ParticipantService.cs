@@ -59,7 +59,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateParticipantIsNotNull(participant);
+            ValidateParticipantOnModify(participant);
 
             Participant storageParticipant =
                 await this.storageBroker.SelectParticipantByIdAsync(
