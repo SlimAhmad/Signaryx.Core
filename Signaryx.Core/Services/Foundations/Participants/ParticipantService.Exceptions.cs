@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageParticipantException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsParticipantException =
+                    new AlreadyExistsParticipantException(
+                        message: "Participant with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsParticipantException);
+            }
         }
 
         private async ValueTask<ParticipantValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.Participants
             await this.loggingBroker.LogCriticalAsync(participantDependencyException);
 
             return participantDependencyException;
+        }
+
+        private async ValueTask<ParticipantDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var participantDependencyValidationException =
+                new ParticipantDependencyValidationException(
+                    message: "Participant dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(participantDependencyValidationException);
+
+            return participantDependencyValidationException;
         }
     }
 }
