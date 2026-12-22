@@ -66,6 +66,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
                     participant.Id, cancellationToken);
 
             ValidateParticipantIsFound(maybeParticipant, participant.Id);
+            ValidateAgainstStorageParticipant(participant, maybeParticipant);
 
             return await this.storageBroker.UpdateParticipantAsync(
                 participant, maybeParticipant, cancellationToken);

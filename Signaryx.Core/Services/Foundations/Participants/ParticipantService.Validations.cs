@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Net.Mail;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants;
@@ -80,6 +81,34 @@ namespace Signaryx.Core.Services.Foundations.Participants
             }
         }
 
+        // A participant completes once, so only the status and its date may ever change.
+        private static void ValidateAgainstStorageParticipant(
+            Participant participant,
+            Participant storageParticipant)
+        {
+            Validate(
+                (Rule: IsChanged(participant.TenantId, storageParticipant.TenantId),
+                Parameter: nameof(Participant.TenantId)),
+
+                (Rule: IsChanged(participant.SigningSessionId, storageParticipant.SigningSessionId),
+                Parameter: nameof(Participant.SigningSessionId)),
+
+                (Rule: IsChanged(participant.Name, storageParticipant.Name),
+                Parameter: nameof(Participant.Name)),
+
+                (Rule: IsChanged(participant.Email, storageParticipant.Email),
+                Parameter: nameof(Participant.Email)),
+
+                (Rule: IsChanged(participant.Role, storageParticipant.Role),
+                Parameter: nameof(Participant.Role)),
+
+                (Rule: IsChanged(participant.SigningOrder, storageParticipant.SigningOrder),
+                Parameter: nameof(Participant.SigningOrder)),
+
+                (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
+                Parameter: nameof(Participant.CreatedDate)));
+        }
+
         private static void ValidateParticipantIsNotNull(Participant participant)
         {
             if (participant is null)
@@ -138,6 +167,12 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = completedDate is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
