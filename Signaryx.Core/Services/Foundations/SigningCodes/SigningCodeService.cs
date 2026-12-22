@@ -42,12 +42,15 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 signingCode, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<List<SigningCode>> RetrieveSigningCodesByParticipantIdAsync(
+        public ValueTask<List<SigningCode>> RetrieveSigningCodesByParticipantIdAsync(
             Guid participantId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateParticipantId(participantId);
+
             return await this.storageBroker.SelectSigningCodesByParticipantIdAsync(
                 participantId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
