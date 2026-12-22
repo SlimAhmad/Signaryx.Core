@@ -19,24 +19,34 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
             Validate(
                 (Rule: IsInvalid(signingSession.Id), Parameter: nameof(SigningSession.Id)),
+
                 (Rule: IsInvalid(signingSession.TenantId),
                 Parameter: nameof(SigningSession.TenantId)),
+
                 (Rule: IsInvalid(signingSession.DocumentId),
                 Parameter: nameof(SigningSession.DocumentId)),
+
                 (Rule: IsInvalidHash(signingSession.DocumentHash),
                 Parameter: nameof(SigningSession.DocumentHash)),
+
                 (Rule: IsInvalid(signingSession.CreatedBy),
                 Parameter: nameof(SigningSession.CreatedBy)),
+
                 (Rule: IsInvalid(signingSession.CreatedDate),
                 Parameter: nameof(SigningSession.CreatedDate)),
+
                 (Rule: IsInvalid(signingSession.UpdatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)),
+
                 (Rule: IsLongerThan(signingSession.CreatedBy, maxLength: 255),
                 Parameter: nameof(SigningSession.CreatedBy)),
+
                 (Rule: IsNotCreated(signingSession.Status),
                 Parameter: nameof(SigningSession.Status)),
+
                 (Rule: IsNotAfter(signingSession.ExpirationDate, signingSession.CreatedDate),
                 Parameter: nameof(SigningSession.ExpirationDate)),
+
                 (Rule: IsNotSame(signingSession.UpdatedDate, signingSession.CreatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)));
 
