@@ -196,5 +196,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRecordIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someSigningSessionId = Guid.NewGuid();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(someSigningSessionId);
+
+            // when
+            ValueTask<AuditEvent> recordAuditEventTask =
+                this.auditEventProcessingService.RecordAuditEventAsync(
+                    someAuditEvent, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                recordAuditEventTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
