@@ -78,6 +78,11 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 await this.signingSessionService.RetrieveSigningSessionByIdAsync(
                     signingSessionId, cancellationToken);
 
+            if (signingSession.Status == status)
+            {
+                return signingSession;
+            }
+
             signingSession.Status = status;
 
             signingSession.UpdatedDate =
