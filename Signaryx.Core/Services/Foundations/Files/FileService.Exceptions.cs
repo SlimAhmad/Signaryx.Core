@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Files.Exceptions;
@@ -41,6 +42,16 @@ namespace Signaryx.Core.Services.Foundations.Files
 
                 throw await CreateAndLogCriticalDependencyExceptionAsync(failedFileStorageException);
             }
+            catch (IOException ioException)
+            {
+                var failedFileStorageException =
+                    new FailedFileStorageException(
+                        message: "Failed file storage error occurred, contact support.",
+                        innerException: ioException,
+                        data: ioException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(failedFileStorageException);
+            }
         }
 
         private async ValueTask<FileValidationException>
@@ -65,6 +76,19 @@ namespace Signaryx.Core.Services.Foundations.Files
                     innerException: exception);
 
             await this.loggingBroker.LogCriticalAsync(fileDependencyException);
+
+            return fileDependencyException;
+        }
+
+        private async ValueTask<FileDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var fileDependencyException =
+                new FileDependencyException(
+                    message: "File dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(fileDependencyException);
 
             return fileDependencyException;
         }
