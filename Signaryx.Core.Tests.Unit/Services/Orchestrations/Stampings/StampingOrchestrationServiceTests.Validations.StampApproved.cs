@@ -56,5 +56,46 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStampApprovedIfContentIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval();
+            Stream nullContent = null;
+            PdfStamp someStamp = CreateRandomStamp();
+
+            var nullStampingOrchestrationException =
+                new NullStampingOrchestrationException(
+                    message: "PDF content is null.");
+
+            var expectedStampingOrchestrationValidationException =
+                new StampingOrchestrationValidationException(
+                    message: "Stamping orchestration validation error occurred, fix the errors and try again.",
+                    innerException: nullStampingOrchestrationException);
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    someApproval, nullContent, someStamp, randomCancellationToken);
+
+            StampingOrchestrationValidationException actualStampingOrchestrationValidationException =
+                await Assert.ThrowsAsync<StampingOrchestrationValidationException>(
+                    stampApprovedPdfTask.AsTask);
+
+            // then
+            actualStampingOrchestrationValidationException.Should()
+                .BeEquivalentTo(expectedStampingOrchestrationValidationException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedStampingOrchestrationValidationException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
