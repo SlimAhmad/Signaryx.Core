@@ -204,5 +204,69 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnAddIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant someParticipant = CreateRandomParticipant(randomDateTimeOffset);
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutParticipantException =
+                new TimeoutParticipantException(
+                    message: "Failed participant timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedParticipantDependencyException =
+                new ParticipantDependencyException(
+                    message: "Participant dependency error occurred, contact support.",
+                    innerException: timeoutParticipantException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    someParticipant, randomCancellationToken);
+
+            ParticipantDependencyException actualParticipantDependencyException =
+                await Assert.ThrowsAsync<ParticipantDependencyException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantDependencyException.Should()
+                .BeEquivalentTo(expectedParticipantDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(someParticipant, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
