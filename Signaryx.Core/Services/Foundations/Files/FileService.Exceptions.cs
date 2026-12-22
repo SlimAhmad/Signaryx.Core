@@ -66,6 +66,10 @@ namespace Signaryx.Core.Services.Foundations.Files
 
                 throw await CreateAndLogDependencyExceptionAsync(timeoutFileException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedFileServiceException =
