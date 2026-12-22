@@ -11,7 +11,8 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Store documents as versions that never change, on SQL Server or PostgreSQL.
 - Save a person's signature, approve a document with it, and get back a stamped version of the PDF.
 - Run a signing session for several people, in order or at the same time, with declines, cancelling and an
-  audit trail. Signing records who signed. It does not put anything on the PDF yet.
+  audit trail.
+- Draw each person's signature in its place on the PDF, and store the signed PDF as a new version.
 
 Certificate-based (cryptographic) signatures, one-time codes, reminders and signing vendors are not built yet.
 
@@ -77,8 +78,23 @@ var participant = new Participant
     CreatedDate = now
 };
 
+// The place where the signature is drawn. Positions and sizes are fractions of the page, from its top left corner.
+var signatureField = new SignatureField
+{
+    Id = Guid.NewGuid(),
+    TenantId = tenantId,
+    SigningSessionId = signingSession.Id,
+    ParticipantId = participant.Id,
+    PageNumber = 1,
+    Left = 0.1,
+    Top = 0.8,
+    Width = 0.3,
+    Height = 0.08,
+    CreatedDate = now
+};
+
 await signaryxClient.SigningSessions.CreateSigningSessionAsync(
-    signingSession, [participant], signatureFields: [], cancellationToken);
+    signingSession, [participant], [signatureField], cancellationToken);
 
 await signaryxClient.SigningSessions.StartSigningSessionAsync(
     new SigningAction
@@ -97,9 +113,18 @@ SigningSession completedSession = await signaryxClient.SigningSessions.SignDocum
         ParticipantId = participant.Id,
         ActorId = "ada@example.com"
     },
-    signatureImage: null,
+    signatureImage,
     cancellationToken);
+
+Document signedDocument = await signaryxClient.SignedDocuments.CreateSignedDocumentAsync(
+    tenantId, signingSession.Id, cancellationToken);
+
+await using Stream signedPdf =
+    await signaryxClient.Documents.RetrieveDocumentContentAsync(signedDocument, cancellationToken);
 ```
+
+`signatureImage` is a PNG or JPEG of up to 1 MB. A participant without a signature field can sign too, with
+`signatureImage: null`, and leaves no mark on the PDF.
 
 Before calling Signaryx, your application must:
 
