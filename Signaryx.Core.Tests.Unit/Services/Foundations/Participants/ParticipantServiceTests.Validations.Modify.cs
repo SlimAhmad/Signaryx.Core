@@ -240,5 +240,101 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfOtherDetailsChangedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant invalidParticipant = CreateRandomModifiedParticipant(randomDateTimeOffset);
+
+            Participant storageParticipant =
+                CreateRandomParticipant(randomDateTimeOffset.AddDays(-2));
+
+            storageParticipant.Id = invalidParticipant.Id;
+
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.TenantId),
+                values: "Must not change");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.SigningSessionId),
+                values: "Must not change");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Name),
+                values: "Must not change");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Email),
+                values: "Must not change");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Role),
+                values: "Must not change");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.SigningOrder),
+                values: "Must not change");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.CreatedDate),
+                values: "Must not change");
+
+            var expectedParticipantValidationException =
+                new ParticipantValidationException(
+                    message: "Participant validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectParticipantByIdAsync(invalidParticipant.Id, randomCancellationToken))
+                    .ReturnsAsync(storageParticipant);
+
+            // when
+            ValueTask<Participant> modifyParticipantTask =
+                this.participantService.ModifyParticipantAsync(
+                    invalidParticipant, randomCancellationToken);
+
+            ParticipantValidationException actualParticipantValidationException =
+                await Assert.ThrowsAsync<ParticipantValidationException>(
+                    modifyParticipantTask.AsTask);
+
+            // then
+            actualParticipantValidationException.Should()
+                .BeEquivalentTo(expectedParticipantValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectParticipantByIdAsync(invalidParticipant.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateParticipantAsync(
+                    It.IsAny<Participant>(), It.IsAny<Participant>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
