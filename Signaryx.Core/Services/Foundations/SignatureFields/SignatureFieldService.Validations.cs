@@ -12,31 +12,45 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
 {
     internal partial class SignatureFieldService
     {
+        // Rounded fractions, such as 0.6666667 and 0.3333334, can add up to slightly more than 1.
+        private const double RoundingTolerance = 0.000001;
+
         private async ValueTask ValidateSignatureFieldOnAddAsync(SignatureField signatureField)
         {
             ValidateSignatureFieldIsNotNull(signatureField);
 
             Validate(
                 (Rule: IsInvalid(signatureField.Id), Parameter: nameof(SignatureField.Id)),
+
                 (Rule: IsInvalid(signatureField.TenantId),
                 Parameter: nameof(SignatureField.TenantId)),
+
                 (Rule: IsInvalid(signatureField.SigningSessionId),
                 Parameter: nameof(SignatureField.SigningSessionId)),
+
                 (Rule: IsInvalid(signatureField.ParticipantId),
                 Parameter: nameof(SignatureField.ParticipantId)),
+
                 (Rule: IsInvalid(signatureField.PageNumber),
                 Parameter: nameof(SignatureField.PageNumber)),
+
                 (Rule: IsInvalidPosition(signatureField.Left),
                 Parameter: nameof(SignatureField.Left)),
+
                 (Rule: IsInvalidPosition(signatureField.Top),
                 Parameter: nameof(SignatureField.Top)),
+
                 (Rule: IsInvalidLength(signatureField.Left, signatureField.Width),
                 Parameter: nameof(SignatureField.Width)),
+
                 (Rule: IsInvalidLength(signatureField.Top, signatureField.Height),
                 Parameter: nameof(SignatureField.Height)),
+
                 (Rule: IsInvalid(signatureField.CreatedDate),
                 Parameter: nameof(SignatureField.CreatedDate)),
+
                 (Rule: IsNotEmpty(signatureField.Image), Parameter: nameof(SignatureField.Image)),
+
                 (Rule: IsNotEmpty(signatureField.SignedDate),
                 Parameter: nameof(SignatureField.SignedDate)));
 
@@ -53,9 +67,6 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                     message: "Signature field is null.");
             }
         }
-
-        // Rounded fractions, such as 0.6666667 and 0.3333334, can add up to slightly more than 1.
-        private const double RoundingTolerance = 0.000001;
 
         private static dynamic IsInvalid(Guid id) => new
         {
