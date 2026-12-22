@@ -33,6 +33,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await ValidateSignatureIdentityOnAddAsync(signatureIdentity);
 
             return await this.storageBroker.InsertSignatureIdentityAsync(
