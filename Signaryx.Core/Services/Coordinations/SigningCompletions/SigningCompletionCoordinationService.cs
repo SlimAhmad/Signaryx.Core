@@ -1,0 +1,121 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Brokers.DateTimes;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.SignatureFields;
+using Signaryx.Core.Services.Orchestrations.SigningSessions;
+
+namespace Signaryx.Core.Services.Coordinations.SigningCompletions
+{
+    internal partial class SigningCompletionCoordinationService : ISigningCompletionCoordinationService
+    {
+        private readonly IDocumentOrchestrationService documentOrchestrationService;
+        private readonly ISigningSessionOrchestrationService signingSessionOrchestrationService;
+        private readonly ISignatureFieldOrchestrationService signatureFieldOrchestrationService;
+        private readonly IDateTimeBroker dateTimeBroker;
+        private readonly ILoggingBroker loggingBroker;
+
+        public SigningCompletionCoordinationService(
+            IDocumentOrchestrationService documentOrchestrationService,
+            ISigningSessionOrchestrationService signingSessionOrchestrationService,
+            ISignatureFieldOrchestrationService signatureFieldOrchestrationService,
+            IDateTimeBroker dateTimeBroker,
+            ILoggingBroker loggingBroker)
+        {
+            this.documentOrchestrationService = documentOrchestrationService;
+            this.signingSessionOrchestrationService = signingSessionOrchestrationService;
+            this.signatureFieldOrchestrationService = signatureFieldOrchestrationService;
+            this.dateTimeBroker = dateTimeBroker;
+            this.loggingBroker = loggingBroker;
+        }
+
+        public ValueTask<Document> CreateSignedDocumentAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            ValidateIsCompleted(signingSession);
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            ValidateDocument(document, signingSession);
+
+            List<SignatureField> signatureFields =
+                await this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            if (signatureFields.Count == 0)
+            {
+                return document;
+            }
+
+            List<Document> documentVersions =
+                await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.OriginalDocumentId, cancellationToken);
+
+            // The signed document has the id of its session, so a repeated request finds it.
+            Document signedDocument =
+                documentVersions.Find(documentVersion => documentVersion.Id == signingSession.Id);
+
+            if (signedDocument is not null)
+            {
+                return signedDocument;
+            }
+
+            ValidateSignatureFieldsAreSigned(signatureFields);
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(
+                    document, cancellationToken);
+
+            await using Stream signedContent =
+                await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
+                    content, signatureFields, cancellationToken);
+
+            Document newDocument =
+                await CreateNextVersionAsync(document, documentVersions, signedDocumentId: signingSession.Id);
+
+            return await this.documentOrchestrationService.AddDocumentAsync(
+                newDocument, signedContent, cancellationToken);
+        }, cancellationToken);
+
+        private async ValueTask<Document> CreateNextVersionAsync(
+            Document document,
+            List<Document> documentVersions,
+            Guid signedDocumentId)
+        {
+            return new Document
+            {
+                Id = signedDocumentId,
+                TenantId = document.TenantId,
+                OriginalDocumentId = document.OriginalDocumentId,
+                Version = documentVersions.Max(documentVersion => documentVersion.Version) + 1,
+                Name = document.Name,
+                ContentType = document.ContentType,
+                CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
+            };
+        }
+    }
+}
