@@ -5,13 +5,16 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
-using Microsoft.EntityFrameworkCore;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Brokers.Storages;
+using Signaryx.Core.Clients;
+using Signaryx.FileSystem;
+using Signaryx.Pdf;
 using Signaryx.PostgreSql;
 using Signaryx.SqlServer;
 
@@ -23,7 +26,11 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         public const string PostgreSql = "PostgreSqlDB";
         private static readonly TimeSpan startupTimeout = TimeSpan.FromMinutes(5);
         private readonly Dictionary<string, IStorageBrokerProvider> storageBrokerProviders = new();
+        private readonly Dictionary<string, ISignaryxClient> clients = new();
         private DistributedApplication distributedApplication;
+
+        public string RootFolder { get; } =
+            Directory.CreateTempSubdirectory(prefix: "signaryx-").FullName;
 
         public async ValueTask InitializeAsync()
         {
@@ -45,8 +52,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 new PostgreSqlStorageBrokerProvider(
                     await GetConnectionStringAsync(PostgreSql, cancellationToken));
 
-            await MigrateAsync(SqlServer, cancellationToken);
-            await MigrateAsync(PostgreSql, cancellationToken);
+            // The databases are empty here, so creating the clients also creates the tables.
+            this.clients[SqlServer] = CreateClient(SqlServer);
+            this.clients[PostgreSql] = CreateClient(PostgreSql);
         }
 
         public async ValueTask DisposeAsync()
@@ -55,7 +63,13 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             {
                 await this.distributedApplication.DisposeAsync();
             }
+
+            Directory.Delete(this.RootFolder, recursive: true);
         }
+
+        // One client serves every test, as it would serve every request of an application.
+        public ISignaryxClient GetClient(string databaseName) =>
+            this.clients[databaseName];
 
         internal StorageBroker CreateStorageBroker(string databaseName) =>
             new StorageBroker(this.storageBrokerProviders[databaseName]);
@@ -71,12 +85,12 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 databaseName, cancellationToken);
         }
 
-        private async ValueTask MigrateAsync(
-            string databaseName,
-            CancellationToken cancellationToken)
+        private SignaryxClient CreateClient(string databaseName)
         {
-            await using StorageBroker storageBroker = CreateStorageBroker(databaseName);
-            await storageBroker.Database.MigrateAsync(cancellationToken);
+            return new SignaryxClient(
+                storageBrokerProvider: this.storageBrokerProviders[databaseName],
+                fileStorageProvider: new FileSystemStorageProvider(this.RootFolder),
+                pdfEngine: new PdfEngine());
         }
     }
 }
