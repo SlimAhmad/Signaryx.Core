@@ -90,6 +90,9 @@ Signing providers, PDF engines and databases are plugged in through contracts in
 `Signaryx.Abstractions`. Core reaches each one through a broker. Every provider package is a system of
 its own, with its own brokers, services and exposers.
 
+The default PDF engine and the rules it must follow are in
+[decision 1](Decisions/0001-pdf-engine.md).
+
 `Signaryx.Core` ships no database engine. As in EventHighway, a storage provider package supplies the
 engine, its migrations and the meaning of its error codes. `Signaryx.SqlServer` and `Signaryx.PostgreSql`
 report the same exceptions for the same problem, so services never need to know which one is in use.
