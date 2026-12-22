@@ -195,5 +195,27 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             return actualSignatureFields =>
                 new CompareLogic().Compare(expectedSignatureFields, actualSignatureFields).AreEqual;
         }
+
+        public static TheoryData<Action<SignatureField>, string, string> MismatchedSignatureFields()
+        {
+            return new TheoryData<Action<SignatureField>, string, string>
+            {
+                {
+                    signatureField => signatureField.TenantId = Guid.NewGuid(),
+                    nameof(SignatureField.TenantId),
+                    "Does not match the signing session"
+                },
+                {
+                    signatureField => signatureField.SigningSessionId = Guid.NewGuid(),
+                    nameof(SignatureField.SigningSessionId),
+                    "Does not match the signing session"
+                },
+                {
+                    signatureField => signatureField.ParticipantId = Guid.NewGuid(),
+                    nameof(SignatureField.ParticipantId),
+                    "Is not a participant of the signing session"
+                }
+            };
+        }
     }
 }

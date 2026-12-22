@@ -203,5 +203,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(MismatchedSignatureFields), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowValidationExceptionOnCreateIfSignatureFieldDoesNotMatchAndLogItAsync(
+            Action<SignatureField> changeSignatureField,
+            string parameter,
+            string message)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            List<Participant> someParticipants = CreateRandomParticipants();
+
+            List<SignatureField> someSignatureFields =
+                CreateRandomSignatureFields(someSigningSession, someParticipants);
+
+            changeSignatureField(someSignatureFields[1]);
+
+            var invalidSigningRequestCoordinationException =
+                new InvalidSigningRequestCoordinationException(
+                    message: "Signing request is invalid, fix the errors and try again.");
+
+            invalidSigningRequestCoordinationException.AddData(
+                key: parameter,
+                values: message);
+
+            var expectedException =
+                new SigningRequestCoordinationValidationException(
+                    message: "Signing request coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningRequestCoordinationException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingRequestCoordinationService.CreateSigningSessionAsync(
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken);
+
+            SigningRequestCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<SigningRequestCoordinationValidationException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
