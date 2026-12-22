@@ -53,5 +53,41 @@ namespace Signaryx.Core.Tests.Unit.Clients.Approvals
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnApproveIfDependencyErrorOccursAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someApproval = new Approval();
+            var someStamp = new PdfStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+
+            var expectedException =
+                new ApprovalClientDependencyException(
+                    message: "Approval client dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.approvalCoordinationServiceMock.Setup(service =>
+                service.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalsClient.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken);
+
+            ApprovalClientDependencyException actualException =
+                await Assert.ThrowsAsync<ApprovalClientDependencyException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
