@@ -42,6 +42,15 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
                 await this.auditEventService.RetrieveAuditEventsBySigningSessionIdAsync(
                     auditEvent.SigningSessionId, cancellationToken);
 
+            AuditEvent recordedAuditEvent = auditEvents.FirstOrDefault(existing =>
+                existing.Type == auditEvent.Type
+                    && existing.ParticipantId == auditEvent.ParticipantId);
+
+            if (recordedAuditEvent is not null)
+            {
+                return recordedAuditEvent;
+            }
+
             AuditEvent linkedAuditEvent =
                 await LinkAuditEventAsync(auditEvent, auditEvents);
 
