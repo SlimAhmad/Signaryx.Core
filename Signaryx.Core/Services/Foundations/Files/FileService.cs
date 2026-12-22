@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,5 +37,10 @@ namespace Signaryx.Core.Services.Foundations.Files
             return await this.fileBroker.WriteFileAsync(
                 filePath, content, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Stream> RetrieveFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

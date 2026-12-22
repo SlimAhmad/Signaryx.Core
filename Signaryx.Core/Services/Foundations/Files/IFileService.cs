@@ -15,5 +15,9 @@ namespace Signaryx.Core.Services.Foundations.Files
             string filePath,
             Stream content,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Stream> RetrieveFileAsync(
+            string fileReference,
+            CancellationToken cancellationToken = default);
     }
 }
