@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
@@ -76,6 +77,21 @@ namespace Signaryx.Core.Services.Foundations.Approvals
 
                 throw await CreateAndLogDependencyExceptionAsync(
                     failedStorageApprovalException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutApprovalException =
+                    new TimeoutApprovalException(
+                        message: "Failed approval timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    timeoutApprovalException);
             }
         }
 
