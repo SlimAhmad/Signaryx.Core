@@ -5,11 +5,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
 using FluentAssertions;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.Documents;
@@ -28,14 +28,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
 
             DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
             Document someDocument = CreateRandomDocument(randomDateTimeOffset);
-            SqlException sqlException = CreateSqlException();
-            sqlException.Data.Add("ErrorCode", new List<string> { "SqlError" });
+            DbException dbException = CreateDbException();
+            dbException.Data.Add("ErrorCode", new List<string> { "SqlError" });
 
             var failedStorageDocumentException =
                 new FailedStorageDocumentException(
                     message: "Failed document storage error occurred, contact support.",
-                    innerException: sqlException,
-                    data: sqlException.Data);
+                    innerException: dbException,
+                    data: dbException.Data);
 
             var expectedDocumentDependencyException =
                 new DocumentDependencyException(
@@ -48,7 +48,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
 
             this.storageBrokerMock.Setup(broker =>
                 broker.InsertDocumentAsync(someDocument, randomCancellationToken))
-                    .ThrowsAsync(sqlException);
+                    .ThrowsAsync(dbException);
 
             // when
             ValueTask<Document> addDocumentTask =
