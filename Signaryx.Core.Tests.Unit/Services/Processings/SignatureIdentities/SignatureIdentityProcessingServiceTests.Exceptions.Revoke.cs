@@ -111,5 +111,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnRevokeIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSignatureIdentityId = Guid.NewGuid();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSignatureIdentityProcessingServiceException =
+                new FailedSignatureIdentityProcessingServiceException(
+                    message: "Failed signature identity processing service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedSignatureIdentityProcessingServiceException =
+                new SignatureIdentityProcessingServiceException(
+                    message: "Signature identity processing service error occurred, contact support.",
+                    innerException: failedSignatureIdentityProcessingServiceException);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
+                this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
+                    someSignatureIdentityId, randomCancellationToken);
+
+            SignatureIdentityProcessingServiceException actualException =
+                await Assert.ThrowsAsync<SignatureIdentityProcessingServiceException>(
+                    revokeSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityProcessingServiceException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityProcessingServiceException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
