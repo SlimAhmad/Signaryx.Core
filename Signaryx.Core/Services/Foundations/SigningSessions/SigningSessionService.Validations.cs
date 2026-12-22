@@ -33,7 +33,11 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsLongerThan(signingSession.CreatedBy, maxLength: 255),
                 Parameter: nameof(SigningSession.CreatedBy)),
                 (Rule: IsNotCreated(signingSession.Status),
-                Parameter: nameof(SigningSession.Status)));
+                Parameter: nameof(SigningSession.Status)),
+                (Rule: IsNotAfter(signingSession.ExpirationDate, signingSession.CreatedDate),
+                Parameter: nameof(SigningSession.ExpirationDate)),
+                (Rule: IsNotSame(signingSession.UpdatedDate, signingSession.CreatedDate),
+                Parameter: nameof(SigningSession.UpdatedDate)));
         }
 
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
@@ -82,6 +86,18 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
         {
             Condition = status != SigningSessionStatus.Created,
             Message = "Must be Created when added"
+        };
+
+        private static dynamic IsNotAfter(DateTimeOffset? expirationDate, DateTimeOffset createdDate) => new
+        {
+            Condition = expirationDate <= createdDate,
+            Message = $"Must be after {nameof(SigningSession.CreatedDate)}"
+        };
+
+        private static dynamic IsNotSame(DateTimeOffset updatedDate, DateTimeOffset createdDate) => new
+        {
+            Condition = updatedDate != createdDate,
+            Message = $"Must be the same as {nameof(SigningSession.CreatedDate)}"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
