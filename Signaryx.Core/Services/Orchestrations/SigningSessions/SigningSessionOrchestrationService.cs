@@ -87,9 +87,52 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
             auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
 
-        public ValueTask<SigningSession> CancelSigningSessionAsync(
+        public async ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await RetrieveSigningSessionAsync(signingAction, cancellationToken);
+
+            signingSession =
+                await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
+                    signingSession.Id, SigningSessionStatus.Cancelled, cancellationToken);
+
+            await RecordAsync(
+                signingSession, signingAction, AuditEventType.SessionCancelled, participantId: null, cancellationToken);
+
+            return signingSession;
+        }
+
+        private async ValueTask<SigningSession> RetrieveSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken)
+        {
+            return await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
+                signingAction.SigningSessionId, cancellationToken);
+        }
+
+        private async ValueTask RecordAsync(
+            SigningSession signingSession,
+            SigningAction signingAction,
+            AuditEventType type,
+            Guid? participantId,
+            CancellationToken cancellationToken)
+        {
+            await this.auditEventProcessingService.RecordAuditEventAsync(
+                new AuditEvent
+                {
+                    TenantId = signingSession.TenantId,
+                    SigningSessionId = signingSession.Id,
+                    ParticipantId = participantId,
+                    Type = type,
+                    ActorId = signingAction.ActorId,
+                    Detail = signingAction.Detail,
+                    IpAddress = signingAction.IpAddress,
+                    UserAgent = signingAction.UserAgent,
+                    DocumentHash = signingSession.DocumentHash
+                },
+                cancellationToken);
+        }
     }
 }
