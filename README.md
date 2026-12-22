@@ -4,7 +4,118 @@ Signaryx is a free, vendor-independent .NET library for signing documents. It co
 signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signatures. It is built to
 [The Standard](https://github.com/hassanhabib/The-Standard).
 
-> Signaryx is at the setup stage. The projects below build, but there is no signing feature yet.
+> Signaryx is in early development and has no NuGet package yet. The section below lists what works today.
+
+## What works today
+
+- Store documents as versions that never change, on SQL Server or PostgreSQL.
+- Save a person's signature, approve a document with it, and get back a stamped version of the PDF.
+- Run a signing session for several people, in order or at the same time, with declines, cancelling and an
+  audit trail. Signing records who signed. It does not put anything on the PDF yet.
+
+Certificate-based (cryptographic) signatures, one-time codes, reminders and signing vendors are not built yet.
+
+## Use it
+
+Reference `Signaryx.Core`, `Signaryx.FileSystem`, `Signaryx.Pdf`, and `Signaryx.SqlServer` or
+`Signaryx.PostgreSql`. Create one client when the application starts and share it:
+
+```csharp
+ISignaryxClient signaryxClient = new SignaryxClient(
+    storageBrokerProvider: new SqlServerStorageBrokerProvider(connectionString),
+    fileStorageProvider: new FileSystemStorageProvider(rootPath: "/var/signaryx"),
+    pdfEngine: new PdfEngine(),
+    loggerFactory: loggerFactory);
+```
+
+Creating the client applies missing database migrations, so its database user must be allowed to change tables.
+`loggerFactory` is optional.
+
+This example stores a document and has one person sign it:
+
+```csharp
+DateTimeOffset now = DateTimeOffset.UtcNow;
+Guid documentId = Guid.NewGuid();
+
+var document = new Document
+{
+    Id = documentId,
+    TenantId = tenantId,
+    OriginalDocumentId = documentId,
+    Version = 1,
+    Name = "Offer letter.pdf",
+    ContentType = "application/pdf",
+    CreatedDate = now
+};
+
+Document storedDocument =
+    await signaryxClient.Documents.AddDocumentAsync(document, pdfStream, cancellationToken);
+
+var signingSession = new SigningSession
+{
+    Id = Guid.NewGuid(),
+    TenantId = tenantId,
+    DocumentId = storedDocument.Id,
+    DocumentHash = storedDocument.Hash,
+    Status = SigningSessionStatus.Created,
+    ExpirationDate = now.AddDays(7),
+    CreatedBy = "hr@example.com",
+    CreatedDate = now,
+    UpdatedDate = now
+};
+
+var participant = new Participant
+{
+    Id = Guid.NewGuid(),
+    TenantId = tenantId,
+    SigningSessionId = signingSession.Id,
+    Name = "Ada Obi",
+    Email = "ada@example.com",
+    Role = "Employee",
+    SigningOrder = 1,
+    Status = ParticipantStatus.Pending,
+    CreatedDate = now
+};
+
+await signaryxClient.SigningSessions.CreateSigningSessionAsync(
+    signingSession, [participant], cancellationToken);
+
+await signaryxClient.SigningSessions.StartSigningSessionAsync(
+    new SigningAction
+    {
+        TenantId = tenantId,
+        SigningSessionId = signingSession.Id,
+        ActorId = "hr@example.com"
+    },
+    cancellationToken);
+
+SigningSession completedSession = await signaryxClient.SigningSessions.SignDocumentAsync(
+    new SigningAction
+    {
+        TenantId = tenantId,
+        SigningSessionId = signingSession.Id,
+        ParticipantId = participant.Id,
+        ActorId = "ada@example.com"
+    },
+    cancellationToken);
+```
+
+Before calling Signaryx, your application must:
+
+- **Confirm who the person is.** Signaryx records the signer or approver it is given.
+- **Check the tenant of a document it retrieves.** `RetrieveDocumentByIdAsync` returns the document whatever its
+  `TenantId` is.
+
+Each client throws three kinds of exception, such as `SigningSessionClientValidationException`:
+
+| Exception | Meaning |
+|---|---|
+| `...ClientValidationException` | The request is refused. `InnerException.Data` says which values are wrong, if any. |
+| `...ClientDependencyException` | The database, file storage or PDF engine failed. |
+| `...ClientServiceException` | Something unexpected failed. |
+
+If another request changed the same session at the same moment, the later one is refused with a validation
+exception and can be repeated.
 
 ## Projects
 
