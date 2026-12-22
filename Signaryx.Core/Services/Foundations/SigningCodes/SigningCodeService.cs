@@ -53,5 +53,10 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             return await this.storageBroker.SelectSigningCodesByParticipantIdAsync(
                 participantId, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SigningCode> ModifySigningCodeAsync(
+            SigningCode signingCode,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
