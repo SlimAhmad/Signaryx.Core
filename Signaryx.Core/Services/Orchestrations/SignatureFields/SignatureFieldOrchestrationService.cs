@@ -35,11 +35,13 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Stream> StampSignatureFieldsAsync(
+        public ValueTask<Stream> StampSignatureFieldsAsync(
             Stream content,
             List<SignatureField> signatureFields,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateContentIsNotNull(content);
             Stream stampedContent = content;
 
             foreach (SignatureField signatureField in signatureFields)
@@ -50,7 +52,7 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             }
 
             return stampedContent;
-        }
+        }, cancellationToken);
 
         // Each stamp makes a new PDF. The ones in between are closed here, and the caller closes its own.
         private async ValueTask<Stream> StampSignatureFieldAsync(
