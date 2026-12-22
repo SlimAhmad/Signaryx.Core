@@ -54,6 +54,17 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsAuditEventException);
             }
+            catch (DuplicateKeyWithUniqueIndexException duplicateKeyWithUniqueIndexException)
+            {
+                var alreadyExistsAuditEventException =
+                    new AlreadyExistsAuditEventException(
+                        message: "Audit event was recorded by another request, try again.",
+                        innerException: duplicateKeyWithUniqueIndexException,
+                        data: duplicateKeyWithUniqueIndexException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsAuditEventException);
+            }
         }
 
         private async ValueTask<AuditEventValidationException>
