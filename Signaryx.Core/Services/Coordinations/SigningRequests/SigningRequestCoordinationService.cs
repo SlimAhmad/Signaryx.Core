@@ -67,5 +67,16 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             return await this.signingSessionOrchestrationService.StartSigningSessionAsync(
                 signingAction, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SigningSession> SignDocumentAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.signingSessionOrchestrationService.SignDocumentAsync(
+                signingAction, cancellationToken);
+        }, cancellationToken);
     }
 }
