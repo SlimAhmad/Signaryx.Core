@@ -50,10 +50,18 @@ namespace Signaryx.Core.Services.Processings.Participants
                 Participant existingParticipant =
                     existingParticipants.SingleOrDefault(existing => existing.Id == participant.Id);
 
-                ensuredParticipants.Add(
-                    existingParticipant
-                        ?? await this.participantService.AddParticipantAsync(
-                            participant, cancellationToken));
+                if (existingParticipant is null)
+                {
+                    existingParticipant =
+                        await this.participantService.AddParticipantAsync(
+                            participant, cancellationToken);
+                }
+                else
+                {
+                    ValidateAgainstExistingParticipant(participant, existingParticipant);
+                }
+
+                ensuredParticipants.Add(existingParticipant);
             }
 
             return ensuredParticipants;

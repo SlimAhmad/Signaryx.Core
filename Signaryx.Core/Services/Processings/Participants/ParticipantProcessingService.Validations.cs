@@ -60,6 +60,33 @@ namespace Signaryx.Core.Services.Processings.Participants
             Message = "Must be different for every participant"
         };
 
+        private static void ValidateAgainstExistingParticipant(
+            Participant participant,
+            Participant existingParticipant)
+        {
+            Validate(
+                (Rule: IsDifferent(participant.TenantId, existingParticipant.TenantId),
+                Parameter: nameof(Participant.TenantId)),
+
+                (Rule: IsDifferent(participant.Name, existingParticipant.Name),
+                Parameter: nameof(Participant.Name)),
+
+                (Rule: IsDifferent(participant.Email, existingParticipant.Email),
+                Parameter: nameof(Participant.Email)),
+
+                (Rule: IsDifferent(participant.Role, existingParticipant.Role),
+                Parameter: nameof(Participant.Role)),
+
+                (Rule: IsDifferent(participant.SigningOrder, existingParticipant.SigningOrder),
+                Parameter: nameof(Participant.SigningOrder)));
+        }
+
+        private static dynamic IsDifferent<T>(T value, T existingValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, existingValue) is false,
+            Message = "Does not match the existing participant"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =
