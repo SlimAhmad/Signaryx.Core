@@ -131,6 +131,19 @@ namespace Signaryx.Core.Services.Processings.Participants
         private static void ValidateSigningSessionId(Guid signingSessionId) =>
             Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(Participant.SigningSessionId)));
 
+        private static void ValidateIsConfirmed(Participant participant, DateTimeOffset currentDate) =>
+            Validate((Rule: IsNotConfirmed(participant, currentDate), Parameter: nameof(Participant.ConfirmedDate)));
+
+        // Long enough to read and sign, and short enough that a screen left open cannot be used later.
+        private static dynamic IsNotConfirmed(Participant participant, DateTimeOffset currentDate) => new
+        {
+            Condition = participant.RequiresCode
+                && (participant.ConfirmedDate is null
+                    || participant.ConfirmedDate < currentDate.AddMinutes(-30)),
+
+            Message = "Confirm a one-time code first"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =
