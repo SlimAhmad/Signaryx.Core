@@ -142,5 +142,69 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfSequenceNumberAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(randomDateTimeOffset);
+            var duplicateKeyWithUniqueIndexException =
+                new DuplicateKeyWithUniqueIndexException(GetRandomString());
+
+            duplicateKeyWithUniqueIndexException.Data.Add("ErrorCode", new List<string> { "DuplicateKeyWithUniqueIndexException" });
+
+            var alreadyExistsAuditEventException =
+                new AlreadyExistsAuditEventException(
+                    message: "Audit event was recorded by another request, try again.",
+                    innerException: duplicateKeyWithUniqueIndexException,
+                    data: duplicateKeyWithUniqueIndexException.Data);
+
+            var expectedAuditEventDependencyValidationException =
+                new AuditEventDependencyValidationException(
+                    message: "Audit event dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsAuditEventException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertAuditEventAsync(someAuditEvent, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyWithUniqueIndexException);
+
+            // when
+            ValueTask<AuditEvent> addAuditEventTask =
+                this.auditEventService.AddAuditEventAsync(
+                    someAuditEvent, randomCancellationToken);
+
+            AuditEventDependencyValidationException actualAuditEventDependencyValidationException =
+                await Assert.ThrowsAsync<AuditEventDependencyValidationException>(
+                    addAuditEventTask.AsTask);
+
+            // then
+            actualAuditEventDependencyValidationException.Should()
+                .BeEquivalentTo(expectedAuditEventDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertAuditEventAsync(someAuditEvent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedAuditEventDependencyValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
