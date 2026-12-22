@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.IO;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Hashes.Exceptions;
 using Xeptions;
@@ -28,6 +29,16 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidHashContentException);
             }
+            catch (IOException ioException)
+            {
+                var failedHashContentException =
+                    new FailedHashContentException(
+                        message: "Failed hash content error occurred, contact support.",
+                        innerException: ioException,
+                        data: ioException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(failedHashContentException);
+            }
         }
 
         private async ValueTask<HashValidationException>
@@ -41,6 +52,19 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             await this.loggingBroker.LogErrorAsync(hashValidationException);
 
             return hashValidationException;
+        }
+
+        private async ValueTask<HashDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var hashDependencyException =
+                new HashDependencyException(
+                    message: "Hash dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(hashDependencyException);
+
+            return hashDependencyException;
         }
     }
 }
