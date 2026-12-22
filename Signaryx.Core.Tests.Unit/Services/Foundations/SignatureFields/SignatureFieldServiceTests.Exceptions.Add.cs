@@ -1,0 +1,84 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
+{
+    public partial class SignatureFieldServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowCriticalDependencyExceptionOnAddIfDatabaseErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SignatureField someSignatureField = CreateRandomSignatureField(randomDateTimeOffset);
+            DbException dbException = CreateDbException();
+            dbException.Data.Add("ErrorCode", new List<string> { "DbException" });
+
+            var failedStorageSignatureFieldException =
+                new FailedStorageSignatureFieldException(
+                    message: "Failed signature field storage error occurred, contact support.",
+                    innerException: dbException,
+                    data: dbException.Data);
+
+            var expectedSignatureFieldDependencyException =
+                new SignatureFieldDependencyException(
+                    message: "Signature field dependency error occurred, contact support.",
+                    innerException: failedStorageSignatureFieldException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSignatureFieldAsync(someSignatureField, randomCancellationToken))
+                    .ThrowsAsync(dbException);
+
+            // when
+            ValueTask<SignatureField> addSignatureFieldTask =
+                this.signatureFieldService.AddSignatureFieldAsync(
+                    someSignatureField, randomCancellationToken);
+
+            SignatureFieldDependencyException actualSignatureFieldDependencyException =
+                await Assert.ThrowsAsync<SignatureFieldDependencyException>(
+                    addSignatureFieldTask.AsTask);
+
+            // then
+            actualSignatureFieldDependencyException.Should()
+                .BeEquivalentTo(expectedSignatureFieldDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSignatureFieldAsync(someSignatureField, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogCriticalAsync(It.Is(SameExceptionAs(
+                    expectedSignatureFieldDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
