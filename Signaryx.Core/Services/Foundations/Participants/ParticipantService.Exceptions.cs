@@ -82,6 +82,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutParticipantException);
             }
+            catch (Exception serviceException)
+            {
+                var failedParticipantServiceException =
+                    new FailedParticipantServiceException(
+                        message: "Failed participant service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedParticipantServiceException);
+            }
         }
 
         private async ValueTask<ParticipantValidationException>
@@ -134,6 +145,19 @@ namespace Signaryx.Core.Services.Foundations.Participants
             await this.loggingBroker.LogErrorAsync(participantDependencyException);
 
             return participantDependencyException;
+        }
+
+        private async ValueTask<ParticipantServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var participantServiceException =
+                new ParticipantServiceException(
+                    message: "Participant service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(participantServiceException);
+
+            return participantServiceException;
         }
     }
 }
