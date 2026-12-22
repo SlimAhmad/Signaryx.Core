@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -112,6 +113,72 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
             invalidAuditEventException.AddData(
                 key: nameof(AuditEvent.CreatedDate),
                 values: "Required");
+
+            var expectedAuditEventValidationException =
+                new AuditEventValidationException(
+                    message: "Audit event validation error occurred, fix the errors and try again.",
+                    innerException: invalidAuditEventException);
+
+            // when
+            ValueTask<AuditEvent> addAuditEventTask =
+                this.auditEventService.AddAuditEventAsync(
+                    invalidAuditEvent, randomCancellationToken);
+
+            AuditEventValidationException actualAuditEventValidationException =
+                await Assert.ThrowsAsync<AuditEventValidationException>(
+                    addAuditEventTask.AsTask);
+
+            // then
+            actualAuditEventValidationException.Should()
+                .BeEquivalentTo(expectedAuditEventValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertAuditEventAsync(
+                    It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedAuditEventValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfTextIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            AuditEvent invalidAuditEvent = CreateRandomAuditEvent(GetRandomDateTimeOffset());
+            invalidAuditEvent.ActorId = GetRandomStringWithLengthOf(256);
+            invalidAuditEvent.Detail = GetRandomStringWithLengthOf(1001);
+            invalidAuditEvent.IpAddress = GetRandomStringWithLengthOf(46);
+            invalidAuditEvent.UserAgent = GetRandomStringWithLengthOf(513);
+
+            var invalidAuditEventException =
+                new InvalidAuditEventException(
+                    message: "Audit event is invalid, fix the errors and try again.");
+
+            invalidAuditEventException.AddData(
+                key: nameof(AuditEvent.ActorId),
+                values: "Must be 255 characters or fewer");
+
+            invalidAuditEventException.AddData(
+                key: nameof(AuditEvent.Detail),
+                values: "Must be 1000 characters or fewer");
+
+            invalidAuditEventException.AddData(
+                key: nameof(AuditEvent.IpAddress),
+                values: "Must be 45 characters or fewer");
+
+            invalidAuditEventException.AddData(
+                key: nameof(AuditEvent.UserAgent),
+                values: "Must be 512 characters or fewer");
 
             var expectedAuditEventValidationException =
                 new AuditEventValidationException(
