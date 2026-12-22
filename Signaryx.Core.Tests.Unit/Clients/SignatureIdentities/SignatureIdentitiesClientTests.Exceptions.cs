@@ -122,5 +122,31 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignatureIdentities
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnAddIfCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            var someSignatureIdentity = new SignatureIdentity();
+            var expectedException = new OperationCanceledException();
+
+            this.signatureIdentityProcessingServiceMock.Setup(service =>
+                service.AddSignatureIdentityAsync(
+                    someSignatureIdentity, canceledToken))
+                        .ThrowsAsync(expectedException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentitiesClient.AddSignatureIdentityAsync(
+                    someSignatureIdentity, canceledToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+        }
     }
 }
