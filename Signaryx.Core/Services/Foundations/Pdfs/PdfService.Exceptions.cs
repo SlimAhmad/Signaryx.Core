@@ -31,6 +31,10 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             {
                 throw await CreateAndLogValidationExceptionAsync(nullPdfStampException);
             }
+            catch (InvalidPdfException invalidPdfException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidPdfException);
+            }
         }
 
         private async ValueTask<PdfValidationException>
