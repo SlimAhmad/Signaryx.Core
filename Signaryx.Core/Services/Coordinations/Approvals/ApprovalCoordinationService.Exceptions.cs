@@ -5,8 +5,10 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Coordinations.Approvals.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.Stampings.Exceptions;
 using Xeptions;
 
 namespace Signaryx.Core.Services.Coordinations.Approvals
@@ -31,6 +33,24 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidApprovalCoordinationException);
             }
+            catch (DocumentOrchestrationValidationException documentOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentOrchestrationValidationException);
+            }
+            catch (DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    documentOrchestrationDependencyValidationException);
+            }
+            catch (StampingOrchestrationValidationException stampingOrchestrationValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(stampingOrchestrationValidationException);
+            }
+            catch (StampingOrchestrationDependencyValidationException stampingOrchestrationDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    stampingOrchestrationDependencyValidationException);
+            }
         }
 
         private async ValueTask<ApprovalCoordinationValidationException>
@@ -44,6 +64,19 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             await this.loggingBroker.LogErrorAsync(approvalCoordinationValidationException);
 
             return approvalCoordinationValidationException;
+        }
+
+        private async ValueTask<ApprovalCoordinationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var approvalCoordinationDependencyValidationException =
+                new ApprovalCoordinationDependencyValidationException(
+                    message: "Approval coordination dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(approvalCoordinationDependencyValidationException);
+
+            return approvalCoordinationDependencyValidationException;
         }
     }
 }
