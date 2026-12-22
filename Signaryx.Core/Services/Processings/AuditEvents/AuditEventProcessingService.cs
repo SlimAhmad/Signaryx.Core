@@ -143,7 +143,12 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
                 await this.auditEventService.RetrieveAuditEventsBySigningSessionIdAsync(
                     signingSessionId, cancellationToken);
 
-            return auditEvents.OrderBy(auditEvent => auditEvent.SequenceNumber).ToList();
+            List<AuditEvent> auditTrail =
+                auditEvents.OrderBy(auditEvent => auditEvent.SequenceNumber).ToList();
+
+            ValidateAuditTrail(auditTrail);
+
+            return auditTrail;
         }, cancellationToken);
     }
 }

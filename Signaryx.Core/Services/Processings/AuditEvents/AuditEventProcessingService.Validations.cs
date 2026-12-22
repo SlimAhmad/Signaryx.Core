@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Processings.AuditEvents.Exceptions;
 
@@ -27,6 +28,34 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
         {
             Condition = id == Guid.Empty,
             Message = "Required"
+        };
+
+        private static void ValidateAuditTrail(List<AuditEvent> auditTrail)
+        {
+            AuditEvent previousAuditEvent = null;
+
+            for (int index = 0; index < auditTrail.Count; index++)
+            {
+                AuditEvent auditEvent = auditTrail[index];
+
+                Validate(
+                    (Rule: IsBroken(auditEvent, previousAuditEvent, position: index + 1),
+                    Parameter: nameof(AuditEvent.Hash)));
+
+                previousAuditEvent = auditEvent;
+            }
+        }
+
+        private static dynamic IsBroken(
+            AuditEvent auditEvent,
+            AuditEvent previousAuditEvent,
+            int position) => new
+        {
+            Condition = auditEvent.SequenceNumber != position
+                || auditEvent.PreviousHash != previousAuditEvent?.Hash
+                || auditEvent.Hash != GenerateHash(auditEvent),
+
+            Message = $"Event {position} does not match what was recorded"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
