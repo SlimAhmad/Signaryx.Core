@@ -160,5 +160,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnApproveIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Approval someApproval = CreateRandomApproval(CreateRandomDocument());
+            PdfStamp someStamp = CreateRandomStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
