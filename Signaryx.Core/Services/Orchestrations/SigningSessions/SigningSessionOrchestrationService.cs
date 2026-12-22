@@ -270,5 +270,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             return await this.auditEventProcessingService.RetrieveAuditTrailAsync(
                 signingSessionId, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
