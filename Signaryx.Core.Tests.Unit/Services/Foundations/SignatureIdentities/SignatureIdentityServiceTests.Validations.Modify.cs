@@ -119,7 +119,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureIdentities
         [Theory]
         [InlineData(-61)]
         [InlineData(61)]
-        public async Task ShouldThrowValidationExceptionOnModifyIfRevokedDateIsNotRecentAndLogItAsync(int secondsFromNow)
+        public async Task ShouldThrowValidationExceptionOnModifyIfRevokedDateIsNotRecentAndLogItAsync(
+            int secondsFromNow)
         {
             // given
             CancellationToken randomCancellationToken =
