@@ -30,10 +30,25 @@ namespace Signaryx.Core.Services.Processings.Participants
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<List<Participant>> EnsureParticipantsAsync(
+        public async ValueTask<List<Participant>> EnsureParticipantsAsync(
             Guid signingSessionId,
             List<Participant> participants,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            List<Participant> existingParticipants =
+                await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            var ensuredParticipants = new List<Participant>();
+
+            foreach (Participant participant in participants)
+            {
+                ensuredParticipants.Add(
+                    await this.participantService.AddParticipantAsync(
+                        participant, cancellationToken));
+            }
+
+            return ensuredParticipants;
+        }
     }
 }
