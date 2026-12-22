@@ -119,7 +119,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
         [Theory]
         [InlineData(-61)]
         [InlineData(61)]
-        public async Task ShouldThrowValidationExceptionOnModifyIfAttemptedDateIsNotRecentAndLogItAsync(int secondsFromNow)
+        public async Task ShouldThrowValidationExceptionOnModifyIfAttemptedDateIsNotRecentAndLogItAsync(
+            int secondsFromNow)
         {
             // given
             CancellationToken randomCancellationToken =
@@ -407,7 +408,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
         [InlineData(SigningCodeStatus.Pending, 0)]
         [InlineData(SigningCodeStatus.Pending, 2)]
         [InlineData(SigningCodeStatus.Pending, -1)]
-        public async Task ShouldThrowValidationExceptionOnModifyIfFailedAttemptsIsNotCountedAndLogItAsync(SigningCodeStatus status, int change)
+        public async Task ShouldThrowValidationExceptionOnModifyIfFailedAttemptsIsNotCountedAndLogItAsync(
+            SigningCodeStatus status, int change)
         {
             // given
             CancellationToken randomCancellationToken =
