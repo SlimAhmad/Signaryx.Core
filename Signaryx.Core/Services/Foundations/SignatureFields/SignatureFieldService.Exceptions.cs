@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSignatureFieldException);
             }
+            catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
+            {
+                var lockedSignatureFieldException =
+                    new LockedSignatureFieldException(
+                        message: "Signature field was changed by another request, try again.",
+                        innerException: dbUpdateConcurrencyException,
+                        data: dbUpdateConcurrencyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    lockedSignatureFieldException);
+            }
             catch (DbUpdateException dbUpdateException)
             {
                 var failedStorageSignatureFieldException =
