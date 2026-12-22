@@ -30,7 +30,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
 
             var expectedException =
                 new SignatureIdentityProcessingDependencyValidationException(
-                    message: "Signature identity processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Signature identity processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.signatureIdentityServiceMock.Setup(service =>
