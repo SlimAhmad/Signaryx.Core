@@ -31,7 +31,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsInvalid(signingSession.UpdatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)),
                 (Rule: IsLongerThan(signingSession.CreatedBy, maxLength: 255),
-                Parameter: nameof(SigningSession.CreatedBy)));
+                Parameter: nameof(SigningSession.CreatedBy)),
+                (Rule: IsNotCreated(signingSession.Status),
+                Parameter: nameof(SigningSession.Status)));
         }
 
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
@@ -74,6 +76,12 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
         {
             Condition = text?.Length > maxLength,
             Message = $"Must be {maxLength} characters or fewer"
+        };
+
+        private static dynamic IsNotCreated(SigningSessionStatus status) => new
+        {
+            Condition = status != SigningSessionStatus.Created,
+            Message = "Must be Created when added"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
