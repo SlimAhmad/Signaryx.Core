@@ -200,5 +200,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRevokeIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someSignatureIdentityId = Guid.NewGuid();
+
+            // when
+            ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
+                this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
+                    someSignatureIdentityId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                revokeSignatureIdentityTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
