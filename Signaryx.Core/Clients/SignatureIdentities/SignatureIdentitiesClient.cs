@@ -24,7 +24,7 @@ namespace Signaryx.Core.Clients.SignatureIdentities
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.AddSignatureIdentityAsync(signatureIdentity, cancellationToken));
+                service.AddSignatureIdentityAsync(signatureIdentity, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
@@ -32,19 +32,24 @@ namespace Signaryx.Core.Clients.SignatureIdentities
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RevokeSignatureIdentityAsync(signatureIdentityId, cancellationToken));
+                service.RevokeSignatureIdentityAsync(signatureIdentityId, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
-        private async ValueTask<T> ExecuteAsync<T>(Func<ISignatureIdentityProcessingService, ValueTask<T>> operation)
+        private async ValueTask<T> ExecuteAsync<T>(
+            Func<ISignatureIdentityProcessingService, ValueTask<T>> operation,
+            CancellationToken cancellationToken)
         {
-            await using AsyncServiceScope serviceScope =
-                this.serviceScopeFactory.CreateAsyncScope();
+            return await TryCatch(async () =>
+            {
+                await using AsyncServiceScope serviceScope =
+                    this.serviceScopeFactory.CreateAsyncScope();
 
-            ISignatureIdentityProcessingService signatureIdentityProcessingService =
-                serviceScope.ServiceProvider.GetRequiredService<ISignatureIdentityProcessingService>();
+                ISignatureIdentityProcessingService signatureIdentityProcessingService =
+                    serviceScope.ServiceProvider.GetRequiredService<ISignatureIdentityProcessingService>();
 
-            return await operation(signatureIdentityProcessingService);
+                return await operation(signatureIdentityProcessingService);
+            }, cancellationToken);
         }
     }
 }
