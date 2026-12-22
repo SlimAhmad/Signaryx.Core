@@ -6,15 +6,19 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients;
 using Signaryx.FileSystem;
 using Signaryx.Pdf;
+using Signaryx.Pdf.Models.Checks;
+using Signaryx.Pdf.Models.Seals;
 using Signaryx.PostgreSql;
 using Signaryx.SqlServer;
 
@@ -28,6 +32,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         private readonly Dictionary<string, IStorageBrokerProvider> storageBrokerProviders = new();
         private readonly Dictionary<string, ISignaryxClient> clients = new();
         private DistributedApplication distributedApplication;
+
+        public CertificateAuthorityBroker CertificateAuthorityBroker { get; } =
+            new CertificateAuthorityBroker();
 
         public string RootFolder { get; } =
             Directory.CreateTempSubdirectory(prefix: "signaryx-").FullName;
@@ -53,8 +60,8 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                     await GetConnectionStringAsync(PostgreSql, cancellationToken));
 
             // The databases are empty here, so creating the clients also creates the tables.
-            this.clients[SqlServer] = CreateClient(SqlServer);
-            this.clients[PostgreSql] = CreateClient(PostgreSql);
+            this.clients[SqlServer] = CreateClient(SqlServer, new PdfEngine());
+            this.clients[PostgreSql] = CreateClient(PostgreSql, new PdfEngine());
         }
 
         public async ValueTask DisposeAsync()
@@ -64,12 +71,35 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 await this.distributedApplication.DisposeAsync();
             }
 
+            this.CertificateAuthorityBroker.Dispose();
             Directory.Delete(this.RootFolder, recursive: true);
         }
 
         // One client serves every test, as it would serve every request of an application.
         public ISignaryxClient GetClient(string databaseName) =>
             this.clients[databaseName];
+
+        // Uses the same database and files as the other client, with a certificate to seal PDFs.
+        public ISignaryxClient CreateSealingClient(string databaseName, Uri timestampServer = null)
+        {
+            X509Certificate2 rootCertificate = this.CertificateAuthorityBroker.RootCertificate;
+
+            return CreateClient(
+                databaseName,
+                new PdfEngine(
+                    new PdfSealOptions
+                    {
+                        Certificate = this.CertificateAuthorityBroker.IssueCertificate("Acme"),
+                        IssuerCertificates = [rootCertificate],
+                        TimestampServer = timestampServer ?? this.CertificateAuthorityBroker.TimestampServer,
+                        TimestampIssuerCertificates = [rootCertificate]
+                    },
+                    new PdfCheckOptions
+                    {
+                        TrustedRoots = [rootCertificate],
+                        PrivateAddresses = [this.CertificateAuthorityBroker.Address]
+                    }));
+        }
 
         internal StorageBroker CreateStorageBroker(string databaseName) =>
             new StorageBroker(this.storageBrokerProviders[databaseName]);
@@ -85,12 +115,12 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 databaseName, cancellationToken);
         }
 
-        private SignaryxClient CreateClient(string databaseName)
+        private SignaryxClient CreateClient(string databaseName, IPdfEngine pdfEngine)
         {
             return new SignaryxClient(
                 storageBrokerProvider: this.storageBrokerProviders[databaseName],
                 fileStorageProvider: new FileSystemStorageProvider(this.RootFolder),
-                pdfEngine: new PdfEngine());
+                pdfEngine: pdfEngine);
         }
     }
 }
