@@ -14,15 +14,15 @@ namespace Signaryx.Core.Services.Foundations.Files
 {
     internal partial class FileService
     {
-        private delegate ValueTask<string> ReturningFileReferenceFunction();
+        private delegate ValueTask<T> ReturningFunction<T>();
 
-        private async ValueTask<string> TryCatch(
-            ReturningFileReferenceFunction returningFileReferenceFunction,
+        private async ValueTask<T> TryCatch<T>(
+            ReturningFunction<T> returningFunction,
             CancellationToken cancellationToken)
         {
             try
             {
-                return await returningFileReferenceFunction();
+                return await returningFunction();
             }
             catch (NullFileContentException nullFileContentException)
             {

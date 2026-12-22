@@ -37,12 +37,15 @@ namespace Signaryx.Core.Services.Foundations.Files
                 filePath, content, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Stream> RetrieveFileAsync(
+        public ValueTask<Stream> RetrieveFileAsync(
             string fileReference,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateFileReference(fileReference);
+
             return await this.fileBroker.ReadFileAsync(
                 fileReference, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
