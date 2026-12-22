@@ -34,7 +34,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 (Rule: IsInvalidLength(signatureField.Top, signatureField.Height),
                 Parameter: nameof(SignatureField.Height)),
                 (Rule: IsInvalid(signatureField.CreatedDate),
-                Parameter: nameof(SignatureField.CreatedDate)));
+                Parameter: nameof(SignatureField.CreatedDate)),
+                (Rule: IsNotEmpty(signatureField.Image), Parameter: nameof(SignatureField.Image)),
+                (Rule: IsNotEmpty(signatureField.SignedDate),
+                Parameter: nameof(SignatureField.SignedDate)));
         }
 
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
@@ -77,6 +80,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         {
             Condition = position is not (>= 0 and < 1),
             Message = "Must be from 0 up to 1"
+        };
+
+        private static dynamic IsNotEmpty(object value) => new
+        {
+            Condition = value is not null,
+            Message = "Must be empty when added"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
