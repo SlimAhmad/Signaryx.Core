@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SignatureField> AddSignatureFieldAsync(
+        public ValueTask<SignatureField> AddSignatureFieldAsync(
             SignatureField signatureField,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSignatureFieldIsNotNull(signatureField);
+
             return await this.storageBroker.InsertSignatureFieldAsync(
                 signatureField, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
