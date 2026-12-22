@@ -164,5 +164,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnCreateIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            List<Participant> someParticipants = CreateRandomParticipants();
+            var sequence = new MockSequence();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentByIdAsync(someSigningSession.DocumentId, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingRequestCoordinationService.CreateSigningSessionAsync(
+                    someSigningSession, someParticipants, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someSigningSession.DocumentId, inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
