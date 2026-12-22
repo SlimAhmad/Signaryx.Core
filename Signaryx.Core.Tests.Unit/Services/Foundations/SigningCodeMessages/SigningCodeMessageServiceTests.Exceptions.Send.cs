@@ -68,5 +68,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfSenderDependencyErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningCodeMessage someMessage = CreateRandomSigningCodeMessage();
+            var signingCodeSenderDependencyException =
+                new SigningCodeSenderDependencyException(message: GetRandomString());
+
+            signingCodeSenderDependencyException.Data.Add("ErrorCode", new List<string> { "SigningCodeSenderDependencyException" });
+
+            var failedSigningCodeSenderException =
+                new FailedSigningCodeSenderException(
+                    message: "Failed signing code sender error occurred, contact support.",
+                    innerException: signingCodeSenderDependencyException,
+                    data: signingCodeSenderDependencyException.Data);
+
+            var expectedException =
+                new SigningCodeMessageDependencyException(
+                    message: "Signing code message dependency error occurred, contact support.",
+                    innerException: failedSigningCodeSenderException);
+
+            this.signingCodeSenderBrokerMock.Setup(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(signingCodeSenderDependencyException);
+
+            // when
+            ValueTask<SigningCodeMessage> sendSigningCodeMessageTask =
+                this.signingCodeMessageService.SendSigningCodeMessageAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningCodeMessageDependencyException actualException =
+                await Assert.ThrowsAsync<SigningCodeMessageDependencyException>(
+                    sendSigningCodeMessageTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingCodeSenderBrokerMock.Verify(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
