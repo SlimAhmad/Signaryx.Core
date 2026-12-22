@@ -119,5 +119,29 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new DocumentOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentOrchestrationServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new StampingOrchestrationDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new StampingOrchestrationServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }

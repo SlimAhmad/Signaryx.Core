@@ -64,5 +64,50 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnApproveIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval(CreateRandomDocument());
+            PdfStamp someStamp = CreateRandomStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+
+            var expectedException =
+                new ApprovalCoordinationDependencyException(
+                    message: "Approval coordination dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken);
+
+            ApprovalCoordinationDependencyException actualException =
+                await Assert.ThrowsAsync<ApprovalCoordinationDependencyException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(expectedException))),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
