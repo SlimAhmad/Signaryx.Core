@@ -46,7 +46,10 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsNotEmail(participant.Email), Parameter: nameof(Participant.Email)),
                 (Rule: IsNotPending(participant.Status), Parameter: nameof(Participant.Status)),
 
-                (Rule: IsCompleted(participant.CompletedDate),
+                (Rule: IsNotEmpty(participant.ConfirmedDate),
+                Parameter: nameof(Participant.ConfirmedDate)),
+
+                (Rule: IsNotEmpty(participant.CompletedDate),
                 Parameter: nameof(Participant.CompletedDate)));
 
             Validate(
@@ -168,9 +171,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
             Message = "Must be Pending when added"
         };
 
-        private static dynamic IsCompleted(DateTimeOffset? completedDate) => new
+        private static dynamic IsNotEmpty(DateTimeOffset? date) => new
         {
-            Condition = completedDate is not null,
+            Condition = date is not null,
             Message = "Must be empty when added"
         };
 
