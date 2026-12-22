@@ -51,7 +51,10 @@ namespace Signaryx.Pdf
                     new PdfSealKeySigner(this.sealOptions.Key),
                     this.sealOptions.IssuerCertificates);
 
-            return signer.AsCertification(CertificationLevel.NoChanges);
+            // Only the first signature in a PDF can forbid every later change.
+            return inspection.HasSignatures
+                ? signer
+                : signer.AsCertification(CertificationLevel.NoChanges);
         }
 
         private AdesBaselineProfile CreateLevel()
