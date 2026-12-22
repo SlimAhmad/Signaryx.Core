@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -68,6 +69,31 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             Validate(
                 (Rule: await IsNotRecentAsync(signingSession.UpdatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)));
+        }
+
+        // Signers agreed to these details, so only the status may ever change.
+        private static void ValidateAgainstStorageSigningSession(
+            SigningSession signingSession,
+            SigningSession storageSigningSession)
+        {
+            Validate(
+                (Rule: IsChanged(signingSession.TenantId, storageSigningSession.TenantId),
+                Parameter: nameof(SigningSession.TenantId)),
+
+                (Rule: IsChanged(signingSession.DocumentId, storageSigningSession.DocumentId),
+                Parameter: nameof(SigningSession.DocumentId)),
+
+                (Rule: IsChanged(signingSession.DocumentHash, storageSigningSession.DocumentHash),
+                Parameter: nameof(SigningSession.DocumentHash)),
+
+                (Rule: IsChanged(signingSession.ExpirationDate, storageSigningSession.ExpirationDate),
+                Parameter: nameof(SigningSession.ExpirationDate)),
+
+                (Rule: IsChanged(signingSession.CreatedBy, storageSigningSession.CreatedBy),
+                Parameter: nameof(SigningSession.CreatedBy)),
+
+                (Rule: IsChanged(signingSession.CreatedDate, storageSigningSession.CreatedDate),
+                Parameter: nameof(SigningSession.CreatedDate)));
         }
 
         private static void ValidateSigningSessionId(Guid signingSessionId) =>
@@ -140,6 +166,12 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
         {
             Condition = updatedDate != createdDate,
             Message = $"Must be the same as {nameof(SigningSession.CreatedDate)}"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)

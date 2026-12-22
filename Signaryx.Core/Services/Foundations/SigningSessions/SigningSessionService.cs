@@ -70,6 +70,7 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                     signingSession.Id, cancellationToken);
 
             ValidateSigningSessionIsFound(maybeSigningSession, signingSession.Id);
+            ValidateAgainstStorageSigningSession(signingSession, maybeSigningSession);
 
             return await this.storageBroker.UpdateSigningSessionAsync(
                 signingSession, maybeSigningSession, cancellationToken);
