@@ -124,7 +124,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 Parameter: nameof(SignatureField.Height)),
 
                 (Rule: IsChanged(signatureField.CreatedDate, storageSignatureField.CreatedDate),
-                Parameter: nameof(SignatureField.CreatedDate)));
+                Parameter: nameof(SignatureField.CreatedDate)),
+
+                (Rule: IsAlreadySigned(storageSignatureField.SignedDate),
+                Parameter: nameof(SignatureField.SignedDate)));
         }
 
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
@@ -194,6 +197,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         {
             Condition = image?.Length > 1024 * 1024,
             Message = "Must be 1 MB or smaller"
+        };
+
+        private static dynamic IsAlreadySigned(DateTimeOffset? storageSignedDate) => new
+        {
+            Condition = storageSignedDate is not null,
+            Message = "Already signed"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
