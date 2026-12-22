@@ -41,5 +41,46 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfStampException>()
                 .Which.Message.Should().Be("PDF does not have the page to stamp.");
         }
+
+        [Theory]
+        [MemberData(nameof(InvalidImages))]
+        public async Task ShouldThrowValidationExceptionOnStampIfImageIsInvalidAsync(byte[] invalidImage)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+            PdfStamp stamp = CreateStamp(invalidImage);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+            PdfEngineValidationException actualPdfEngineValidationException =
+                await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
+
+            // then
+            actualPdfEngineValidationException.Message.Should().Be("PDF engine validation error occurred, fix the errors and try again.");
+
+            actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfStampException>()
+                .Which.Message.Should().Be("Stamp image must be a PNG or JPEG image.");
+        }
+
+        public static TheoryData<byte[]> InvalidImages()
+        {
+            byte[] image = CreateImage();
+
+            byte[][] invalidImages =
+            [
+                null,
+                [],
+                [1, 2, 3],
+                CreatePdf(),
+                image[..(image.Length / 2)]
+            ];
+
+            return new TheoryData<byte[]>(invalidImages);
+        }
     }
 }
