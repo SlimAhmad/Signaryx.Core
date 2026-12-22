@@ -196,5 +196,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnDeclineIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            SigningAction someAction = CreateRandomSigningAction();
+            var sequence = new MockSequence();
+
+            // when
+            ValueTask<SigningSession> declineDocumentTask =
+                this.signingRequestCoordinationService.DeclineDocumentAsync(
+                    someAction, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                declineDocumentTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
