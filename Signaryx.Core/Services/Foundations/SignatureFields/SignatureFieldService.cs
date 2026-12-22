@@ -66,6 +66,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                     signatureField.Id, cancellationToken);
 
             ValidateSignatureFieldIsFound(maybeSignatureField, signatureField.Id);
+            ValidateAgainstStorageSignatureField(signatureField, maybeSignatureField);
 
             return await this.storageBroker.UpdateSignatureFieldAsync(
                 signatureField, maybeSignatureField, cancellationToken);

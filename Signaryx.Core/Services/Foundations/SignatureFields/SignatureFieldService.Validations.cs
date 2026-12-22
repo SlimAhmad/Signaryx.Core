@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
@@ -86,6 +87,40 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             }
         }
 
+        // A field is signed once, so only the image and its date may ever change.
+        private static void ValidateAgainstStorageSignatureField(
+            SignatureField signatureField,
+            SignatureField storageSignatureField)
+        {
+            Validate(
+                (Rule: IsChanged(signatureField.TenantId, storageSignatureField.TenantId),
+                Parameter: nameof(SignatureField.TenantId)),
+
+                (Rule: IsChanged(signatureField.SigningSessionId, storageSignatureField.SigningSessionId),
+                Parameter: nameof(SignatureField.SigningSessionId)),
+
+                (Rule: IsChanged(signatureField.ParticipantId, storageSignatureField.ParticipantId),
+                Parameter: nameof(SignatureField.ParticipantId)),
+
+                (Rule: IsChanged(signatureField.PageNumber, storageSignatureField.PageNumber),
+                Parameter: nameof(SignatureField.PageNumber)),
+
+                (Rule: IsChanged(signatureField.Left, storageSignatureField.Left),
+                Parameter: nameof(SignatureField.Left)),
+
+                (Rule: IsChanged(signatureField.Top, storageSignatureField.Top),
+                Parameter: nameof(SignatureField.Top)),
+
+                (Rule: IsChanged(signatureField.Width, storageSignatureField.Width),
+                Parameter: nameof(SignatureField.Width)),
+
+                (Rule: IsChanged(signatureField.Height, storageSignatureField.Height),
+                Parameter: nameof(SignatureField.Height)),
+
+                (Rule: IsChanged(signatureField.CreatedDate, storageSignatureField.CreatedDate),
+                Parameter: nameof(SignatureField.CreatedDate)));
+        }
+
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
         {
             if (signatureField is null)
@@ -129,6 +164,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         {
             Condition = value is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
