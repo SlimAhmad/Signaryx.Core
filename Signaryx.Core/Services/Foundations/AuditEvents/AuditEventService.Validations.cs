@@ -20,26 +20,38 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             Validate(
                 (Rule: IsInvalid(auditEvent.Id), Parameter: nameof(AuditEvent.Id)),
                 (Rule: IsInvalid(auditEvent.TenantId), Parameter: nameof(AuditEvent.TenantId)),
+
                 (Rule: IsInvalid(auditEvent.SigningSessionId),
                 Parameter: nameof(AuditEvent.SigningSessionId)),
+
                 (Rule: IsInvalid(auditEvent.SequenceNumber),
                 Parameter: nameof(AuditEvent.SequenceNumber)),
+
                 (Rule: IsInvalid(auditEvent.ActorId), Parameter: nameof(AuditEvent.ActorId)),
+
                 (Rule: IsInvalidHash(auditEvent.DocumentHash),
                 Parameter: nameof(AuditEvent.DocumentHash)),
+
                 (Rule: IsInvalidHash(auditEvent.Hash), Parameter: nameof(AuditEvent.Hash)),
+
                 (Rule: IsInvalid(auditEvent.CreatedDate),
                 Parameter: nameof(AuditEvent.CreatedDate)),
+
                 (Rule: IsLongerThan(auditEvent.ActorId, maxLength: 255),
                 Parameter: nameof(AuditEvent.ActorId)),
+
                 (Rule: IsLongerThan(auditEvent.Detail, maxLength: 1000),
                 Parameter: nameof(AuditEvent.Detail)),
+
                 (Rule: IsLongerThan(auditEvent.IpAddress, maxLength: 45),
                 Parameter: nameof(AuditEvent.IpAddress)),
+
                 (Rule: IsLongerThan(auditEvent.UserAgent, maxLength: 512),
                 Parameter: nameof(AuditEvent.UserAgent)),
+
                 (Rule: IsUnexpected(auditEvent.PreviousHash, auditEvent.SequenceNumber),
                 Parameter: nameof(AuditEvent.PreviousHash)),
+
                 (Rule: IsMissing(auditEvent.PreviousHash, auditEvent.SequenceNumber),
                 Parameter: nameof(AuditEvent.PreviousHash)));
 

@@ -144,7 +144,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
         }
 
         [Fact]
-        public async Task ShouldThrowDependencyValidationExceptionOnAddIfSequenceNumberAlreadyExistsAndLogItAsync()
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfSequenceNumberIsTakenAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
