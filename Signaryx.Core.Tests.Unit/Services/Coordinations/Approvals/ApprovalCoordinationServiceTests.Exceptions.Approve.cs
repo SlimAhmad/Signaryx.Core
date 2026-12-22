@@ -196,5 +196,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnApproveIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Approval someApproval = CreateRandomApproval(CreateRandomDocument());
+            PdfStamp someStamp = CreateRandomStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                approveDocumentTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
