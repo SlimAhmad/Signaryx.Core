@@ -64,5 +64,48 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SignatureFields
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldOnlyAddMissingSignatureFieldsOnEnsureAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            List<SignatureField> inputSignatureFields = CreateRandomSignatureFields();
+            Guid inputSigningSessionId = inputSignatureFields[0].SigningSessionId;
+            SignatureField existingSignatureField = inputSignatureFields[0].DeepClone();
+            existingSignatureField.SignedDate = GetRandomDateTimeOffset();
+            List<SignatureField> existingSignatureFields = [existingSignatureField];
+            List<SignatureField> expectedSignatureFields = inputSignatureFields.DeepClone();
+
+            var sequence = new MockSequence();
+
+            this.signatureFieldServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(existingSignatureFields);
+
+            this.signatureFieldServiceMock.InSequence(sequence).Setup(service =>
+                service.AddSignatureFieldAsync(inputSignatureFields[1], randomCancellationToken))
+                    .ReturnsAsync(inputSignatureFields[1]);
+
+            // when
+            List<SignatureField> actualSignatureFields =
+                await this.signatureFieldOrchestrationService.EnsureSignatureFieldsAsync(
+                    inputSigningSessionId, inputSignatureFields, randomCancellationToken);
+
+            // then
+            actualSignatureFields.Should().BeEquivalentTo(expectedSignatureFields);
+
+            this.signatureFieldServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signatureFieldServiceMock.Verify(service =>
+                service.AddSignatureFieldAsync(inputSignatureFields[1], randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
