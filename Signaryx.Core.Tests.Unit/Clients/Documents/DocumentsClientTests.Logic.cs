@@ -77,5 +77,36 @@ namespace Signaryx.Core.Tests.Unit.Clients.Documents
 
             this.documentOrchestrationServiceMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRetrieveDocumentContentAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputDocument = new Document();
+            Stream expectedContent = new MemoryStream();
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentContentAsync(
+                    inputDocument, randomCancellationToken))
+                        .ReturnsAsync(expectedContent);
+
+            // when
+            Stream actualContent =
+                await this.documentsClient.RetrieveDocumentContentAsync(
+                    inputDocument, randomCancellationToken);
+
+            // then
+            actualContent.Should().BeSameAs(expectedContent);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentContentAsync(
+                    inputDocument, randomCancellationToken),
+                        Times.Once);
+
+            this.documentOrchestrationServiceMock.VerifyNoOtherCalls();
+        }
     }
 }
