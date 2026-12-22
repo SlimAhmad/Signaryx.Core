@@ -187,6 +187,10 @@ namespace Signaryx.PostgreSql.Migrations
                         .HasPrecision(6)
                         .HasColumnType("timestamptz");
 
+                    b.Property<DateTimeOffset?>("ConfirmedDate")
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasPrecision(6)
                         .HasColumnType("timestamptz");
@@ -200,6 +204,9 @@ namespace Signaryx.PostgreSql.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("RequiresCode")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Role")
                         .HasMaxLength(255)
