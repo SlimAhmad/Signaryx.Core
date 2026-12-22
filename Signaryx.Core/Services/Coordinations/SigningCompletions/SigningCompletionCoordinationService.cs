@@ -69,7 +69,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             bool canSealPdfs =
                 await this.signatureFieldOrchestrationService.CanSealPdfsAsync(cancellationToken);
 
-            if (signatureFields.Count == 0 && canSealPdfs is false)
+            if (signatureFields.Count == 0 && (canSealPdfs is false || IsPdf(document) is false))
             {
                 return document;
             }
@@ -147,5 +147,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                     stampedContent, cancellationToken);
             }
         }
+
+        private static bool IsPdf(Document document) =>
+            string.Equals(document.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase);
     }
 }
