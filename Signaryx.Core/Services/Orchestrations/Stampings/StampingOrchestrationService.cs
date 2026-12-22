@@ -40,12 +40,15 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Stream> StampApprovedPdfAsync(
+        public ValueTask<Stream> StampApprovedPdfAsync(
             Approval approval,
             Stream content,
             PdfStamp stamp,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateIsNotNull(approval, name: "Approval");
+
             SignatureIdentity signatureIdentity =
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
                     approval.SignatureIdentityId, cancellationToken);
@@ -56,7 +59,7 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 content,
                 CreateSignatureStamp(stamp, signatureIdentity.Image),
                 cancellationToken);
-        }
+        }, cancellationToken);
 
         // A stamp that failed halfway can be tried again: the approval that was already recorded is used.
         private async ValueTask EnsureApprovalAsync(
