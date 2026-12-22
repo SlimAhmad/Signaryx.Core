@@ -48,6 +48,22 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationDependencyValidationException);
             }
+            catch (DocumentOrchestrationDependencyException documentOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationDependencyException);
+            }
+            catch (DocumentOrchestrationServiceException documentOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationServiceException);
+            }
+            catch (SigningSessionOrchestrationDependencyException signingSessionOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationDependencyException);
+            }
+            catch (SigningSessionOrchestrationServiceException signingSessionOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SigningRequestCoordinationValidationException>
@@ -74,6 +90,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             await this.loggingBroker.LogErrorAsync(signingRequestCoordinationDependencyValidationException);
 
             return signingRequestCoordinationDependencyValidationException;
+        }
+
+        private async ValueTask<SigningRequestCoordinationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingRequestCoordinationDependencyException =
+                new SigningRequestCoordinationDependencyException(
+                    message: "Signing request coordination dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingRequestCoordinationDependencyException);
+
+            return signingRequestCoordinationDependencyException;
         }
     }
 }
