@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningSession> AddSigningSessionAsync(
+        public ValueTask<SigningSession> AddSigningSessionAsync(
             SigningSession signingSession,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningSessionIsNotNull(signingSession);
+
             return await this.storageBroker.InsertSigningSessionAsync(
                 signingSession, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
