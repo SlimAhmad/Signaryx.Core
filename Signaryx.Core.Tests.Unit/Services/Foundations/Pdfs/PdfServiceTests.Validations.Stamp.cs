@@ -60,5 +60,51 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Pdfs
             this.pdfEngineBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStampIfStampIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            PdfStamp nullStamp = null;
+
+            var nullPdfStampException =
+                new NullPdfStampException(
+                    message: "PDF stamp is null.");
+
+            var expectedPdfValidationException =
+                new PdfValidationException(
+                    message: "PDF validation error occurred, fix the errors and try again.",
+                    innerException: nullPdfStampException);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfService.StampPdfAsync(
+                    someContent, nullStamp, randomCancellationToken);
+
+            PdfValidationException actualPdfValidationException =
+                await Assert.ThrowsAsync<PdfValidationException>(
+                    stampPdfTask.AsTask);
+
+            // then
+            actualPdfValidationException.Should()
+                .BeEquivalentTo(expectedPdfValidationException);
+
+            this.pdfEngineBrokerMock.Verify(broker =>
+                broker.StampPdfAsync(
+                    It.IsAny<Stream>(), It.IsAny<PdfStamp>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedPdfValidationException))),
+                        Times.Once);
+
+            this.pdfEngineBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
