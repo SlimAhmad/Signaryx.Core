@@ -34,6 +34,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             var sequence = new MockSequence();
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputAction.TenantId, inputAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync([]);
+
             this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.SignDocumentAsync(inputAction, randomCancellationToken))
                     .ReturnsAsync(changedSigningSession);
@@ -45,6 +50,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             // then
             actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputAction.TenantId, inputAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
 
             this.signingSessionOrchestrationServiceMock.Verify(service =>
                 service.SignDocumentAsync(inputAction, randomCancellationToken),

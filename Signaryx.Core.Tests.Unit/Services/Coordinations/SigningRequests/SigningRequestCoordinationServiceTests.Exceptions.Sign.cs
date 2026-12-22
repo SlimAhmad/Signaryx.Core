@@ -37,6 +37,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                         + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync([]);
+
             this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.SignDocumentAsync(someAction, randomCancellationToken))
                     .ThrowsAsync(dependencyValidationException);
@@ -53,6 +58,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // then
             actualException.Should()
                 .BeEquivalentTo(expectedException);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
 
             this.signingSessionOrchestrationServiceMock.Verify(service =>
                 service.SignDocumentAsync(someAction, randomCancellationToken),
@@ -84,6 +94,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                     message: "Signing request coordination dependency error occurred, contact support.",
                     innerException: dependencyException.InnerException as Xeption);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync([]);
+
             this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.SignDocumentAsync(someAction, randomCancellationToken))
                     .ThrowsAsync(dependencyException);
@@ -100,6 +115,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // then
             actualException.Should()
                 .BeEquivalentTo(expectedException);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
 
             this.signingSessionOrchestrationServiceMock.Verify(service =>
                 service.SignDocumentAsync(someAction, randomCancellationToken),
@@ -137,6 +157,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                     message: "Signing request coordination service error occurred, contact support.",
                     innerException: failedSigningRequestCoordinationServiceException);
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync([]);
+
             this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.SignDocumentAsync(someAction, randomCancellationToken))
                     .ThrowsAsync(serviceException);
@@ -153,6 +178,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // then
             actualException.Should()
                 .BeEquivalentTo(expectedException);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
 
             this.signingSessionOrchestrationServiceMock.Verify(service =>
                 service.SignDocumentAsync(someAction, randomCancellationToken),
@@ -178,6 +208,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             var operationCanceledException = new OperationCanceledException();
             OperationCanceledException expectedException = operationCanceledException;
 
+            this.signatureFieldOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, inputCancellationToken))
+                    .ReturnsAsync([]);
+
             this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.SignDocumentAsync(someAction, inputCancellationToken))
                     .Callback(cancellationTokenSource.Cancel)
@@ -194,6 +229,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             // then
             actualException.Should().BeSameAs(expectedException);
+
+            this.signatureFieldOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    someAction.TenantId, someAction.SigningSessionId, inputCancellationToken),
+                    Times.Once);
 
             this.signingSessionOrchestrationServiceMock.Verify(service =>
                 service.SignDocumentAsync(someAction, inputCancellationToken),
