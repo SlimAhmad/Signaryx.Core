@@ -137,5 +137,63 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnApproveIfDocumentIsNotTheOneApprovedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document retrievedDocument = CreateRandomDocument();
+            Approval someApproval = CreateRandomApproval(retrievedDocument);
+            someApproval.TenantId = Guid.NewGuid();
+            someApproval.DocumentHash = GetRandomString();
+            PdfStamp someStamp = CreateRandomStamp();
+            Guid someStampedDocumentId = Guid.NewGuid();
+
+            var invalidApprovalCoordinationException =
+                new InvalidApprovalCoordinationException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            invalidApprovalCoordinationException.AddData(
+                key: nameof(Approval.TenantId),
+                values: "Document belongs to another tenant");
+
+            invalidApprovalCoordinationException.AddData(
+                key: nameof(Approval.DocumentHash),
+                values: "Does not match the document");
+
+            var expectedException =
+                new ApprovalCoordinationValidationException(
+                    message: "Approval coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidApprovalCoordinationException);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, someStampedDocumentId, randomCancellationToken);
+
+            ApprovalCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<ApprovalCoordinationValidationException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(expectedException))),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
