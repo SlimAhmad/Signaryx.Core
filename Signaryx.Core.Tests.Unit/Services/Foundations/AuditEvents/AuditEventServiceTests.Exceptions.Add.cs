@@ -439,5 +439,27 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.AuditEvents
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnAddIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            AuditEvent someAuditEvent = CreateRandomAuditEvent(randomDateTimeOffset);
+
+            // when
+            ValueTask<AuditEvent> addAuditEventTask =
+                this.auditEventService.AddAuditEventAsync(
+                    someAuditEvent, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                addAuditEventTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
