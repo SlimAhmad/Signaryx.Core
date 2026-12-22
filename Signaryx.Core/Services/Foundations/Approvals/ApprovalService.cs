@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -29,9 +28,12 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Approval> AddApprovalAsync(
+        public async ValueTask<Approval> AddApprovalAsync(
             Approval approval,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.storageBroker.InsertApprovalAsync(
+                approval, cancellationToken);
+        }
     }
 }
