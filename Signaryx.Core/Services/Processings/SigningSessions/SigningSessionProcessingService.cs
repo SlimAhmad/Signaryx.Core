@@ -86,6 +86,7 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 return signingSession;
             }
 
+            ValidateStatusChange(signingSession.Status, status);
             signingSession.Status = status;
 
             signingSession.UpdatedDate =

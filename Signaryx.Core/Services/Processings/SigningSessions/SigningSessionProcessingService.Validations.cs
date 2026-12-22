@@ -66,6 +66,41 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             Message = "Required"
         };
 
+        private static void ValidateStatusChange(
+            SigningSessionStatus currentStatus,
+            SigningSessionStatus newStatus)
+        {
+            Validate(
+                (Rule: IsNotAllowed(currentStatus, newStatus),
+                Parameter: nameof(SigningSession.Status)));
+        }
+
+        private static dynamic IsNotAllowed(
+            SigningSessionStatus currentStatus,
+            SigningSessionStatus newStatus) => new
+        {
+            Condition = IsAllowed(currentStatus, newStatus) is false,
+            Message = $"Cannot change from {currentStatus} to {newStatus}"
+        };
+
+        // Completed, Declined, Expired and Cancelled are final.
+        private static bool IsAllowed(
+            SigningSessionStatus currentStatus,
+            SigningSessionStatus newStatus)
+        {
+            return (currentStatus, newStatus) switch
+            {
+                (SigningSessionStatus.Created, SigningSessionStatus.InProgress) => true,
+                (SigningSessionStatus.Created, SigningSessionStatus.Expired) => true,
+                (SigningSessionStatus.Created, SigningSessionStatus.Cancelled) => true,
+                (SigningSessionStatus.InProgress, SigningSessionStatus.Completed) => true,
+                (SigningSessionStatus.InProgress, SigningSessionStatus.Declined) => true,
+                (SigningSessionStatus.InProgress, SigningSessionStatus.Expired) => true,
+                (SigningSessionStatus.InProgress, SigningSessionStatus.Cancelled) => true,
+                _ => false
+            };
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionProcessingException =
