@@ -9,47 +9,27 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using PdfSharp.Pdf;
 using PDFtoImage;
 using Signaryx.Abstractions.Pdfs;
-using Signaryx.Core.Brokers.DateTimes;
-using Signaryx.Core.Brokers.Files;
-using Signaryx.Core.Brokers.Hashes;
-using Signaryx.Core.Brokers.Loggings;
-using Signaryx.Core.Brokers.Pdfs;
 using Signaryx.Core.Brokers.Storages;
-using Signaryx.Core.Models.Services.Coordinations.Approvals.Exceptions;
+using Signaryx.Core.Clients;
+using Signaryx.Core.Models.Clients.Approvals.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
-using Signaryx.Core.Services.Coordinations.Approvals;
-using Signaryx.Core.Services.Foundations.Approvals;
-using Signaryx.Core.Services.Foundations.Documents;
-using Signaryx.Core.Services.Foundations.Files;
-using Signaryx.Core.Services.Foundations.Hashes;
-using Signaryx.Core.Services.Foundations.Pdfs;
-using Signaryx.Core.Services.Foundations.SignatureIdentities;
-using Signaryx.Core.Services.Orchestrations.Documents;
-using Signaryx.Core.Services.Orchestrations.Stampings;
 using Signaryx.Core.Tests.Acceptance.Brokers;
-using Signaryx.FileSystem;
-using Signaryx.Pdf;
 using SkiaSharp;
 
 namespace Signaryx.Core.Tests.Acceptance.Approvals
 {
     [Collection(nameof(ClientTestCollection))]
-    public class ApprovalTests : IDisposable
+    public class ApprovalTests
     {
         private readonly ClientBroker clientBroker;
-        private readonly string rootFolder;
 
-        public ApprovalTests(ClientBroker clientBroker)
-        {
+        public ApprovalTests(ClientBroker clientBroker) =>
             this.clientBroker = clientBroker;
-            this.rootFolder = Directory.CreateTempSubdirectory(prefix: "signaryx-").FullName;
-        }
 
         [Theory]
         [InlineData(ClientBroker.SqlServer)]
@@ -60,29 +40,26 @@ namespace Signaryx.Core.Tests.Acceptance.Approvals
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            await using StorageBroker storageBroker =
-                this.clientBroker.CreateStorageBroker(databaseName);
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
 
-            IDocumentOrchestrationService documentOrchestrationService =
-                CreateDocumentOrchestrationService(storageBroker);
-
-            Document document = await AddDocumentAsync(documentOrchestrationService, cancellationToken);
+            Document document = await AddDocumentAsync(signaryxClient, cancellationToken);
 
             SignatureIdentity signatureIdentity =
-                await AddSignatureIdentityAsync(storageBroker, document.TenantId, cancellationToken);
+                await AddSignatureIdentityAsync(signaryxClient, document.TenantId, cancellationToken);
 
             Approval inputApproval = CreateApproval(document, signatureIdentity);
 
             // when
             Document stampedDocument =
-                await CreateApprovalCoordinationService(storageBroker).ApproveDocumentAsync(
+                await signaryxClient.Approvals.ApproveDocumentAsync(
                     inputApproval, CreateStamp(), stampedDocumentId: Guid.NewGuid(), cancellationToken);
 
             await using Stream originalContent =
-                await documentOrchestrationService.RetrieveDocumentContentAsync(document, cancellationToken);
+                await signaryxClient.Documents.RetrieveDocumentContentAsync(document, cancellationToken);
 
             await using Stream stampedContent =
-                await documentOrchestrationService.RetrieveDocumentContentAsync(stampedDocument, cancellationToken);
+                await signaryxClient.Documents.RetrieveDocumentContentAsync(stampedDocument, cancellationToken);
 
             // then
             stampedDocument.Version.Should().Be(2);
@@ -103,22 +80,24 @@ namespace Signaryx.Core.Tests.Acceptance.Approvals
             await using StorageBroker storageBroker =
                 this.clientBroker.CreateStorageBroker(databaseName);
 
-            Document document =
-                await AddDocumentAsync(CreateDocumentOrchestrationService(storageBroker), cancellationToken);
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
+
+            Document document = await AddDocumentAsync(signaryxClient, cancellationToken);
 
             SignatureIdentity signatureIdentity =
-                await AddSignatureIdentityAsync(storageBroker, document.TenantId, cancellationToken);
+                await AddSignatureIdentityAsync(signaryxClient, document.TenantId, cancellationToken);
 
             Approval inputApproval = CreateApproval(document, signatureIdentity);
             inputApproval.DocumentHash = $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
 
             // when
             ValueTask<Document> approveDocumentTask =
-                CreateApprovalCoordinationService(storageBroker).ApproveDocumentAsync(
+                signaryxClient.Approvals.ApproveDocumentAsync(
                     inputApproval, CreateStamp(), stampedDocumentId: Guid.NewGuid(), cancellationToken);
 
-            ApprovalCoordinationValidationException actualException =
-                await Assert.ThrowsAsync<ApprovalCoordinationValidationException>(
+            ApprovalClientValidationException actualException =
+                await Assert.ThrowsAsync<ApprovalClientValidationException>(
                     approveDocumentTask.AsTask);
 
             bool isApproved =
@@ -130,32 +109,8 @@ namespace Signaryx.Core.Tests.Acceptance.Approvals
             isApproved.Should().BeFalse();
         }
 
-        public void Dispose() =>
-            Directory.Delete(this.rootFolder, recursive: true);
-
-        private IApprovalCoordinationService CreateApprovalCoordinationService(StorageBroker storageBroker)
-        {
-            return new ApprovalCoordinationService(
-                documentOrchestrationService: CreateDocumentOrchestrationService(storageBroker),
-                stampingOrchestrationService: CreateStampingOrchestrationService(storageBroker),
-                dateTimeBroker: new DateTimeBroker(),
-                loggingBroker: CreateLoggingBroker());
-        }
-
-        private IDocumentOrchestrationService CreateDocumentOrchestrationService(StorageBroker storageBroker)
-        {
-            LoggingBroker loggingBroker = CreateLoggingBroker();
-            var fileBroker = new FileBroker(new FileSystemStorageProvider(this.rootFolder));
-
-            return new DocumentOrchestrationService(
-                hashService: new HashService(new HashBroker(), loggingBroker),
-                fileService: new FileService(fileBroker, loggingBroker),
-                documentService: new DocumentService(storageBroker, new DateTimeBroker(), loggingBroker),
-                loggingBroker: loggingBroker);
-        }
-
         private static async ValueTask<Document> AddDocumentAsync(
-            IDocumentOrchestrationService documentOrchestrationService,
+            ISignaryxClient signaryxClient,
             CancellationToken cancellationToken)
         {
             Guid documentId = Guid.NewGuid();
@@ -171,7 +126,7 @@ namespace Signaryx.Core.Tests.Acceptance.Approvals
                 CreatedDate = DateTimeOffset.UtcNow
             };
 
-            return await documentOrchestrationService.AddDocumentAsync(
+            return await signaryxClient.Documents.AddDocumentAsync(
                 document, new MemoryStream(CreatePdf()), cancellationToken);
         }
 
@@ -190,7 +145,7 @@ namespace Signaryx.Core.Tests.Acceptance.Approvals
         }
 
         private static async ValueTask<SignatureIdentity> AddSignatureIdentityAsync(
-            StorageBroker storageBroker,
+            ISignaryxClient signaryxClient,
             Guid tenantId,
             CancellationToken cancellationToken)
         {
@@ -209,28 +164,9 @@ namespace Signaryx.Core.Tests.Acceptance.Approvals
                 CreatedDate = currentDate
             };
 
-            return await CreateSignatureIdentityService(storageBroker).AddSignatureIdentityAsync(
+            return await signaryxClient.SignatureIdentities.AddSignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
         }
-
-        private static IStampingOrchestrationService CreateStampingOrchestrationService(StorageBroker storageBroker)
-        {
-            LoggingBroker loggingBroker = CreateLoggingBroker();
-            var dateTimeBroker = new DateTimeBroker();
-
-            return new StampingOrchestrationService(
-                signatureIdentityService: CreateSignatureIdentityService(storageBroker),
-                approvalService: new ApprovalService(storageBroker, dateTimeBroker, loggingBroker),
-                pdfService: new PdfService(new PdfEngineBroker(new PdfEngine()), loggingBroker),
-                dateTimeBroker: dateTimeBroker,
-                loggingBroker: loggingBroker);
-        }
-
-        private static SignatureIdentityService CreateSignatureIdentityService(StorageBroker storageBroker) =>
-            new SignatureIdentityService(storageBroker, new DateTimeBroker(), CreateLoggingBroker());
-
-        private static LoggingBroker CreateLoggingBroker() =>
-            new LoggingBroker(NullLogger<LoggingBroker>.Instance);
 
         private static PdfStamp CreateStamp()
         {
