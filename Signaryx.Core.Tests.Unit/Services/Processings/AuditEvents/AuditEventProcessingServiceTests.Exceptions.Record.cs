@@ -32,7 +32,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             var expectedException =
                 new AuditEventProcessingDependencyValidationException(
-                    message: "Audit event processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Audit event processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.auditEventServiceMock.Setup(service =>
@@ -240,7 +241,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             var expectedException =
                 new AuditEventProcessingDependencyValidationException(
-                    message: "Audit event processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Audit event processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: alreadyExistsAuditEventException);
 
             this.auditEventServiceMock.Setup(service =>

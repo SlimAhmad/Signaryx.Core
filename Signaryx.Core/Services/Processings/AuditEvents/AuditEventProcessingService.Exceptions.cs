@@ -80,7 +80,8 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
         {
             var auditEventProcessingDependencyValidationException =
                 new AuditEventProcessingDependencyValidationException(
-                    message: "Audit event processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Audit event processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(auditEventProcessingDependencyValidationException);
