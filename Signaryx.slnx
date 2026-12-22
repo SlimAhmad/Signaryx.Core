@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/Documentation/">
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Documentation/Signaryx.Core/">
+    <File Path="Documentation/Signaryx.Core/Signaryx.Core.Design.md" />
+  </Folder>
+  <Folder Name="/Signaryx.Abstractions/">
+    <Project Path="Signaryx.Abstractions/Signaryx.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/Signaryx.Core/">
+    <Project Path="Signaryx.Core.Tests.Acceptance/Signaryx.Core.Tests.Acceptance.csproj" />
+    <Project Path="Signaryx.Core.Tests.Unit/Signaryx.Core.Tests.Unit.csproj" />
+    <Project Path="Signaryx.Core/Signaryx.Core.csproj" />
+  </Folder>
+  <Project Path="Signaryx.Infrastructure/Signaryx.Infrastructure.csproj" />
+</Solution>
