@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
 
@@ -11,7 +12,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
 {
     internal partial class SignatureFieldService
     {
-        private static void ValidateSignatureFieldOnAdd(SignatureField signatureField)
+        private async ValueTask ValidateSignatureFieldOnAddAsync(SignatureField signatureField)
         {
             ValidateSignatureFieldIsNotNull(signatureField);
 
@@ -38,6 +39,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 (Rule: IsNotEmpty(signatureField.Image), Parameter: nameof(SignatureField.Image)),
                 (Rule: IsNotEmpty(signatureField.SignedDate),
                 Parameter: nameof(SignatureField.SignedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signatureField.CreatedDate),
+                Parameter: nameof(SignatureField.CreatedDate)));
         }
 
         private static void ValidateSignatureFieldIsNotNull(SignatureField signatureField)
@@ -87,6 +92,20 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             Condition = value is not null,
             Message = "Must be empty when added"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {

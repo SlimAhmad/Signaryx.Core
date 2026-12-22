@@ -44,10 +44,15 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
             // then
             actualSignatureField.Should().BeEquivalentTo(expectedSignatureField);
 
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
             this.storageBrokerMock.Verify(broker =>
                 broker.InsertSignatureFieldAsync(inputSignatureField, randomCancellationToken),
                     Times.Once);
 
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
