@@ -87,5 +87,21 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SignatureIdentityDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureIdentityServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }

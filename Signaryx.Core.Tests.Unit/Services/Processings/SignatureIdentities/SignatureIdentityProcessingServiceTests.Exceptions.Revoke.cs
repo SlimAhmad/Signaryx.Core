@@ -64,5 +64,52 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnRevokeIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someSignatureIdentityId = Guid.NewGuid();
+
+            var expectedSignatureIdentityProcessingDependencyException =
+                new SignatureIdentityProcessingDependencyException(
+                    message: "Signature identity processing dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
+                this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
+                    someSignatureIdentityId, randomCancellationToken);
+
+            SignatureIdentityProcessingDependencyException actualException =
+                await Assert.ThrowsAsync<SignatureIdentityProcessingDependencyException>(
+                    revokeSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedSignatureIdentityProcessingDependencyException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someSignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureIdentityProcessingDependencyException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
