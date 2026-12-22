@@ -6,6 +6,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
@@ -88,13 +90,42 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Message = "Required"
         };
 
-        private static void ValidateTenant(Guid tenantId, SigningSession signingSession) =>
-            Validate((Rule: IsOtherTenant(tenantId, signingSession.TenantId), Parameter: nameof(SigningAction.TenantId)));
+        private static void ValidateTenant(Guid tenantId, SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsOtherTenant(tenantId, signingSession.TenantId),
+                Parameter: nameof(SigningAction.TenantId)));
+        }
 
         private static dynamic IsOtherTenant(Guid tenantId, Guid sessionTenantId) => new
         {
             Condition = tenantId != sessionTenantId,
             Message = "Does not match the signing session"
+        };
+
+        private static void ValidateCreationIsComplete(List<AuditEvent> auditTrail) =>
+            Validate((Rule: IsNotComplete(auditTrail), Parameter: nameof(SigningSession.Status)));
+
+        private static dynamic IsNotComplete(List<AuditEvent> auditTrail) => new
+        {
+            Condition = IsCreationComplete(auditTrail) is false,
+            Message = "Creation did not finish, create the session again"
+        };
+
+        private async ValueTask ValidateIsNotExpiredAsync(SigningSession signingSession)
+        {
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            Validate(
+                (Rule: IsExpired(signingSession.ExpirationDate, currentDate),
+                Parameter: nameof(SigningSession.ExpirationDate)));
+        }
+
+        private static dynamic IsExpired(DateTimeOffset? expirationDate, DateTimeOffset currentDate) => new
+        {
+            Condition = expirationDate <= currentDate,
+            Message = "Signing session is expired"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
