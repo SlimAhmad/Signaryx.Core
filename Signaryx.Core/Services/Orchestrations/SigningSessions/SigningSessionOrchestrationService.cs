@@ -1,0 +1,88 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Brokers.DateTimes;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Services.Processings.AuditEvents;
+using Signaryx.Core.Services.Processings.Participants;
+using Signaryx.Core.Services.Processings.SigningSessions;
+
+namespace Signaryx.Core.Services.Orchestrations.SigningSessions
+{
+    internal partial class SigningSessionOrchestrationService : ISigningSessionOrchestrationService
+    {
+        private readonly ISigningSessionProcessingService signingSessionProcessingService;
+        private readonly IParticipantProcessingService participantProcessingService;
+        private readonly IAuditEventProcessingService auditEventProcessingService;
+        private readonly IDateTimeBroker dateTimeBroker;
+        private readonly ILoggingBroker loggingBroker;
+
+        public SigningSessionOrchestrationService(
+            ISigningSessionProcessingService signingSessionProcessingService,
+            IParticipantProcessingService participantProcessingService,
+            IAuditEventProcessingService auditEventProcessingService,
+            IDateTimeBroker dateTimeBroker,
+            ILoggingBroker loggingBroker)
+        {
+            this.signingSessionProcessingService = signingSessionProcessingService;
+            this.participantProcessingService = participantProcessingService;
+            this.auditEventProcessingService = auditEventProcessingService;
+            this.dateTimeBroker = dateTimeBroker;
+            this.loggingBroker = loggingBroker;
+        }
+
+        public ValueTask<SigningSession> CreateSigningSessionAsync(
+            SigningSession signingSession,
+            List<Participant> participants,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningSessionIsNotNull(signingSession);
+            ValidateParticipantsAreNotNull(participants);
+            ValidateParticipants(signingSession, participants);
+
+            SigningSession ensuredSigningSession =
+                await this.signingSessionProcessingService.EnsureSigningSessionAsync(
+                    signingSession, cancellationToken);
+
+            List<AuditEvent> auditTrail =
+                await this.auditEventProcessingService.RetrieveAuditTrailAsync(
+                    ensuredSigningSession.Id, cancellationToken);
+
+            if (IsCreationComplete(auditTrail))
+            {
+                return ensuredSigningSession;
+            }
+
+            await this.participantProcessingService.EnsureParticipantsAsync(
+                ensuredSigningSession.Id, participants, cancellationToken);
+
+            // Recorded last: a session without this event was not created completely and cannot start.
+            await this.auditEventProcessingService.RecordAuditEventAsync(
+                new AuditEvent
+                {
+                    TenantId = ensuredSigningSession.TenantId,
+                    SigningSessionId = ensuredSigningSession.Id,
+                    Type = AuditEventType.SessionCreated,
+                    ActorId = ensuredSigningSession.CreatedBy,
+                    DocumentHash = ensuredSigningSession.DocumentHash
+                },
+                cancellationToken);
+
+            return ensuredSigningSession;
+        }, cancellationToken);
+
+        private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
+            auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
+    }
+}

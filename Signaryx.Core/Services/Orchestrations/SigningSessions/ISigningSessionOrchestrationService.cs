@@ -1,0 +1,21 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+
+namespace Signaryx.Core.Services.Orchestrations.SigningSessions
+{
+    internal interface ISigningSessionOrchestrationService
+    {
+        ValueTask<SigningSession> CreateSigningSessionAsync(
+            SigningSession signingSession,
+            List<Participant> participants,
+            CancellationToken cancellationToken = default);
+    }
+}
