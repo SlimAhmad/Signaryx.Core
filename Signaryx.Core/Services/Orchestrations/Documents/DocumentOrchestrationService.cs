@@ -1,0 +1,63 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Services.Foundations.Documents;
+using Signaryx.Core.Services.Foundations.Files;
+using Signaryx.Core.Services.Foundations.Hashes;
+
+namespace Signaryx.Core.Services.Orchestrations.Documents
+{
+    internal partial class DocumentOrchestrationService : IDocumentOrchestrationService
+    {
+        private readonly IHashService hashService;
+        private readonly IFileService fileService;
+        private readonly IDocumentService documentService;
+        private readonly ILoggingBroker loggingBroker;
+
+        public DocumentOrchestrationService(
+            IHashService hashService,
+            IFileService fileService,
+            IDocumentService documentService,
+            ILoggingBroker loggingBroker)
+        {
+            this.hashService = hashService;
+            this.fileService = fileService;
+            this.documentService = documentService;
+            this.loggingBroker = loggingBroker;
+        }
+
+        public ValueTask<Document> AddDocumentAsync(
+            Document document,
+            Stream content,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateDocumentOnAdd(document, content);
+
+            string hash =
+                await this.hashService.GenerateHashAsync(content, cancellationToken);
+
+            content.Position = 0;
+
+            document.FileReference =
+                await this.fileService.AddFileAsync(
+                    filePath: $"{document.TenantId}/{document.Id}/{hash}",
+                    content,
+                    cancellationToken);
+
+            document.Hash = hash;
+            document.Size = content.Length;
+
+            return await this.documentService.AddDocumentAsync(
+                document, cancellationToken);
+        }, cancellationToken);
+    }
+}
