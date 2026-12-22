@@ -17,13 +17,18 @@ using Signaryx.Core.Brokers.Hashes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Brokers.Pdfs;
 using Signaryx.Core.Brokers.Storages;
+using Signaryx.Core.Clients.Approvals;
 using Signaryx.Core.Clients.Documents;
 using Signaryx.Core.Clients.SignatureIdentities;
+using Signaryx.Core.Services.Coordinations.Approvals;
+using Signaryx.Core.Services.Foundations.Approvals;
 using Signaryx.Core.Services.Foundations.Documents;
 using Signaryx.Core.Services.Foundations.Files;
 using Signaryx.Core.Services.Foundations.Hashes;
+using Signaryx.Core.Services.Foundations.Pdfs;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.Stampings;
 using Signaryx.Core.Services.Processings.SignatureIdentities;
 
 namespace Signaryx.Core.Clients
@@ -66,6 +71,7 @@ namespace Signaryx.Core.Clients
 
         public IDocumentsClient Documents { get; private set; }
         public ISignatureIdentitiesClient SignatureIdentities { get; private set; }
+        public IApprovalsClient Approvals { get; private set; }
 
         private void MigrateDatabase()
         {
@@ -77,6 +83,7 @@ namespace Signaryx.Core.Clients
         {
             this.Documents = serviceProvider.GetRequiredService<IDocumentsClient>();
             this.SignatureIdentities = serviceProvider.GetRequiredService<ISignatureIdentitiesClient>();
+            this.Approvals = serviceProvider.GetRequiredService<IApprovalsClient>();
         }
 
         private IServiceProvider ConfigureDependencies()
@@ -86,6 +93,7 @@ namespace Signaryx.Core.Clients
             RegisterFoundationServices(services);
             RegisterProcessingServices(services);
             RegisterOrchestrationServices(services);
+            RegisterCoordinationServices(services);
             RegisterClients(services);
 
             return services.BuildServiceProvider(validateScopes: true);
@@ -110,6 +118,8 @@ namespace Signaryx.Core.Clients
             services.AddTransient<IFileService, FileService>();
             services.AddTransient<IHashService, HashService>();
             services.AddTransient<ISignatureIdentityService, SignatureIdentityService>();
+            services.AddTransient<IApprovalService, ApprovalService>();
+            services.AddTransient<IPdfService, PdfService>();
         }
 
         private static void RegisterProcessingServices(IServiceCollection services)
@@ -120,12 +130,19 @@ namespace Signaryx.Core.Clients
         private static void RegisterOrchestrationServices(IServiceCollection services)
         {
             services.AddTransient<IDocumentOrchestrationService, DocumentOrchestrationService>();
+            services.AddTransient<IStampingOrchestrationService, StampingOrchestrationService>();
+        }
+
+        private static void RegisterCoordinationServices(IServiceCollection services)
+        {
+            services.AddTransient<IApprovalCoordinationService, ApprovalCoordinationService>();
         }
 
         private static void RegisterClients(IServiceCollection services)
         {
             services.AddSingleton<IDocumentsClient, DocumentsClient>();
             services.AddSingleton<ISignatureIdentitiesClient, SignatureIdentitiesClient>();
+            services.AddSingleton<IApprovalsClient, ApprovalsClient>();
         }
     }
 }
