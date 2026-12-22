@@ -6,6 +6,9 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
+using Signaryx.Core.Models.Services.Processings.AuditEvents.Exceptions;
+using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
+using Signaryx.Core.Models.Services.Processings.SigningSessions.Exceptions;
 using Xeptions;
 
 namespace Signaryx.Core.Services.Orchestrations.SigningSessions
@@ -30,6 +33,30 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningSessionOrchestrationException);
             }
+            catch (SigningSessionProcessingValidationException signingSessionProcessingValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionProcessingValidationException);
+            }
+            catch (SigningSessionProcessingDependencyValidationException signingSessionProcessingDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionProcessingDependencyValidationException);
+            }
+            catch (ParticipantProcessingValidationException participantProcessingValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(participantProcessingValidationException);
+            }
+            catch (ParticipantProcessingDependencyValidationException participantProcessingDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(participantProcessingDependencyValidationException);
+            }
+            catch (AuditEventProcessingValidationException auditEventProcessingValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(auditEventProcessingValidationException);
+            }
+            catch (AuditEventProcessingDependencyValidationException auditEventProcessingDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(auditEventProcessingDependencyValidationException);
+            }
         }
 
         private async ValueTask<SigningSessionOrchestrationValidationException>
@@ -43,6 +70,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionOrchestrationValidationException);
 
             return signingSessionOrchestrationValidationException;
+        }
+
+        private async ValueTask<SigningSessionOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingSessionOrchestrationDependencyValidationException =
+                new SigningSessionOrchestrationDependencyValidationException(
+                    message: "Signing session orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionOrchestrationDependencyValidationException);
+
+            return signingSessionOrchestrationDependencyValidationException;
         }
     }
 }
