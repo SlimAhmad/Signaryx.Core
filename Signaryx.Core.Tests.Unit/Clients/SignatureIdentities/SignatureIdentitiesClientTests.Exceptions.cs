@@ -48,5 +48,39 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignatureIdentities
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnAddIfDependencyErrorOccursAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSignatureIdentity = new SignatureIdentity();
+
+            var expectedException =
+                new SignatureIdentityClientDependencyException(
+                    message: "Signature identity client dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signatureIdentityProcessingServiceMock.Setup(service =>
+                service.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentitiesClient.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityClientDependencyException actualException =
+                await Assert.ThrowsAsync<SignatureIdentityClientDependencyException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
