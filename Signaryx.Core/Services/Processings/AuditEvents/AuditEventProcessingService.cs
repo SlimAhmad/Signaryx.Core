@@ -41,6 +41,7 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateAuditEventIsNotNull(auditEvent);
 
             for (int attempt = 1; ; attempt++)
