@@ -84,7 +84,8 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
         {
             var signingSessionProcessingDependencyValidationException =
                 new SigningSessionProcessingDependencyValidationException(
-                    message: "Signing session processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing session processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signingSessionProcessingDependencyValidationException);

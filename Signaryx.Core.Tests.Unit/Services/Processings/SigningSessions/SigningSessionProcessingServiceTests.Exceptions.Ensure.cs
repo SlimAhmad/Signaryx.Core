@@ -31,7 +31,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SigningSessions
 
             var expectedException =
                 new SigningSessionProcessingDependencyValidationException(
-                    message: "Signing session processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing session processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.signingSessionServiceMock.Setup(service =>
