@@ -82,6 +82,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSignatureFieldException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSignatureFieldServiceException =
