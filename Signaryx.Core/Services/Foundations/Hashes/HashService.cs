@@ -29,7 +29,7 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateContentIsNotNull(content);
+            ValidateContent(content);
 
             return await this.hashBroker.ComputeSha256HashAsync(
                 content, cancellationToken);

@@ -24,6 +24,10 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             {
                 throw await CreateAndLogValidationExceptionAsync(nullHashContentException);
             }
+            catch (InvalidHashContentException invalidHashContentException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidHashContentException);
+            }
         }
 
         private async ValueTask<HashValidationException>
