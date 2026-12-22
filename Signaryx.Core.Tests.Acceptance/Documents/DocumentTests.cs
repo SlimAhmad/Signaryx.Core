@@ -126,7 +126,9 @@ namespace Signaryx.Core.Tests.Acceptance.Documents
             }
 
             await File.WriteAllTextAsync(
-                Path.Combine(this.clientBroker.RootFolder, retrievedDocument.FileReference), "Changed", cancellationToken);
+                Path.Combine(this.clientBroker.RootFolder, retrievedDocument.FileReference),
+                "Changed",
+                cancellationToken);
 
             ValueTask<Stream> retrieveChangedContentTask =
                 documentsClient.RetrieveDocumentContentAsync(
