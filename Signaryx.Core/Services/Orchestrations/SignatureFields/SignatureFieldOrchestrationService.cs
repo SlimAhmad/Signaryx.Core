@@ -179,6 +179,8 @@ namespace Signaryx.Core.Services.Orchestrations.SignatureFields
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             return await this.pdfService.SealPdfAsync(content, cancellationToken);
         }, cancellationToken);
     }
