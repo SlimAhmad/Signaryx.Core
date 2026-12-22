@@ -59,6 +59,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.signatureFieldOrchestrationService.RetrieveSignatureFieldsAsync(
                     tenantId, signingSessionId, cancellationToken);
 
+            if (signatureFields.Count == 0)
+            {
+                return document;
+            }
+
             List<Document> documentVersions =
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
