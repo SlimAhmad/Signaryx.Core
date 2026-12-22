@@ -93,6 +93,20 @@ its own, with its own brokers, services and exposers.
 `Signaryx.Core` ships no database engine. As in EventHighway, a storage provider package supplies the
 engine and its migrations.
 
+## Documents
+
+- Each `Document` row is one version of a document and is never changed. Stamping or signing adds a new row.
+- `OriginalDocumentId` groups the versions. Version 1 points to itself. The database allows each version
+  number once per document.
+- The row holds the file's reference, size and SHA-256 hash. The file itself is stored through `IFileBroker`.
+- `TenantId` says who owns the document.
+
+To add a migration, install `dotnet-ef` and run:
+
+```
+dotnet ef migrations add <Name> --project Signaryx.SqlServer --startup-project Signaryx.SqlServer
+```
+
 ## Cancellation
 
 - Every asynchronous method on a broker, service or client ends with a `CancellationToken`. Support

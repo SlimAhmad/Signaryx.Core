@@ -12,6 +12,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 |---|---|
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines and storage providers |
 | `Signaryx.Core` | Brokers, services and clients |
+| `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
