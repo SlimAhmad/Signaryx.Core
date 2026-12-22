@@ -69,6 +69,11 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSigningCodeMessageException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningCodeMessageServiceException =
