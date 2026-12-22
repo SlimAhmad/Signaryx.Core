@@ -5,6 +5,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
 
@@ -12,7 +13,7 @@ namespace Signaryx.Core.Services.Foundations.Approvals
 {
     internal partial class ApprovalService
     {
-        private static void ValidateApprovalOnAdd(Approval approval)
+        private async ValueTask ValidateApprovalOnAddAsync(Approval approval)
         {
             ValidateApprovalIsNotNull(approval);
 
@@ -28,6 +29,10 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 (Rule: IsInvalid(approval.CreatedDate), Parameter: nameof(Approval.CreatedDate)),
                 (Rule: IsLongerThan(approval.ApproverId, maxLength: 255),
                 Parameter: nameof(Approval.ApproverId)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(approval.CreatedDate),
+                Parameter: nameof(Approval.CreatedDate)));
         }
 
         private static void ValidateApprovalIsNotNull(Approval approval)
@@ -71,6 +76,20 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             Condition = text?.Length > maxLength,
             Message = $"Must be {maxLength} characters or fewer"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
