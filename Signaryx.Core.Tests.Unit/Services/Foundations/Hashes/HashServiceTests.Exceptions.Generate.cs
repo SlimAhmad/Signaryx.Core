@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -40,6 +41,60 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Hashes
             this.hashBrokerMock.Setup(broker =>
                 broker.ComputeSha256HashAsync(someContent, randomCancellationToken))
                     .ThrowsAsync(ioException);
+
+            // when
+            ValueTask<string> generateHashTask =
+                this.hashService.GenerateHashAsync(
+                    someContent, randomCancellationToken);
+
+            HashDependencyException actualHashDependencyException =
+                await Assert.ThrowsAsync<HashDependencyException>(
+                    generateHashTask.AsTask);
+
+            // then
+            actualHashDependencyException.Should()
+                .BeEquivalentTo(expectedHashDependencyException);
+
+            this.hashBrokerMock.Verify(broker =>
+                broker.ComputeSha256HashAsync(someContent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedHashDependencyException))),
+                        Times.Once);
+
+            this.hashBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnGenerateIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutHashException =
+                new TimeoutHashException(
+                    message: "Failed hash timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedHashDependencyException =
+                new HashDependencyException(
+                    message: "Hash dependency error occurred, contact support.",
+                    innerException: timeoutHashException);
+
+            this.hashBrokerMock.Setup(broker =>
+                broker.ComputeSha256HashAsync(someContent, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
 
             // when
             ValueTask<string> generateHashTask =
