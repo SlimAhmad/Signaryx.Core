@@ -36,6 +36,8 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 (Rule: IsLongerThan(signatureIdentity.Title, maxLength: 255),
                 Parameter: nameof(SignatureIdentity.Title)),
                 (Rule: IsNotSupported(signatureIdentity.Image),
+                Parameter: nameof(SignatureIdentity.Image)),
+                (Rule: IsTooLarge(signatureIdentity.Image),
                 Parameter: nameof(SignatureIdentity.Image)));
         }
 
@@ -89,6 +91,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
 
         private static bool IsJpeg(ReadOnlySpan<byte> image) =>
             image.StartsWith<byte>([0xFF, 0xD8, 0xFF]);
+
+        private static dynamic IsTooLarge(byte[] image) => new
+        {
+            Condition = image?.Length > 1024 * 1024,
+            Message = "Must be 1 MB or smaller"
+        };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
