@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -95,6 +96,61 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
 
             SigningCompletionCoordinationDependencyException actualException =
                 await Assert.ThrowsAsync<SigningCompletionCoordinationDependencyException>(
+                    createSignedDocumentTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnCreateIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+            var sequence = new MockSequence();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSigningCompletionCoordinationServiceException =
+                new FailedSigningCompletionCoordinationServiceException(
+                    message: "Failed signing completion coordination service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SigningCompletionCoordinationServiceException(
+                    message: "Signing completion coordination service error occurred, contact support.",
+                    innerException: failedSigningCompletionCoordinationServiceException);
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Document> createSignedDocumentTask =
+                this.signingCompletionCoordinationService.CreateSignedDocumentAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SigningCompletionCoordinationServiceException actualException =
+                await Assert.ThrowsAsync<SigningCompletionCoordinationServiceException>(
                     createSignedDocumentTask.AsTask);
 
             // then
