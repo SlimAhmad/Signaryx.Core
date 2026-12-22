@@ -27,6 +27,10 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             {
                 throw await CreateAndLogValidationExceptionAsync(nullStampingOrchestrationException);
             }
+            catch (InvalidStampingOrchestrationException invalidStampingOrchestrationException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidStampingOrchestrationException);
+            }
         }
 
         private async ValueTask<StampingOrchestrationValidationException>
