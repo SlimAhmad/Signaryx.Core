@@ -55,7 +55,7 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 Parameter: nameof(SigningSession.CreatedDate)));
         }
 
-        private static void ValidateSigningSessionOnModify(SigningSession signingSession)
+        private async ValueTask ValidateSigningSessionOnModifyAsync(SigningSession signingSession)
         {
             ValidateSigningSessionIsNotNull(signingSession);
 
@@ -63,6 +63,10 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsInvalid(signingSession.Id), Parameter: nameof(SigningSession.Id)),
 
                 (Rule: IsInvalid(signingSession.UpdatedDate),
+                Parameter: nameof(SigningSession.UpdatedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(signingSession.UpdatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)));
         }
 
