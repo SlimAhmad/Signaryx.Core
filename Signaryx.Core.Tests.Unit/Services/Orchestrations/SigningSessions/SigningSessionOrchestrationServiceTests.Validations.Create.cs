@@ -95,5 +95,51 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(InvalidParticipants), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowValidationExceptionOnCreateIfParticipantsAreInvalidAndLogItAsync(
+            List<Participant> invalidParticipants,
+            string expectedMessage)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+
+            var invalidSigningSessionOrchestrationException =
+                new InvalidSigningSessionOrchestrationException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionOrchestrationException.AddData(
+                key: "participants",
+                values: expectedMessage);
+
+            var expectedException =
+                new SigningSessionOrchestrationValidationException(
+                    message: "Signing session orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionOrchestrationException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingSessionOrchestrationService.CreateSigningSessionAsync(
+                    someSigningSession, invalidParticipants, randomCancellationToken);
+
+            SigningSessionOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningSessionOrchestrationValidationException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }

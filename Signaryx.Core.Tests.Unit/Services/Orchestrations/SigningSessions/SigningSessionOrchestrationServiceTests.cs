@@ -96,5 +96,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             return filler.Create(count: 2).ToList();
         }
+
+        public static TheoryData<List<Participant>, string> InvalidParticipants()
+        {
+            return new TheoryData<List<Participant>, string>
+            {
+                { [], "At least one is required" },
+                { [new Participant { TenantId = Guid.NewGuid() }], "Must belong to the same tenant" }
+            };
+        }
     }
 }
