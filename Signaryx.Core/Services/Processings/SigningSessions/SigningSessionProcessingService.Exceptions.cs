@@ -39,6 +39,14 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionDependencyValidationException);
             }
+            catch (SigningSessionDependencyException signingSessionDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionDependencyException);
+            }
+            catch (SigningSessionServiceException signingSessionServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionServiceException);
+            }
         }
 
         private async ValueTask<SigningSessionProcessingValidationException>
@@ -65,6 +73,19 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionProcessingDependencyValidationException);
 
             return signingSessionProcessingDependencyValidationException;
+        }
+
+        private async ValueTask<SigningSessionProcessingDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingSessionProcessingDependencyException =
+                new SigningSessionProcessingDependencyException(
+                    message: "Signing session processing dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionProcessingDependencyException);
+
+            return signingSessionProcessingDependencyException;
         }
     }
 }
