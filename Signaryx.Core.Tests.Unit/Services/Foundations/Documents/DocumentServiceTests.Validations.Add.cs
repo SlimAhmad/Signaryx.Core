@@ -220,7 +220,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
         [Theory]
         [InlineData(1, false)]
         [InlineData(2, true)]
-        public async Task ShouldThrowValidationExceptionOnAddIfVersionDoesNotMatchOriginalAndLogItAsync(int invalidVersion, bool isOriginal)
+        public async Task ShouldThrowValidationExceptionOnAddIfVersionDoesNotMatchOriginalAndLogItAsync(
+            int invalidVersion,
+            bool isOriginal)
         {
             // given
             CancellationToken randomCancellationToken =

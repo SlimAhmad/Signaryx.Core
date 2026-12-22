@@ -29,6 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
     <ProjectReference Include="..\Signaryx.Core.Tests.AppHost\Signaryx.Core.Tests.AppHost.csproj" />
+    <ProjectReference Include="..\Signaryx.FileSystem\Signaryx.FileSystem.csproj" />
   </ItemGroup>
 
   <ItemGroup>
