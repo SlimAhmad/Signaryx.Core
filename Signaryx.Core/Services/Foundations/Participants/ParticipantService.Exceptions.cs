@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsParticipantException);
             }
+            catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
+            {
+                var lockedParticipantException =
+                    new LockedParticipantException(
+                        message: "Participant was changed by another request, try again.",
+                        innerException: dbUpdateConcurrencyException,
+                        data: dbUpdateConcurrencyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    lockedParticipantException);
+            }
             catch (DbUpdateException dbUpdateException)
             {
                 var failedStorageParticipantException =
