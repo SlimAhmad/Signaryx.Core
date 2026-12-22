@@ -38,6 +38,11 @@ namespace Signaryx.Core.Clients.SigningSessions
             {
                 throw CreateDependencyException(signingRequestCoordinationServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 var failedSigningSessionClientServiceException =
