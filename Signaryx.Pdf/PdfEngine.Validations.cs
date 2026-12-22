@@ -8,6 +8,7 @@ using System.Linq;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf.Models.Exceptions;
+using SimpleSign.PAdES.Inspection;
 
 namespace Signaryx.Pdf
 {
@@ -27,6 +28,15 @@ namespace Signaryx.Pdf
         {
             return dictionary.Elements.ContainsKey("/ByteRange")
                 || dictionary.Elements.GetDictionary("/V")?.Elements.ContainsKey("/ByteRange") is true;
+        }
+
+        private static void ValidateIsNotEncrypted(PdfInspectionResult inspection)
+        {
+            if (inspection.Document.IsEncrypted)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF could not be opened. It may be damaged or password protected.");
+            }
         }
 
         private static void ValidatePageExists(PdfDocument document, PdfStamp stamp)
