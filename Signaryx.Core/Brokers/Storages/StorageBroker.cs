@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Threading;
+using System.Threading.Tasks;
 using EFxceptions;
 using Microsoft.EntityFrameworkCore;
 using Signaryx.Abstractions.Storages;
@@ -31,6 +33,26 @@ namespace Signaryx.Core.Brokers.Storages
             ConfigureDocuments(modelBuilder.Entity<Document>());
 
             this.storageBrokerProvider.ConfigureModel(modelBuilder);
+        }
+
+        private async ValueTask<T> InsertAsync<T>(
+            T entity,
+            CancellationToken cancellationToken = default)
+            where T : class
+        {
+            this.Entry(entity).State = EntityState.Added;
+
+            // A failed insert must not be retried by the next save on this context.
+            try
+            {
+                await this.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                this.Entry(entity).State = EntityState.Detached;
+            }
+
+            return entity;
         }
     }
 }

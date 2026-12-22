@@ -1,0 +1,18 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+
+namespace Signaryx.Core.Brokers.Storages
+{
+    internal partial interface IStorageBroker
+    {
+        ValueTask<Document> InsertDocumentAsync(
+            Document document,
+            CancellationToken cancellationToken = default);
+    }
+}
