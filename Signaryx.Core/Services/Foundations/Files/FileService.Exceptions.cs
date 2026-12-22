@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Files.Exceptions;
@@ -30,6 +31,16 @@ namespace Signaryx.Core.Services.Foundations.Files
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidFileException);
             }
+            catch (UnauthorizedAccessException unauthorizedAccessException)
+            {
+                var failedFileStorageException =
+                    new FailedFileStorageException(
+                        message: "Failed file storage error occurred, contact support.",
+                        innerException: unauthorizedAccessException,
+                        data: unauthorizedAccessException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(failedFileStorageException);
+            }
         }
 
         private async ValueTask<FileValidationException>
@@ -43,6 +54,19 @@ namespace Signaryx.Core.Services.Foundations.Files
             await this.loggingBroker.LogErrorAsync(fileValidationException);
 
             return fileValidationException;
+        }
+
+        private async ValueTask<FileDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var fileDependencyException =
+                new FileDependencyException(
+                    message: "File dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(fileDependencyException);
+
+            return fileDependencyException;
         }
     }
 }
