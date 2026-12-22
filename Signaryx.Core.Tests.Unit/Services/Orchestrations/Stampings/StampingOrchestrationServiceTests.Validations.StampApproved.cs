@@ -210,5 +210,79 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(1, null, "Signature is not effective yet")]
+        [InlineData(-1, 0, "Signature is revoked")]
+        [InlineData(-1, -1, "Signature is revoked")]
+        public async Task ShouldThrowValidationExceptionOnStampApprovedIfSignatureIsNotActiveAndLogItAsync(
+            int effectiveInSeconds,
+            int? revokedInSeconds,
+            string message)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Approval invalidApproval = CreateRandomApproval();
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+
+            SignatureIdentity retrievedSignatureIdentity =
+                CreateActiveSignatureIdentity(invalidApproval, randomDateTimeOffset);
+
+            retrievedSignatureIdentity.EffectiveDate = randomDateTimeOffset.AddSeconds(effectiveInSeconds);
+
+            retrievedSignatureIdentity.RevokedDate =
+                revokedInSeconds is null ? null : randomDateTimeOffset.AddSeconds(revokedInSeconds.Value);
+
+            var invalidStampingOrchestrationException =
+                new InvalidStampingOrchestrationException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            invalidStampingOrchestrationException.AddData(
+                key: nameof(Approval.SignatureIdentityId),
+                values: message);
+
+            var expectedStampingOrchestrationValidationException =
+                new StampingOrchestrationValidationException(
+                    message: "Stamping orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidStampingOrchestrationException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    invalidApproval.SignatureIdentityId, randomCancellationToken))
+                        .ReturnsAsync(retrievedSignatureIdentity);
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    invalidApproval, someContent, someStamp, randomCancellationToken);
+
+            StampingOrchestrationValidationException actualStampingOrchestrationValidationException =
+                await Assert.ThrowsAsync<StampingOrchestrationValidationException>(
+                    stampApprovedPdfTask.AsTask);
+
+            // then
+            actualStampingOrchestrationValidationException.Should()
+                .BeEquivalentTo(expectedStampingOrchestrationValidationException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    invalidApproval.SignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedStampingOrchestrationValidationException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
