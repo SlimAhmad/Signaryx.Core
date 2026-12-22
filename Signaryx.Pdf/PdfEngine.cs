@@ -1,0 +1,172 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
+using Signaryx.Abstractions.Pdfs;
+using Signaryx.Pdf.Models.Exceptions;
+
+namespace Signaryx.Pdf
+{
+    public partial class PdfEngine : IPdfEngine
+    {
+        public ValueTask<Stream> StampPdfAsync(
+            Stream content,
+            PdfStamp stamp,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            using var pdf = new MemoryStream();
+            await content.CopyToAsync(pdf, cancellationToken);
+            pdf.Position = 0;
+
+            using PdfDocument document = OpenPdf(pdf);
+            ValidateIsNotSigned(document);
+            ValidatePageExists(document, stamp);
+            using XImage image = OpenImage(stamp.Image);
+            DrawImage(document.Pages[stamp.PageNumber - 1], image, stamp);
+
+            return await SavePdfAsync(document, cancellationToken);
+        });
+
+        private static PdfDocument OpenPdf(Stream pdf)
+        {
+            try
+            {
+                return PdfReader.Open(pdf, PdfDocumentOpenMode.Modify);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF could not be opened. It may be damaged or password protected.",
+                    innerException: exception,
+                    data: exception.Data);
+            }
+        }
+
+        private static XImage OpenImage(byte[] image)
+        {
+            ValidateImageFormat(image);
+
+            try
+            {
+                return XImage.FromStream(new MemoryStream(image));
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidPdfStampException(
+                    message: "Stamp image must be a PNG or JPEG image.",
+                    innerException: exception,
+                    data: exception.Data);
+            }
+        }
+
+        private static void DrawImage(PdfPage page, XImage image, PdfStamp stamp)
+        {
+            XRect visibleArea = GetVisibleArea(page);
+            StraightenMediaBox(page);
+
+            using XGraphics graphics =
+                XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
+
+            XSize visibleSize = TurnToReader(graphics, visibleArea, page.Rotate);
+
+            graphics.DrawImage(image, FitImage(image, stamp, visibleSize));
+        }
+
+        // PDFsharp draws on the whole page as it is stored. A reader sees only the crop box, and sees it
+        // rotated, so the drawing is moved and turned to match what the reader sees.
+        private static XSize TurnToReader(XGraphics graphics, XRect visibleArea, int rotation)
+        {
+            double left = visibleArea.X;
+            double top = graphics.PageSize.Height - visibleArea.Y - visibleArea.Height;
+            double right = left + visibleArea.Width;
+            double bottom = top + visibleArea.Height;
+
+            switch (((rotation % 360) + 360) % 360)
+            {
+                case 90:
+                    graphics.TranslateTransform(left, bottom);
+                    graphics.RotateTransform(-90);
+
+                    return new XSize(visibleArea.Height, visibleArea.Width);
+
+                case 180:
+                    graphics.TranslateTransform(right, bottom);
+                    graphics.RotateTransform(180);
+
+                    return visibleArea.Size;
+
+                case 270:
+                    graphics.TranslateTransform(right, top);
+                    graphics.RotateTransform(90);
+
+                    return new XSize(visibleArea.Height, visibleArea.Width);
+
+                default:
+                    graphics.TranslateTransform(left, top);
+
+                    return visibleArea.Size;
+            }
+        }
+
+        private static XRect GetVisibleArea(PdfPage page)
+        {
+            XRect mediaArea = GetArea(page.MediaBox);
+            XRect cropArea = GetArea(page.CropBox);
+            XRect visibleArea = XRect.Intersect(mediaArea, cropArea);
+
+            return visibleArea.IsEmpty || visibleArea.Width == 0 || visibleArea.Height == 0
+                ? mediaArea
+                : visibleArea;
+        }
+
+        // A box may name any two opposite corners, but PDFsharp only draws when they are in order.
+        private static void StraightenMediaBox(PdfPage page) =>
+            page.MediaBox = new PdfRectangle(GetArea(page.MediaBox));
+
+        private static XRect GetArea(PdfRectangle box)
+        {
+            return new XRect(
+                new XPoint(box.X1, box.Y1),
+                new XPoint(box.X2, box.Y2));
+        }
+
+        private static XRect FitImage(XImage image, PdfStamp stamp, XSize pageSize)
+        {
+            double areaWidth = stamp.Width * pageSize.Width;
+            double areaHeight = stamp.Height * pageSize.Height;
+
+            double scale =
+                double.Min(areaWidth / image.PixelWidth, areaHeight / image.PixelHeight);
+
+            double width = image.PixelWidth * scale;
+            double height = image.PixelHeight * scale;
+
+            return new XRect(
+                x: (stamp.Left * pageSize.Width) + ((areaWidth - width) / 2),
+                y: (stamp.Top * pageSize.Height) + ((areaHeight - height) / 2),
+                width,
+                height);
+        }
+
+        private static async ValueTask<Stream> SavePdfAsync(
+            PdfDocument document,
+            CancellationToken cancellationToken)
+        {
+            var stampedPdf = new MemoryStream();
+            await document.SaveAsync(stampedPdf, closeStream: false);
+            cancellationToken.ThrowIfCancellationRequested();
+            stampedPdf.Position = 0;
+
+            return stampedPdf;
+        }
+    }
+}
