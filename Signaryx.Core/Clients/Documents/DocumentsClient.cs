@@ -26,7 +26,7 @@ namespace Signaryx.Core.Clients.Documents
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.AddDocumentAsync(document, content, cancellationToken));
+                service.AddDocumentAsync(document, content, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<Document> RetrieveDocumentByIdAsync(
@@ -34,7 +34,7 @@ namespace Signaryx.Core.Clients.Documents
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RetrieveDocumentByIdAsync(documentId, cancellationToken));
+                service.RetrieveDocumentByIdAsync(documentId, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<Stream> RetrieveDocumentContentAsync(
@@ -42,19 +42,24 @@ namespace Signaryx.Core.Clients.Documents
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RetrieveDocumentContentAsync(document, cancellationToken));
+                service.RetrieveDocumentContentAsync(document, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
-        private async ValueTask<T> ExecuteAsync<T>(Func<IDocumentOrchestrationService, ValueTask<T>> operation)
+        private async ValueTask<T> ExecuteAsync<T>(
+            Func<IDocumentOrchestrationService, ValueTask<T>> operation,
+            CancellationToken cancellationToken)
         {
-            await using AsyncServiceScope serviceScope =
-                this.serviceScopeFactory.CreateAsyncScope();
+            return await TryCatch(async () =>
+            {
+                await using AsyncServiceScope serviceScope =
+                    this.serviceScopeFactory.CreateAsyncScope();
 
-            IDocumentOrchestrationService documentOrchestrationService =
-                serviceScope.ServiceProvider.GetRequiredService<IDocumentOrchestrationService>();
+                IDocumentOrchestrationService documentOrchestrationService =
+                    serviceScope.ServiceProvider.GetRequiredService<IDocumentOrchestrationService>();
 
-            return await operation(documentOrchestrationService);
+                return await operation(documentOrchestrationService);
+            }, cancellationToken);
         }
     }
 }
