@@ -4,10 +4,12 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
@@ -154,6 +156,71 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             this.signingSessionProcessingServiceMock.Verify(service =>
                 service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnStartIfCreationIsNotCompleteAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession =
+                CreateRandomSigningSession(SigningSessionStatus.Created);
+
+            SigningAction someAction = CreateRandomSigningAction(retrievedSigningSession);
+            List<AuditEvent> auditTrail = [];
+
+            var invalidSigningSessionOrchestrationException =
+                new InvalidSigningSessionOrchestrationException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionOrchestrationException.AddData(
+                key: nameof(SigningSession.Status),
+                values: "Creation did not finish, create the session again");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SigningSessionOrchestrationValidationException(
+                    message: "Signing session orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionOrchestrationException);
+
+            this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.auditEventProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveAuditTrailAsync(someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(auditTrail);
+
+            // when
+            ValueTask<SigningSession> startSigningSessionTask =
+                this.signingSessionOrchestrationService.StartSigningSessionAsync(
+                    someAction, randomCancellationToken);
+
+            SigningSessionOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningSessionOrchestrationValidationException>(
+                    startSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionProcessingServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.auditEventProcessingServiceMock.Verify(service =>
+                service.RetrieveAuditTrailAsync(someAction.SigningSessionId, randomCancellationToken),
                     Times.Once);
 
             this.loggingBrokerMock.Verify(broker =>
