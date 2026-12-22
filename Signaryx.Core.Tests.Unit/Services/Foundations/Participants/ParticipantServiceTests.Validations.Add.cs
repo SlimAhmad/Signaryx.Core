@@ -59,5 +59,86 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnAddIfParticipantIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidParticipant = new Participant
+            {
+                Name = invalidText,
+                Email = invalidText
+            };
+
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Id),
+                values: "Required");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.TenantId),
+                values: "Required");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.SigningSessionId),
+                values: "Required");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Name),
+                values: "Required");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Email),
+                values: "Required");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.SigningOrder),
+                values: "Must be 1 or higher");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.CreatedDate),
+                values: "Required");
+
+            var expectedParticipantValidationException =
+                new ParticipantValidationException(
+                    message: "Participant validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    invalidParticipant, randomCancellationToken);
+
+            ParticipantValidationException actualParticipantValidationException =
+                await Assert.ThrowsAsync<ParticipantValidationException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantValidationException.Should()
+                .BeEquivalentTo(expectedParticipantValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(
+                    It.IsAny<Participant>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
