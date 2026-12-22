@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.SignatureIdentities
             {
                 throw CreateDependencyException(signatureIdentityProcessingServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedSignatureIdentityClientServiceException =
+                    new FailedSignatureIdentityClientServiceException(
+                        message: "Failed signature identity client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new SignatureIdentityClientServiceException(
+                    message: "Signature identity client service error occurred, contact support.",
+                    innerException: failedSignatureIdentityClientServiceException);
+            }
         }
 
         private static SignatureIdentityClientValidationException CreateValidationException(Xeption exception)
