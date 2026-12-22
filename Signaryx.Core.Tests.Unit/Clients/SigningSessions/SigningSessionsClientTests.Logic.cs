@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -42,6 +43,38 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
             this.signingRequestCoordinationServiceMock.Verify(service =>
                 service.CreateSigningSessionAsync(
                     inputSigningSession, inputParticipants, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveSigningSessionByIdAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
                         Times.Once);
 
             this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
