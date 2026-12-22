@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidApprovalException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageApprovalException =
+                    new FailedStorageApprovalException(
+                        message: "Failed approval storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageApprovalException);
+            }
         }
 
         private async ValueTask<ApprovalValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             await this.loggingBroker.LogErrorAsync(approvalValidationException);
 
             return approvalValidationException;
+        }
+
+        private async ValueTask<ApprovalDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var approvalDependencyException =
+                new ApprovalDependencyException(
+                    message: "Approval dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(approvalDependencyException);
+
+            return approvalDependencyException;
         }
     }
 }
