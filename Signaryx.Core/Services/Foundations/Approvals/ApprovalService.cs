@@ -47,6 +47,7 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateDocumentId(documentId);
 
             return await this.storageBroker.SelectApprovalsByDocumentIdAsync(
