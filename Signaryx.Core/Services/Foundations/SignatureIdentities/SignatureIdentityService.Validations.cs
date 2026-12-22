@@ -63,7 +63,9 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         private static void ValidateSignatureIdentityId(Guid signatureIdentityId) =>
             Validate((Rule: IsInvalid(signatureIdentityId), Parameter: nameof(SignatureIdentity.Id)));
 
-        private static void ValidateSignatureIdentityIsFound(SignatureIdentity maybeSignatureIdentity, Guid signatureIdentityId)
+        private static void ValidateSignatureIdentityIsFound(
+            SignatureIdentity maybeSignatureIdentity,
+            Guid signatureIdentityId)
         {
             if (maybeSignatureIdentity is null)
             {
