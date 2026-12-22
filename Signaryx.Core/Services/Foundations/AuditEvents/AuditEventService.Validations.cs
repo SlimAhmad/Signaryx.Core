@@ -38,6 +38,8 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 (Rule: IsLongerThan(auditEvent.UserAgent, maxLength: 512),
                 Parameter: nameof(AuditEvent.UserAgent)),
                 (Rule: IsUnexpected(auditEvent.PreviousHash, auditEvent.SequenceNumber),
+                Parameter: nameof(AuditEvent.PreviousHash)),
+                (Rule: IsMissing(auditEvent.PreviousHash, auditEvent.SequenceNumber),
                 Parameter: nameof(AuditEvent.PreviousHash)));
         }
 
@@ -93,6 +95,12 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
         {
             Condition = sequenceNumber == 1 && previousHash is not null,
             Message = "Must be empty for the first event"
+        };
+
+        private static dynamic IsMissing(string previousHash, int sequenceNumber) => new
+        {
+            Condition = sequenceNumber > 1 && IsSha256Hash(previousHash) is false,
+            Message = "Must be the hash of the event before it"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
