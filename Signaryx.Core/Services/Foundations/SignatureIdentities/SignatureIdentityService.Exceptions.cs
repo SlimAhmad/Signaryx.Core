@@ -82,6 +82,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSignatureIdentityException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSignatureIdentityServiceException =
