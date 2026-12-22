@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,10 +33,27 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Document> AddDocumentAsync(
+        public async ValueTask<Document> AddDocumentAsync(
             Document document,
             Stream content,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            string hash =
+                await this.hashService.GenerateHashAsync(content, cancellationToken);
+
+            content.Position = 0;
+
+            document.FileReference =
+                await this.fileService.AddFileAsync(
+                    filePath: $"{document.TenantId}/{document.Id}/{hash}",
+                    content,
+                    cancellationToken);
+
+            document.Hash = hash;
+            document.Size = content.Length;
+
+            return await this.documentService.AddDocumentAsync(
+                document, cancellationToken);
+        }
     }
 }
