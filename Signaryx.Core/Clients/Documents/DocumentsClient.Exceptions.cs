@@ -30,12 +30,27 @@ namespace Signaryx.Core.Clients.Documents
             {
                 throw CreateValidationException(documentOrchestrationDependencyValidationException);
             }
+            catch (DocumentOrchestrationDependencyException documentOrchestrationDependencyException)
+            {
+                throw CreateDependencyException(documentOrchestrationDependencyException);
+            }
+            catch (DocumentOrchestrationServiceException documentOrchestrationServiceException)
+            {
+                throw CreateDependencyException(documentOrchestrationServiceException);
+            }
         }
 
         private static DocumentClientValidationException CreateValidationException(Xeption exception)
         {
             return new DocumentClientValidationException(
                 message: "Document client validation error occurred, fix the errors and try again.",
+                innerException: exception.InnerException as Xeption);
+        }
+
+        private static DocumentClientDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new DocumentClientDependencyException(
+                message: "Document client dependency error occurred, contact support.",
                 innerException: exception.InnerException as Xeption);
         }
     }
