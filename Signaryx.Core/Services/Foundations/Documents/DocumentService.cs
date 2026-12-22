@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -39,5 +40,10 @@ namespace Signaryx.Core.Services.Foundations.Documents
             return await this.storageBroker.InsertDocumentAsync(
                 document, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Document> RetrieveDocumentByIdAsync(
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
