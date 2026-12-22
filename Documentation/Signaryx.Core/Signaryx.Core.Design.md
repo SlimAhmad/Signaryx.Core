@@ -46,7 +46,7 @@ supports review and does not replace it.
 |---|---|---|
 | `SigningSessionProcessingService` | `SigningSessionService` | Allowed status changes, idempotent creation |
 | `ParticipantProcessingService` | `ParticipantService` | Signing order, all-signed check |
-| `SignatureIdentityProcessingService` | `SignatureIdentityService` | Revokes a saved signature |
+| `SignatureIdentityProcessingService` | `SignatureIdentityService` | Adds and revokes a saved signature |
 | `AuditEventProcessingService` | `AuditEventService` | Links each audit event to the one before it |
 
 ### Orchestrations
@@ -63,7 +63,7 @@ supports review and does not replace it.
 
 | Service | Orchestrations | Purpose |
 |---|---|---|
-| `SigningRequestCoordinationService` | Document, SigningSession, SigningProvider | Creates, retrieves and cancels a signing session |
+| `SigningRequestCoordinationService` | Document, SigningSession, later SigningProvider | Checks the document, then runs its signing session |
 | `SigningCompletionCoordinationService` | Document, SigningSession, SigningProvider | Downloads and stores the signed document |
 | `ApprovalCoordinationService` | Document, Stamping, later SigningSession | Records an approval and stores the stamped version |
 | `ProviderEventCoordinationService` | ProviderEvent, SigningSession | Applies a stored webhook to its session |
@@ -81,9 +81,20 @@ supports review and does not replace it.
 
 | Client | Service |
 |---|---|
+| `Documents` | `DocumentOrchestrationService` |
+| `SignatureIdentities` | `SignatureIdentityProcessingService` |
+| `Approvals` | `ApprovalCoordinationService` |
 | `SigningSessions` | `SigningRequestCoordinationService` |
-| `ApprovedSignings` | `ApprovedSigningManagementService` |
-| `ProviderEvents` | `ProviderEventManagementService` |
+| `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
+| `ProviderEvents` (not built) | `ProviderEventManagementService` |
+
+- The application creates one `SignaryxClient` with its database, file storage and PDF engine, and shares it.
+- Every call opens its own dependency injection scope, so two calls never share a database context.
+- The constructor applies missing migrations, as EventHighway does.
+- A client maps errors to three public exceptions: validation, dependency and service. The services below it have
+  already logged the error, so a client does not log.
+- `RetrieveDocumentByIdAsync` does not check the tenant. The application must compare `TenantId` itself.
+- No client lists the participants of a session yet.
 
 ## Providers
 
@@ -147,8 +158,9 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - Each step saves the status first, then the audit event. Repeating a request that stopped halfway finishes it and
   records nothing twice.
 - `SessionCreated` is recorded last when a session is created, so a session without it can't be started.
-- Signing records who signed. It does not yet change the PDF, and the session does not yet check that the document
-  exists. That belongs to `SigningRequestCoordinationService`.
+- `SigningRequestCoordinationService` creates a session only if the document exists, belongs to the same tenant,
+  has the same hash, and its stored file has not changed.
+- Signing records who signed. It does not yet change the PDF.
 - The application must confirm who the participant is before calling Signaryx.
 
 ### Audit trail
@@ -179,6 +191,5 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
-- `DocumentTests`, `StampingTests`, `ApprovalTests` and `SigningSessionTests` build the services themselves until
-  the public client exists.
+- `StampingTests` builds `StampingOrchestrationService` itself, to check it apart from storing the document.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
