@@ -26,7 +26,8 @@ namespace Signaryx.Core.Clients.Documents
             {
                 throw CreateValidationException(documentOrchestrationValidationException);
             }
-            catch (DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
+            catch (
+                DocumentOrchestrationDependencyValidationException documentOrchestrationDependencyValidationException)
             {
                 throw CreateValidationException(documentOrchestrationDependencyValidationException);
             }
