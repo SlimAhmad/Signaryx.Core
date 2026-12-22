@@ -59,5 +59,83 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnAddIfSigningCodeIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidSigningCode = new SigningCode();
+            invalidSigningCode.Hash = invalidText;
+
+            var invalidSigningCodeException =
+                new InvalidSigningCodeException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.Id),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.TenantId),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.SigningSessionId),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.ParticipantId),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.Hash),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.ExpirationDate),
+                values: "Required");
+
+            invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.CreatedDate),
+                values: "Required");
+
+            var expectedSigningCodeValidationException =
+                new SigningCodeValidationException(
+                    message: "Signing code validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeException);
+
+            // when
+            ValueTask<SigningCode> addSigningCodeTask =
+                this.signingCodeService.AddSigningCodeAsync(
+                    invalidSigningCode, randomCancellationToken);
+
+            SigningCodeValidationException actualSigningCodeValidationException =
+                await Assert.ThrowsAsync<SigningCodeValidationException>(
+                    addSigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeValidationException.Should()
+                .BeEquivalentTo(expectedSigningCodeValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningCodeAsync(
+                    It.IsAny<SigningCode>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
