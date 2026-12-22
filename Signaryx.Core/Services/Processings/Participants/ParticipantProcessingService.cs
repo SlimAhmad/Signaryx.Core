@@ -142,6 +142,7 @@ namespace Signaryx.Core.Services.Processings.Participants
                 participants.SingleOrDefault(existing => existing.Id == participantId);
 
             ValidateParticipantIsFound(participant, participantId);
+            ValidateIsPending(participant);
 
             return participant;
         }

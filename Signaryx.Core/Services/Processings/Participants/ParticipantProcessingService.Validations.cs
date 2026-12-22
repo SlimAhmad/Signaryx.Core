@@ -151,6 +151,15 @@ namespace Signaryx.Core.Services.Processings.Participants
                 (Rule: IsInvalid(participantId), Parameter: nameof(Participant.Id)));
         }
 
+        private static void ValidateIsPending(Participant participant) =>
+            Validate((Rule: IsCompleted(participant.Status), Parameter: nameof(Participant.Status)));
+
+        private static dynamic IsCompleted(ParticipantStatus status) => new
+        {
+            Condition = status != ParticipantStatus.Pending,
+            Message = "Already signed or declined"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidParticipantProcessingException =
