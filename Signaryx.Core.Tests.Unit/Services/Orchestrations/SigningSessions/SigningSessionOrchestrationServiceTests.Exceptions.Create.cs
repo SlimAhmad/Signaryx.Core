@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -93,6 +94,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             SigningSessionOrchestrationDependencyException actualException =
                 await Assert.ThrowsAsync<SigningSessionOrchestrationDependencyException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionProcessingServiceMock.Verify(service =>
+                service.EnsureSigningSessionAsync(someSigningSession, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnCreateIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            List<Participant> someParticipants = CreateRandomParticipants(someSigningSession);
+            var sequence = new MockSequence();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSigningSessionOrchestrationServiceException =
+                new FailedSigningSessionOrchestrationServiceException(
+                    message: "Failed signing session orchestration service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SigningSessionOrchestrationServiceException(
+                    message: "Signing session orchestration service error occurred, contact support.",
+                    innerException: failedSigningSessionOrchestrationServiceException);
+
+            this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.EnsureSigningSessionAsync(someSigningSession, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingSessionOrchestrationService.CreateSigningSessionAsync(
+                    someSigningSession, someParticipants, randomCancellationToken);
+
+            SigningSessionOrchestrationServiceException actualException =
+                await Assert.ThrowsAsync<SigningSessionOrchestrationServiceException>(
                     createSigningSessionTask.AsTask);
 
             // then
