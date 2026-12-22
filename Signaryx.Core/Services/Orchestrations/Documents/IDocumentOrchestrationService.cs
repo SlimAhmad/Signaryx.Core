@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +25,10 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
 
         ValueTask<Stream> RetrieveDocumentContentAsync(
             Document document,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<Document>> RetrieveDocumentsByOriginalDocumentIdAsync(
+            Guid originalDocumentId,
             CancellationToken cancellationToken = default);
     }
 }

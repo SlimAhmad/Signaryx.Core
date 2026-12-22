@@ -26,6 +26,9 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
         private static void ValidateDocumentId(Guid documentId) =>
             Validate((Rule: IsInvalid(documentId), Parameter: nameof(Document.Id)));
 
+        private static void ValidateOriginalDocumentId(Guid originalDocumentId) =>
+            Validate((Rule: IsInvalid(originalDocumentId), Parameter: nameof(Document.OriginalDocumentId)));
+
         private static void ValidateDocumentIsNotNull(Document document)
         {
             if (document is null)
