@@ -424,5 +424,61 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             actualSigningSession.Id.Should().Be(existingSigningSession.Id);
             noSigningSession.Should().BeNull();
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldUpdateSigningSessionAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningSession storageSigningSession = CreateSigningSession(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSigningSessionAsync(storageSigningSession, cancellationToken);
+            SigningSession signingSession = storageSigningSession.DeepClone();
+            signingSession.Status = SigningSessionStatus.InProgress;
+            signingSession.UpdatedDate = DateTimeOffset.UtcNow;
+
+            // when
+            await storageBroker.UpdateSigningSessionAsync(signingSession, storageSigningSession, cancellationToken);
+
+            SigningSession actualSigningSession =
+                await storageBroker.SigningSessions.SingleAsync(
+                    storedSigningSession => storedSigningSession.Id == signingSession.Id, cancellationToken);
+
+            // then
+            actualSigningSession.Status.Should().Be(signingSession.Status);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowConcurrencyExceptionOnUpdateIfSigningSessionStatusChangedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningSession storageSigningSession = CreateSigningSession(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSigningSessionAsync(storageSigningSession, cancellationToken);
+            SigningSession signingSession = storageSigningSession.DeepClone();
+            signingSession.Status = SigningSessionStatus.InProgress;
+            signingSession.UpdatedDate = DateTimeOffset.UtcNow;
+            await storageBroker.UpdateSigningSessionAsync(signingSession, storageSigningSession, cancellationToken);
+
+            // when
+            ValueTask<SigningSession> updateSigningSessionTask =
+                storageBroker.UpdateSigningSessionAsync(signingSession, storageSigningSession, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateSigningSessionTask.AsTask);
+        }
     }
 }

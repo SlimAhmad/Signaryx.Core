@@ -19,5 +19,10 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<SigningSession> SelectSigningSessionByIdAsync(
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> UpdateSigningSessionAsync(
+            SigningSession signingSession,
+            SigningSession storageSigningSession,
+            CancellationToken cancellationToken = default);
     }
 }

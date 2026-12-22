@@ -110,5 +110,17 @@ namespace Signaryx.Core.Brokers.Storages
 
             return entity;
         }
+
+        // The row is updated only if its concurrency tokens still hold the values in storageEntity.
+        private async ValueTask<T> UpdateAsync<T>(
+            T entity,
+            T storageEntity,
+            CancellationToken cancellationToken = default)
+            where T : class
+        {
+            this.Entry(entity).OriginalValues.SetValues(storageEntity);
+
+            return await UpdateAsync(entity, cancellationToken);
+        }
     }
 }
