@@ -39,6 +39,9 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 Parameter: nameof(Approval.CreatedDate)));
         }
 
+        private static void ValidateDocumentId(Guid documentId) =>
+            Validate((Rule: IsInvalid(documentId), Parameter: nameof(Approval.DocumentId)));
+
         private static void ValidateApprovalIsNotNull(Approval approval)
         {
             if (approval is null)

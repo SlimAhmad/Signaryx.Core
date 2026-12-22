@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
@@ -266,6 +267,33 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 ApproverId = Guid.NewGuid().ToString(),
                 CreatedDate = createdDate
             };
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectApprovalsByDocumentIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Approval existingApproval = CreateApproval(DateTimeOffset.UtcNow);
+            Approval otherApproval = CreateApproval(DateTimeOffset.UtcNow);
+            await storageBroker.InsertApprovalAsync(existingApproval, cancellationToken);
+            await storageBroker.InsertApprovalAsync(otherApproval, cancellationToken);
+
+            // when
+            List<Approval> actualApprovals =
+                await storageBroker.SelectApprovalsByDocumentIdAsync(
+                    existingApproval.DocumentId, cancellationToken);
+
+            // then
+            actualApprovals.Should().ContainSingle()
+                .Which.Id.Should().Be(existingApproval.Id);
         }
     }
 }

@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -38,6 +40,18 @@ namespace Signaryx.Core.Services.Foundations.Approvals
 
             return await this.storageBroker.InsertApprovalAsync(
                 approval, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<List<Approval>> RetrieveApprovalsByDocumentIdAsync(
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateDocumentId(documentId);
+
+            return await this.storageBroker.SelectApprovalsByDocumentIdAsync(
+                documentId, cancellationToken);
         }, cancellationToken);
     }
 }
