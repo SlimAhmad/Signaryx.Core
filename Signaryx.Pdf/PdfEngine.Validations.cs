@@ -72,5 +72,18 @@ namespace Signaryx.Pdf
                     message: "The seal is weaker than the level that was asked for.");
             }
         }
+
+        // Signing a password protected PDF would damage it, and signing one that an earlier signature
+        // locked would break that signature.
+        private static void ValidateCanBeSealed(PdfInspectionResult inspection)
+        {
+            ValidateIsNotEncrypted(inspection);
+
+            if (inspection.Document.DocMdpPermissionLevel == 1)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF is locked by an earlier signature, so it can't be sealed.");
+            }
+        }
     }
 }

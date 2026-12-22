@@ -27,6 +27,7 @@ namespace Signaryx.Pdf
             cancellationToken.ThrowIfCancellationRequested();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
             PdfInspectionResult inspection = await InspectPdfAsync(pdf, cancellationToken);
+            ValidateCanBeSealed(inspection);
 
             PadesSigningResult signingResult =
                 await CreateSigner(pdf, inspection).SignWithDetailsAsync(cancellationToken);
