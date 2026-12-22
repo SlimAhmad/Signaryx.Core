@@ -59,5 +59,86 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnAddIfSigningSessionIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidSigningSession = new SigningSession
+            {
+                DocumentHash = invalidText,
+                CreatedBy = invalidText
+            };
+
+            var invalidSigningSessionException =
+                new InvalidSigningSessionException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.Id),
+                values: "Required");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.TenantId),
+                values: "Required");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.DocumentId),
+                values: "Required");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.DocumentHash),
+                values: "Must be a lowercase SHA-256 hash");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.CreatedBy),
+                values: "Required");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.CreatedDate),
+                values: "Required");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.UpdatedDate),
+                values: "Required");
+
+            var expectedSigningSessionValidationException =
+                new SigningSessionValidationException(
+                    message: "Signing session validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionException);
+
+            // when
+            ValueTask<SigningSession> addSigningSessionTask =
+                this.signingSessionService.AddSigningSessionAsync(
+                    invalidSigningSession, randomCancellationToken);
+
+            SigningSessionValidationException actualSigningSessionValidationException =
+                await Assert.ThrowsAsync<SigningSessionValidationException>(
+                    addSigningSessionTask.AsTask);
+
+            // then
+            actualSigningSessionValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningSessionAsync(
+                    It.IsAny<SigningSession>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
