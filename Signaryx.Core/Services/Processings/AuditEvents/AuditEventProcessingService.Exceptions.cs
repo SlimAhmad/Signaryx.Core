@@ -5,6 +5,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
 using Signaryx.Core.Models.Services.Processings.AuditEvents.Exceptions;
 using Xeptions;
 
@@ -26,6 +27,14 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             {
                 throw await CreateAndLogValidationExceptionAsync(nullAuditEventProcessingException);
             }
+            catch (AuditEventValidationException auditEventValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(auditEventValidationException);
+            }
+            catch (AuditEventDependencyValidationException auditEventDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(auditEventDependencyValidationException);
+            }
         }
 
         private async ValueTask<AuditEventProcessingValidationException>
@@ -39,6 +48,19 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             await this.loggingBroker.LogErrorAsync(auditEventProcessingValidationException);
 
             return auditEventProcessingValidationException;
+        }
+
+        private async ValueTask<AuditEventProcessingDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var auditEventProcessingDependencyValidationException =
+                new AuditEventProcessingDependencyValidationException(
+                    message: "Audit event processing dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(auditEventProcessingDependencyValidationException);
+
+            return auditEventProcessingDependencyValidationException;
         }
     }
 }
