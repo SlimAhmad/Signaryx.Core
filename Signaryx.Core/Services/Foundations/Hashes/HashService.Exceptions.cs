@@ -56,6 +56,10 @@ namespace Signaryx.Core.Services.Foundations.Hashes
 
                 throw await CreateAndLogDependencyExceptionAsync(timeoutHashException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedHashServiceException =
