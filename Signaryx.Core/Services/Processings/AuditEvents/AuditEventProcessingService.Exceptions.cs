@@ -44,6 +44,11 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             {
                 throw await CreateAndLogDependencyExceptionAsync(auditEventServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedAuditEventProcessingServiceException =
