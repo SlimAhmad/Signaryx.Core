@@ -46,6 +46,16 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
 
                 throw await CreateAndLogDependencyValidationExceptionAsync(refusedPdfException);
             }
+            catch (PdfEngineDependencyException pdfEngineDependencyException)
+            {
+                var failedPdfEngineException =
+                    new FailedPdfEngineException(
+                        message: "Failed PDF engine error occurred, contact support.",
+                        innerException: pdfEngineDependencyException,
+                        data: pdfEngineDependencyException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(failedPdfEngineException);
+            }
         }
 
         private async ValueTask<PdfValidationException>
@@ -72,6 +82,19 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             await this.loggingBroker.LogErrorAsync(pdfDependencyValidationException);
 
             return pdfDependencyValidationException;
+        }
+
+        private async ValueTask<PdfDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var pdfDependencyException =
+                new PdfDependencyException(
+                    message: "PDF dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(pdfDependencyException);
+
+            return pdfDependencyException;
         }
     }
 }
