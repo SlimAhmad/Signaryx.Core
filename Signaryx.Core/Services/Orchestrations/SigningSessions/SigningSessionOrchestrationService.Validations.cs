@@ -90,8 +90,12 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Message = "Required"
         };
 
-        private static void ValidateTenant(Guid tenantId, SigningSession signingSession) =>
-            Validate((Rule: IsOtherTenant(tenantId, signingSession.TenantId), Parameter: nameof(SigningAction.TenantId)));
+        private static void ValidateTenant(Guid tenantId, SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsOtherTenant(tenantId, signingSession.TenantId),
+                Parameter: nameof(SigningAction.TenantId)));
+        }
 
         private static dynamic IsOtherTenant(Guid tenantId, Guid sessionTenantId) => new
         {
