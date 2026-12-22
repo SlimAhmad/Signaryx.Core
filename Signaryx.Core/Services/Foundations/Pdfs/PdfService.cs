@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,5 +38,8 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             return await this.pdfEngineBroker.StampPdfAsync(
                 content, stamp, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<bool> CanSealPdfsAsync(CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
