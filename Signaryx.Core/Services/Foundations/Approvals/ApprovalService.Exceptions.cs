@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
 using Xeptions;
 
@@ -65,6 +66,17 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsApprovalException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageApprovalException =
+                    new FailedStorageApprovalException(
+                        message: "Failed approval storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageApprovalException);
+            }
         }
 
         private async ValueTask<ApprovalValidationException>
@@ -104,6 +116,19 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             await this.loggingBroker.LogErrorAsync(approvalDependencyValidationException);
 
             return approvalDependencyValidationException;
+        }
+
+        private async ValueTask<ApprovalDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var approvalDependencyException =
+                new ApprovalDependencyException(
+                    message: "Approval dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(approvalDependencyException);
+
+            return approvalDependencyException;
         }
     }
 }
