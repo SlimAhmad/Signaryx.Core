@@ -3,12 +3,14 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
@@ -47,6 +49,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // then
             actualException.Should()
                 .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnCreateIfDocumentDoesNotMatchAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateRandomSigningSession();
+            List<Participant> someParticipants = CreateRandomParticipants();
+            Document retrievedDocument = CreateRandomDocument(someSigningSession);
+            retrievedDocument.TenantId = Guid.NewGuid();
+            retrievedDocument.Hash = GetRandomString();
+
+            var invalidSigningRequestCoordinationException =
+                new InvalidSigningRequestCoordinationException(
+                    message: "Signing request is invalid, fix the errors and try again.");
+
+            invalidSigningRequestCoordinationException.AddData(
+                key: nameof(SigningSession.TenantId),
+                values: "Document belongs to another tenant");
+
+            invalidSigningRequestCoordinationException.AddData(
+                key: nameof(SigningSession.DocumentHash),
+                values: "Does not match the document");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SigningRequestCoordinationValidationException(
+                    message: "Signing request coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningRequestCoordinationException);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentByIdAsync(someSigningSession.DocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                this.signingRequestCoordinationService.CreateSigningSessionAsync(
+                    someSigningSession, someParticipants, randomCancellationToken);
+
+            SigningRequestCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<SigningRequestCoordinationValidationException>(
+                    createSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someSigningSession.DocumentId, randomCancellationToken),
+                    Times.Once);
 
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
