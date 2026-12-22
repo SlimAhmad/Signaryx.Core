@@ -92,6 +92,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
                 service.HaveAllParticipantsSignedAsync(inputAction.SigningSessionId, randomCancellationToken),
                     Times.Once);
 
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
             VerifyNoOtherCalls();
         }
 
@@ -194,6 +198,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
             this.auditEventProcessingServiceMock.Verify(service =>
                 service.RecordAuditEventAsync(
                     It.Is(SameAuditEventAs(completedAuditEvent)), randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
                     Times.Once);
 
             VerifyNoOtherCalls();
