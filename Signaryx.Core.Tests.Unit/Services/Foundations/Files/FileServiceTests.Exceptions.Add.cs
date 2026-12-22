@@ -1,0 +1,72 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.Files.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.Files
+{
+    public partial class FileServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowCriticalDependencyExceptionOnAddIfAccessIsRefusedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someFilePath = GetRandomString();
+            Stream someContent = CreateRandomStream();
+            var unauthorizedAccessException = new UnauthorizedAccessException(GetRandomString());
+            unauthorizedAccessException.Data.Add("ErrorCode", new List<string> { "AccessError" });
+
+            var failedFileStorageException =
+                new FailedFileStorageException(
+                    message: "Failed file storage error occurred, contact support.",
+                    innerException: unauthorizedAccessException,
+                    data: unauthorizedAccessException.Data);
+
+            var expectedFileDependencyException =
+                new FileDependencyException(
+                    message: "File dependency error occurred, contact support.",
+                    innerException: failedFileStorageException);
+
+            this.fileBrokerMock.Setup(broker =>
+                broker.WriteFileAsync(someFilePath, someContent, randomCancellationToken))
+                    .ThrowsAsync(unauthorizedAccessException);
+
+            // when
+            ValueTask<string> addFileTask =
+                this.fileService.AddFileAsync(
+                    someFilePath, someContent, randomCancellationToken);
+
+            FileDependencyException actualFileDependencyException =
+                await Assert.ThrowsAsync<FileDependencyException>(
+                    addFileTask.AsTask);
+
+            // then
+            actualFileDependencyException.Should()
+                .BeEquivalentTo(expectedFileDependencyException);
+
+            this.fileBrokerMock.Verify(broker =>
+                broker.WriteFileAsync(someFilePath, someContent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogCriticalAsync(It.Is(SameExceptionAs(
+                    expectedFileDependencyException))),
+                        Times.Once);
+
+            this.fileBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
