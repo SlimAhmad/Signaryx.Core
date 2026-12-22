@@ -24,12 +24,15 @@ namespace Signaryx.Core.Services.Foundations.Hashes
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<string> GenerateHashAsync(
+        public ValueTask<string> GenerateHashAsync(
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateContentIsNotNull(content);
+
             return await this.hashBroker.ComputeSha256HashAsync(
                 content, cancellationToken);
-        }
+        });
     }
 }
