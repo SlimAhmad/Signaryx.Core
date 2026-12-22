@@ -48,6 +48,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         {
             ValidateSigningSessionIsNotNull(signingSession);
             ValidateParticipantsAreNotNull(participants);
+            ValidateParticipants(signingSession, participants);
 
             SigningSession ensuredSigningSession =
                 await this.signingSessionProcessingService.EnsureSigningSessionAsync(
