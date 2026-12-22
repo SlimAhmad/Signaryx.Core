@@ -46,5 +46,9 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Participant> RetrieveSignerAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }
