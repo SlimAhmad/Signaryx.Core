@@ -240,5 +240,97 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfOtherDetailsChangedAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningSession invalidSigningSession = CreateRandomModifiedSigningSession(randomDateTimeOffset);
+
+            SigningSession storageSigningSession =
+                CreateRandomSigningSession(randomDateTimeOffset.AddDays(-2));
+
+            storageSigningSession.Id = invalidSigningSession.Id;
+
+            var invalidSigningSessionException =
+                new InvalidSigningSessionException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.TenantId),
+                values: "Must not change");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.DocumentId),
+                values: "Must not change");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.DocumentHash),
+                values: "Must not change");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.ExpirationDate),
+                values: "Must not change");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.CreatedBy),
+                values: "Must not change");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.CreatedDate),
+                values: "Must not change");
+
+            var expectedSigningSessionValidationException =
+                new SigningSessionValidationException(
+                    message: "Signing session validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectSigningSessionByIdAsync(invalidSigningSession.Id, randomCancellationToken))
+                    .ReturnsAsync(storageSigningSession);
+
+            // when
+            ValueTask<SigningSession> modifySigningSessionTask =
+                this.signingSessionService.ModifySigningSessionAsync(
+                    invalidSigningSession, randomCancellationToken);
+
+            SigningSessionValidationException actualSigningSessionValidationException =
+                await Assert.ThrowsAsync<SigningSessionValidationException>(
+                    modifySigningSessionTask.AsTask);
+
+            // then
+            actualSigningSessionValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.SelectSigningSessionByIdAsync(invalidSigningSession.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateSigningSessionAsync(
+                    It.IsAny<SigningSession>(), It.IsAny<SigningSession>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
