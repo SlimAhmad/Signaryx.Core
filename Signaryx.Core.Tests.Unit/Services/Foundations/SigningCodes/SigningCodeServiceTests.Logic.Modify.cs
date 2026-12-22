@@ -55,5 +55,48 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldCountFailedAttemptOnModifyAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningCode randomSigningCode = CreateRandomModifiedSigningCode(randomDateTimeOffset);
+            SigningCode inputSigningCode = randomSigningCode;
+            inputSigningCode.Status = SigningCodeStatus.Pending;
+            SigningCode storageSigningCode = CreateStorageSigningCode(inputSigningCode);
+            inputSigningCode.FailedAttempts = storageSigningCode.FailedAttempts + 1;
+            SigningCode updatedSigningCode = inputSigningCode.DeepClone();
+            SigningCode expectedSigningCode = updatedSigningCode.DeepClone();
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.SelectSigningCodeByIdAsync(inputSigningCode.Id, randomCancellationToken))
+                    .ReturnsAsync(storageSigningCode);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.UpdateSigningCodeAsync(inputSigningCode, storageSigningCode, randomCancellationToken))
+                    .ReturnsAsync(updatedSigningCode);
+
+            // when
+            SigningCode actualSigningCode =
+                await this.signingCodeService.ModifySigningCodeAsync(
+                    inputSigningCode, randomCancellationToken);
+
+            // then
+            actualSigningCode.Should().BeEquivalentTo(expectedSigningCode);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateSigningCodeAsync(inputSigningCode, storageSigningCode, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
