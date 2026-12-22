@@ -70,6 +70,8 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
             Validate(
                 (Rule: IsInvalid(signatureField.Id), Parameter: nameof(SignatureField.Id)),
 
+                (Rule: IsInvalid(signatureField.Image), Parameter: nameof(SignatureField.Image)),
+
                 (Rule: IsInvalid(signatureField.SignedDate.GetValueOrDefault()),
                 Parameter: nameof(SignatureField.SignedDate)));
 
@@ -164,6 +166,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureFields
         {
             Condition = value is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsInvalid(byte[] image) => new
+        {
+            Condition = image is null || image.Length == 0,
+            Message = "Required"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
