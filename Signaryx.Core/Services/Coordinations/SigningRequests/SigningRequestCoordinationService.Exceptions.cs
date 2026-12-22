@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
@@ -64,6 +65,17 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningRequestCoordinationServiceException =
+                    new FailedSigningRequestCoordinationServiceException(
+                        message: "Failed signing request coordination service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningRequestCoordinationServiceException);
+            }
         }
 
         private async ValueTask<SigningRequestCoordinationValidationException>
@@ -103,6 +115,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             await this.loggingBroker.LogErrorAsync(signingRequestCoordinationDependencyException);
 
             return signingRequestCoordinationDependencyException;
+        }
+
+        private async ValueTask<SigningRequestCoordinationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingRequestCoordinationServiceException =
+                new SigningRequestCoordinationServiceException(
+                    message: "Signing request coordination service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingRequestCoordinationServiceException);
+
+            return signingRequestCoordinationServiceException;
         }
     }
 }
