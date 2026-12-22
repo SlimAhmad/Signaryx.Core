@@ -48,8 +48,13 @@ namespace Signaryx.Core.Services.Foundations.Documents
         {
             ValidateDocumentId(documentId);
 
-            return await this.storageBroker.SelectDocumentByIdAsync(
-                documentId, cancellationToken);
+            Document maybeDocument =
+                await this.storageBroker.SelectDocumentByIdAsync(
+                    documentId, cancellationToken);
+
+            ValidateDocumentIsFound(maybeDocument, documentId);
+
+            return maybeDocument;
         }, cancellationToken);
     }
 }

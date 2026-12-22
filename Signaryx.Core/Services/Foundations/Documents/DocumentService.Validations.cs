@@ -53,6 +53,15 @@ namespace Signaryx.Core.Services.Foundations.Documents
         private static void ValidateDocumentId(Guid documentId) =>
             Validate((Rule: IsInvalid(documentId), Parameter: nameof(Document.Id)));
 
+        private static void ValidateDocumentIsFound(Document maybeDocument, Guid documentId)
+        {
+            if (maybeDocument is null)
+            {
+                throw new NotFoundDocumentException(
+                    message: $"Document with id {documentId} was not found.");
+            }
+        }
+
         private static void ValidateDocumentIsNotNull(Document document)
         {
             if (document is null)
