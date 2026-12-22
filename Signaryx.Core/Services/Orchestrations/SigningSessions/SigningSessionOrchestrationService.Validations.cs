@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 
 namespace Signaryx.Core.Services.Orchestrations.SigningSessions
@@ -49,6 +50,51 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         {
             Condition = participants.Any(participant => participant.TenantId != tenantId),
             Message = "Must belong to the same tenant"
+        };
+
+        private static void ValidateSigningActionIsNotNull(SigningAction signingAction)
+        {
+            if (signingAction is null)
+            {
+                throw new NullSigningSessionOrchestrationException(
+                    message: "Signing action is null.");
+            }
+        }
+
+        private static void ValidateSigningAction(SigningAction signingAction)
+        {
+            ValidateSigningActionIsNotNull(signingAction);
+
+            Validate(
+                (Rule: IsInvalid(signingAction.TenantId),
+                Parameter: nameof(SigningAction.TenantId)),
+
+                (Rule: IsInvalid(signingAction.SigningSessionId),
+                Parameter: nameof(SigningAction.SigningSessionId)),
+
+                (Rule: IsInvalid(signingAction.ActorId),
+                Parameter: nameof(SigningAction.ActorId)));
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static void ValidateTenant(Guid tenantId, SigningSession signingSession) =>
+            Validate((Rule: IsOtherTenant(tenantId, signingSession.TenantId), Parameter: nameof(SigningAction.TenantId)));
+
+        private static dynamic IsOtherTenant(Guid tenantId, Guid sessionTenantId) => new
+        {
+            Condition = tenantId != sessionTenantId,
+            Message = "Does not match the signing session"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)

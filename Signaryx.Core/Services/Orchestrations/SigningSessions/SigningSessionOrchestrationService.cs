@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -12,6 +13,7 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Processings.AuditEvents;
 using Signaryx.Core.Services.Processings.Participants;
 using Signaryx.Core.Services.Processings.SigningSessions;
@@ -84,5 +86,62 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
         private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
             auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
+
+        public ValueTask<SigningSession> CancelSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningAction(signingAction);
+
+            SigningSession signingSession =
+                await RetrieveSigningSessionAsync(signingAction, cancellationToken);
+
+            signingSession =
+                await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
+                    signingSession.Id, SigningSessionStatus.Cancelled, cancellationToken);
+
+            await RecordAsync(
+                signingSession, signingAction, AuditEventType.SessionCancelled, participantId: null, cancellationToken);
+
+            return signingSession;
+        }, cancellationToken);
+
+        private async ValueTask<SigningSession> RetrieveSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken)
+        {
+            SigningSession signingSession =
+                await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
+                    signingAction.SigningSessionId, cancellationToken);
+
+            ValidateTenant(signingAction.TenantId, signingSession);
+
+            return signingSession;
+        }
+
+        private async ValueTask RecordAsync(
+            SigningSession signingSession,
+            SigningAction signingAction,
+            AuditEventType type,
+            Guid? participantId,
+            CancellationToken cancellationToken)
+        {
+            await this.auditEventProcessingService.RecordAuditEventAsync(
+                new AuditEvent
+                {
+                    TenantId = signingSession.TenantId,
+                    SigningSessionId = signingSession.Id,
+                    ParticipantId = participantId,
+                    Type = type,
+                    ActorId = signingAction.ActorId,
+                    Detail = signingAction.Detail,
+                    IpAddress = signingAction.IpAddress,
+                    UserAgent = signingAction.UserAgent,
+                    DocumentHash = signingSession.DocumentHash
+                },
+                cancellationToken);
+        }
     }
 }
