@@ -61,5 +61,52 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
             this.documentServiceMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfContentIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document someDocument = CreateRandomDocument();
+            Stream nullContent = null;
+
+            var nullDocumentOrchestrationContentException =
+                new NullDocumentOrchestrationContentException(
+                    message: "Document content is null.");
+
+            var expectedDocumentOrchestrationValidationException =
+                new DocumentOrchestrationValidationException(
+                    message: "Document orchestration validation error occurred, fix the errors and try again.",
+                    innerException: nullDocumentOrchestrationContentException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentOrchestrationService.AddDocumentAsync(
+                    someDocument, nullContent, randomCancellationToken);
+
+            DocumentOrchestrationValidationException actualDocumentOrchestrationValidationException =
+                await Assert.ThrowsAsync<DocumentOrchestrationValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentOrchestrationValidationException.Should()
+                .BeEquivalentTo(expectedDocumentOrchestrationValidationException);
+
+            this.hashServiceMock.Verify(service =>
+                service.GenerateHashAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()),
+                    Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentOrchestrationValidationException))),
+                        Times.Once);
+
+            this.hashServiceMock.VerifyNoOtherCalls();
+            this.fileServiceMock.VerifyNoOtherCalls();
+            this.documentServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
