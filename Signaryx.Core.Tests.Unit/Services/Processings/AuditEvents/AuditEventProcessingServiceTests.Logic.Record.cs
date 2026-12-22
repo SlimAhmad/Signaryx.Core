@@ -135,5 +135,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnAuditEventOnRecordIfAlreadyRecordedAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputSigningSessionId = Guid.NewGuid();
+            AuditEvent inputAuditEvent = CreateRandomAuditEvent(inputSigningSessionId);
+            AuditEvent recordedAuditEvent = CreateRandomAuditEvent(inputSigningSessionId);
+            recordedAuditEvent.ParticipantId = inputAuditEvent.ParticipantId;
+
+            List<AuditEvent> retrievedAuditEvents =
+                [CreateRandomAuditEvent(inputSigningSessionId), recordedAuditEvent];
+
+            AuditEvent expectedAuditEvent = recordedAuditEvent.DeepClone();
+
+            this.auditEventServiceMock.Setup(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedAuditEvents);
+
+            // when
+            AuditEvent actualAuditEvent =
+                await this.auditEventProcessingService.RecordAuditEventAsync(
+                    inputAuditEvent, randomCancellationToken);
+
+            // then
+            actualAuditEvent.Should().BeEquivalentTo(expectedAuditEvent);
+
+            this.auditEventServiceMock.Verify(service =>
+                service.RetrieveAuditEventsBySigningSessionIdAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
