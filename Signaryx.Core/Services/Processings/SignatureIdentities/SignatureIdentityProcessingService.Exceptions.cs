@@ -45,6 +45,11 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             {
                 throw await CreateAndLogDependencyExceptionAsync(signatureIdentityServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSignatureIdentityProcessingServiceException =
