@@ -419,5 +419,27 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnModifyIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Participant someParticipant = CreateRandomModifiedParticipant(randomDateTimeOffset);
+
+            // when
+            ValueTask<Participant> modifyParticipantTask =
+                this.participantService.ModifyParticipantAsync(
+                    someParticipant, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                modifyParticipantTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
