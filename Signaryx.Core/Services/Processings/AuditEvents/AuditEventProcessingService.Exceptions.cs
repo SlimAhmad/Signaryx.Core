@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents.Exceptions;
@@ -43,6 +44,17 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             {
                 throw await CreateAndLogDependencyExceptionAsync(auditEventServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedAuditEventProcessingServiceException =
+                    new FailedAuditEventProcessingServiceException(
+                        message: "Failed audit event processing service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedAuditEventProcessingServiceException);
+            }
         }
 
         private async ValueTask<AuditEventProcessingValidationException>
@@ -82,6 +94,19 @@ namespace Signaryx.Core.Services.Processings.AuditEvents
             await this.loggingBroker.LogErrorAsync(auditEventProcessingDependencyException);
 
             return auditEventProcessingDependencyException;
+        }
+
+        private async ValueTask<AuditEventProcessingServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var auditEventProcessingServiceException =
+                new AuditEventProcessingServiceException(
+                    message: "Audit event processing service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(auditEventProcessingServiceException);
+
+            return auditEventProcessingServiceException;
         }
     }
 }
