@@ -101,7 +101,10 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 Parameter: nameof(SignatureIdentity.EffectiveDate)),
 
                 (Rule: IsChanged(signatureIdentity.CreatedDate, storageSignatureIdentity.CreatedDate),
-                Parameter: nameof(SignatureIdentity.CreatedDate)));
+                Parameter: nameof(SignatureIdentity.CreatedDate)),
+
+                (Rule: IsAlreadyRevoked(storageSignatureIdentity.RevokedDate),
+                Parameter: nameof(SignatureIdentity.RevokedDate)));
         }
 
         private static void ValidateSignatureIdentityId(Guid signatureIdentityId) =>
@@ -191,6 +194,12 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
         {
             Condition = image.AsSpan().SequenceEqual(storageImage) is false,
             Message = "Must not change"
+        };
+
+        private static dynamic IsAlreadyRevoked(DateTimeOffset? storageRevokedDate) => new
+        {
+            Condition = storageRevokedDate is not null,
+            Message = "Already revoked"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
