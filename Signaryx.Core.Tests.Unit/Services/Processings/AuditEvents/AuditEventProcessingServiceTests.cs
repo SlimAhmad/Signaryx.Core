@@ -172,5 +172,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.AuditEvents
 
             return auditTrail;
         }
+
+        public static TheoryData<Action<List<AuditEvent>>, int> AuditTrailChanges()
+        {
+            return new TheoryData<Action<List<AuditEvent>>, int>
+            {
+                { auditTrail => auditTrail[1].Detail = GetRandomString(), 2 },
+                { auditTrail => auditTrail[2].CreatedDate = auditTrail[2].CreatedDate.AddSeconds(1), 3 },
+                { auditTrail => auditTrail.RemoveAt(0), 1 },
+                { auditTrail => auditTrail.RemoveAt(2), 3 },
+
+                {
+                    auditTrail =>
+                    {
+                        auditTrail[1].ActorId = GetRandomString();
+                        auditTrail[1].Hash = GenerateHash(auditTrail[1]);
+                    },
+                    3
+                }
+            };
+        }
     }
 }
