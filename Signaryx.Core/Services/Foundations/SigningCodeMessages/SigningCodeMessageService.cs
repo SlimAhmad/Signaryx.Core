@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningCodes;
@@ -25,9 +24,14 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningCodeMessage> SendSigningCodeMessageAsync(
+        public async ValueTask<SigningCodeMessage> SendSigningCodeMessageAsync(
             SigningCodeMessage signingCodeMessage,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            await this.signingCodeSenderBroker.SendSigningCodeAsync(
+                signingCodeMessage, cancellationToken);
+
+            return signingCodeMessage;
+        }
     }
 }
