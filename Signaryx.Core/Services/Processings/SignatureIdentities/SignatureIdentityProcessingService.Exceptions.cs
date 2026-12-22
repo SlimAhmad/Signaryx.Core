@@ -36,6 +36,14 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signatureIdentityDependencyValidationException);
             }
+            catch (SignatureIdentityDependencyException signatureIdentityDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureIdentityDependencyException);
+            }
+            catch (SignatureIdentityServiceException signatureIdentityServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureIdentityServiceException);
+            }
         }
 
         private async ValueTask<SignatureIdentityProcessingValidationException>
@@ -63,6 +71,19 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
             await this.loggingBroker.LogErrorAsync(signatureIdentityProcessingDependencyValidationException);
 
             return signatureIdentityProcessingDependencyValidationException;
+        }
+
+        private async ValueTask<SignatureIdentityProcessingDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signatureIdentityProcessingDependencyException =
+                new SignatureIdentityProcessingDependencyException(
+                    message: "Signature identity processing dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signatureIdentityProcessingDependencyException);
+
+            return signatureIdentityProcessingDependencyException;
         }
     }
 }
