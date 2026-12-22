@@ -1,0 +1,52 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Clients.SignatureIdentities.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Clients.SignatureIdentities
+{
+    public partial class SignatureIdentitiesClientTests
+    {
+        [Theory]
+        [MemberData(nameof(ValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowValidationExceptionOnAddIfRequestIsInvalidAsync(
+            Xeption validationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSignatureIdentity = new SignatureIdentity();
+
+            var expectedException =
+                new SignatureIdentityClientValidationException(
+                    message: "Signature identity client validation error occurred, fix the errors and try again.",
+                    innerException: validationException.InnerException as Xeption);
+
+            this.signatureIdentityProcessingServiceMock.Setup(service =>
+                service.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken))
+                        .ThrowsAsync(validationException);
+
+            // when
+            ValueTask<SignatureIdentity> addSignatureIdentityTask =
+                this.signatureIdentitiesClient.AddSignatureIdentityAsync(
+                    someSignatureIdentity, randomCancellationToken);
+
+            SignatureIdentityClientValidationException actualException =
+                await Assert.ThrowsAsync<SignatureIdentityClientValidationException>(
+                    addSignatureIdentityTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
+    }
+}
