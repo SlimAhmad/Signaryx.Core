@@ -37,6 +37,11 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
                     signatureIdentityId, cancellationToken);
 
+            if (signatureIdentity.RevokedDate is not null)
+            {
+                return signatureIdentity;
+            }
+
             signatureIdentity.RevokedDate =
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
 
