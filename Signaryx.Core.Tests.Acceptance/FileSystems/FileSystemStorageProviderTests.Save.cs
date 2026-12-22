@@ -1,0 +1,40 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+
+namespace Signaryx.Core.Tests.Acceptance.FileSystems
+{
+    public partial class FileSystemStorageProviderTests
+    {
+        [Fact]
+        public async Task ShouldSaveFileAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string inputFilePath = GetRandomFilePath();
+            string expectedFileReference = inputFilePath;
+            byte[] expectedContent = GetRandomContent();
+            using var inputContent = new MemoryStream(buffer: expectedContent);
+
+            // when
+            string actualFileReference =
+                await this.fileStorageProvider.SaveFileAsync(
+                    inputFilePath, inputContent, cancellationToken);
+
+            // then
+            actualFileReference.Should().Be(expectedFileReference);
+            string savedFile = GetSavedFiles().Should().ContainSingle().Subject;
+            savedFile.Should().Be(Path.Combine(this.rootPath, inputFilePath));
+            File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
+        }
+    }
+}
