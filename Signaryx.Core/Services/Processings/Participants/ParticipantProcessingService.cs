@@ -68,11 +68,26 @@ namespace Signaryx.Core.Services.Processings.Participants
             return ensuredParticipants;
         }, cancellationToken);
 
-        public ValueTask<Participant> CompleteParticipantAsync(
+        public async ValueTask<Participant> CompleteParticipantAsync(
             Guid signingSessionId,
             Guid participantId,
             ParticipantStatus status,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            List<Participant> participants =
+                await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
+                    signingSessionId, cancellationToken);
+
+            Participant participant =
+                participants.SingleOrDefault(existing => existing.Id == participantId);
+
+            participant.Status = status;
+
+            participant.CompletedDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            return await this.participantService.ModifyParticipantAsync(
+                participant, cancellationToken);
+        }
     }
 }
