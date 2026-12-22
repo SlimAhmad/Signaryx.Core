@@ -93,6 +93,17 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutAuditEventException);
             }
+            catch (Exception serviceException)
+            {
+                var failedAuditEventServiceException =
+                    new FailedAuditEventServiceException(
+                        message: "Failed audit event service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedAuditEventServiceException);
+            }
         }
 
         private async ValueTask<AuditEventValidationException>
@@ -145,6 +156,19 @@ namespace Signaryx.Core.Services.Foundations.AuditEvents
             await this.loggingBroker.LogErrorAsync(auditEventDependencyException);
 
             return auditEventDependencyException;
+        }
+
+        private async ValueTask<AuditEventServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var auditEventServiceException =
+                new AuditEventServiceException(
+                    message: "Audit event service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(auditEventServiceException);
+
+            return auditEventServiceException;
         }
     }
 }
