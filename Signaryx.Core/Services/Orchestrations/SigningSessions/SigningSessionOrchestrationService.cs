@@ -47,6 +47,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         TryCatch(async () =>
         {
             ValidateSigningSessionIsNotNull(signingSession);
+            ValidateParticipantsAreNotNull(participants);
 
             SigningSession ensuredSigningSession =
                 await this.signingSessionProcessingService.EnsureSigningSessionAsync(
