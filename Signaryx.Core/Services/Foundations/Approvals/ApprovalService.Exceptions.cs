@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             {
                 throw await CreateAndLogValidationExceptionAsync(nullApprovalException);
             }
+            catch (InvalidApprovalException invalidApprovalException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidApprovalException);
+            }
         }
 
         private async ValueTask<ApprovalValidationException>

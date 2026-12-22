@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
 
@@ -10,6 +12,22 @@ namespace Signaryx.Core.Services.Foundations.Approvals
 {
     internal partial class ApprovalService
     {
+        private static void ValidateApprovalOnAdd(Approval approval)
+        {
+            ValidateApprovalIsNotNull(approval);
+
+            Validate(
+                (Rule: IsInvalid(approval.Id), Parameter: nameof(Approval.Id)),
+                (Rule: IsInvalid(approval.TenantId), Parameter: nameof(Approval.TenantId)),
+                (Rule: IsInvalid(approval.DocumentId), Parameter: nameof(Approval.DocumentId)),
+                (Rule: IsInvalidHash(approval.DocumentHash),
+                Parameter: nameof(Approval.DocumentHash)),
+                (Rule: IsInvalid(approval.SignatureIdentityId),
+                Parameter: nameof(Approval.SignatureIdentityId)),
+                (Rule: IsInvalid(approval.ApproverId), Parameter: nameof(Approval.ApproverId)),
+                (Rule: IsInvalid(approval.CreatedDate), Parameter: nameof(Approval.CreatedDate)));
+        }
+
         private static void ValidateApprovalIsNotNull(Approval approval)
         {
             if (approval is null)
@@ -17,6 +35,52 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 throw new NullApprovalException(
                     message: "Approval is null.");
             }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalidHash(string hash) => new
+        {
+            Condition = IsSha256Hash(hash) is false,
+            Message = "Must be a lowercase SHA-256 hash"
+        };
+
+        private static bool IsSha256Hash(string hash) =>
+            hash is { Length: 64 } && hash.All(Char.IsAsciiHexDigitLower);
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidApprovalException =
+                new InvalidApprovalException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidApprovalException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidApprovalException.ThrowIfContainsErrors();
         }
     }
 }

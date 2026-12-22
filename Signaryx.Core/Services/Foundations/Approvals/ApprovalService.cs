@@ -33,7 +33,7 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateApprovalIsNotNull(approval);
+            ValidateApprovalOnAdd(approval);
 
             return await this.storageBroker.InsertApprovalAsync(
                 approval, cancellationToken);
