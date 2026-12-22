@@ -6,7 +6,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Files.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Hashes.Exceptions;
@@ -17,15 +16,15 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
 {
     internal partial class DocumentOrchestrationService
     {
-        private delegate ValueTask<Document> ReturningDocumentFunction();
+        private delegate ValueTask<T> ReturningFunction<T>();
 
-        private async ValueTask<Document> TryCatch(
-            ReturningDocumentFunction returningDocumentFunction,
+        private async ValueTask<T> TryCatch<T>(
+            ReturningFunction<T> returningFunction,
             CancellationToken cancellationToken)
         {
             try
             {
-                return await returningDocumentFunction();
+                return await returningFunction();
             }
             catch (NullDocumentOrchestrationException nullDocumentOrchestrationException)
             {

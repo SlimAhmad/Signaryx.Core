@@ -73,10 +73,13 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 documentId, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Stream> RetrieveDocumentContentAsync(
+        public ValueTask<Stream> RetrieveDocumentContentAsync(
             Document document,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateDocumentIsNotNull(document);
+
             Stream content =
                 await this.fileService.RetrieveFileAsync(
                     document.FileReference, cancellationToken);
@@ -85,6 +88,6 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             content.Position = 0;
 
             return content;
-        }
+        }, cancellationToken);
     }
 }
