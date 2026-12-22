@@ -69,11 +69,6 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             bool canSealPdfs =
                 await this.signatureFieldOrchestrationService.CanSealPdfsAsync(cancellationToken);
 
-            if (signatureFields.Count == 0 && (canSealPdfs is false || IsPdf(document) is false))
-            {
-                return document;
-            }
-
             List<Document> documentVersions =
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
@@ -85,6 +80,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             if (signedDocument is not null)
             {
                 return signedDocument;
+            }
+
+            if (signatureFields.Count == 0 && (canSealPdfs is false || IsPdf(document) is false))
+            {
+                return document;
             }
 
             ValidateSignatureFieldsAreSigned(signatureFields);
