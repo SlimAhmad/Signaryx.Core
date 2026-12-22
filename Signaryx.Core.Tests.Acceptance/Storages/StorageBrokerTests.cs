@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
@@ -847,6 +848,37 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateSignatureFieldTask.AsTask);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectDocumentsByOriginalDocumentIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            Document originalDocument = CreateDocument(DateTimeOffset.UtcNow);
+            Document nextDocument = CreateDocument(DateTimeOffset.UtcNow);
+            Document otherDocument = CreateDocument(DateTimeOffset.UtcNow);
+            nextDocument.OriginalDocumentId = originalDocument.Id;
+            nextDocument.Version = 2;
+            await storageBroker.InsertDocumentAsync(originalDocument, cancellationToken);
+            await storageBroker.InsertDocumentAsync(nextDocument, cancellationToken);
+            await storageBroker.InsertDocumentAsync(otherDocument, cancellationToken);
+
+            // when
+            List<Document> actualDocuments =
+                await storageBroker.SelectDocumentsByOriginalDocumentIdAsync(
+                    originalDocument.Id, cancellationToken);
+
+            // then
+            actualDocuments.Select(document => document.Id)
+                .Should().BeEquivalentTo([originalDocument.Id, nextDocument.Id]);
         }
     }
 }
