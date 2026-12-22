@@ -42,6 +42,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     refusedSigningCodeMessageException);
             }
+            catch (SigningCodeSenderDependencyException signingCodeSenderDependencyException)
+            {
+                var failedSigningCodeSenderException =
+                    new FailedSigningCodeSenderException(
+                        message: "Failed signing code sender error occurred, contact support.",
+                        innerException: signingCodeSenderDependencyException,
+                        data: signingCodeSenderDependencyException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedSigningCodeSenderException);
+            }
         }
 
         private async ValueTask<SigningCodeMessageValidationException>
@@ -68,6 +79,19 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
             await this.loggingBroker.LogErrorAsync(signingCodeMessageDependencyValidationException);
 
             return signingCodeMessageDependencyValidationException;
+        }
+
+        private async ValueTask<SigningCodeMessageDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingCodeMessageDependencyException =
+                new SigningCodeMessageDependencyException(
+                    message: "Signing code message dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeMessageDependencyException);
+
+            return signingCodeMessageDependencyException;
         }
     }
 }
