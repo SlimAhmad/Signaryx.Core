@@ -24,7 +24,6 @@ using Signaryx.Core.Services.Foundations.Approvals;
 using Signaryx.Core.Services.Foundations.Pdfs;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Services.Orchestrations.Stampings;
-using Signaryx.Core.Services.Processings.SignatureIdentities;
 using Signaryx.Core.Tests.Acceptance.Brokers;
 using Signaryx.Pdf;
 using SkiaSharp;
@@ -52,7 +51,7 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
                 this.clientBroker.CreateStorageBroker(databaseName);
 
             byte[] inputPdf = CreatePdf();
-            SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(storageBroker, cancellationToken);
+            SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(databaseName, cancellationToken);
             Approval firstApproval = CreateApproval(signatureIdentity);
             Approval secondApproval = CreateApproval(signatureIdentity);
             secondApproval.DocumentId = firstApproval.DocumentId;
@@ -94,9 +93,9 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
             await using StorageBroker storageBroker =
                 this.clientBroker.CreateStorageBroker(databaseName);
 
-            SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(storageBroker, cancellationToken);
+            SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(databaseName, cancellationToken);
 
-            await CreateSignatureIdentityProcessingService(storageBroker).RevokeSignatureIdentityAsync(
+            await this.clientBroker.GetClient(databaseName).SignatureIdentities.RevokeSignatureIdentityAsync(
                 signatureIdentity.Id, cancellationToken);
 
             Approval inputApproval = CreateApproval(signatureIdentity);
@@ -118,7 +117,7 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
             await using StorageBroker storageBroker =
                 this.clientBroker.CreateStorageBroker(databaseName);
 
-            SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(storageBroker, cancellationToken);
+            SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(databaseName, cancellationToken);
             Approval inputApproval = CreateApproval(signatureIdentity);
             inputApproval.ApproverId = Guid.NewGuid().ToString();
 
@@ -149,8 +148,8 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
             isApproved.Should().BeFalse();
         }
 
-        private static async ValueTask<SignatureIdentity> AddSignatureIdentityAsync(
-            StorageBroker storageBroker,
+        private async ValueTask<SignatureIdentity> AddSignatureIdentityAsync(
+            string databaseName,
             CancellationToken cancellationToken)
         {
             DateTimeOffset currentDate = DateTimeOffset.UtcNow;
@@ -168,7 +167,7 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
                 CreatedDate = currentDate
             };
 
-            return await CreateSignatureIdentityService(storageBroker).AddSignatureIdentityAsync(
+            return await this.clientBroker.GetClient(databaseName).SignatureIdentities.AddSignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
         }
 
@@ -183,15 +182,6 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
                 pdfService: new PdfService(new PdfEngineBroker(new PdfEngine()), loggingBroker),
                 dateTimeBroker: dateTimeBroker,
                 loggingBroker: loggingBroker);
-        }
-
-        private static SignatureIdentityProcessingService CreateSignatureIdentityProcessingService(
-            StorageBroker storageBroker)
-        {
-            return new SignatureIdentityProcessingService(
-                signatureIdentityService: CreateSignatureIdentityService(storageBroker),
-                dateTimeBroker: new DateTimeBroker(),
-                loggingBroker: CreateLoggingBroker());
         }
 
         private static SignatureIdentityService CreateSignatureIdentityService(StorageBroker storageBroker) =>
