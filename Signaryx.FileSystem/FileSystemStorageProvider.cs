@@ -25,7 +25,7 @@ namespace Signaryx.FileSystem
             string fullPath = Path.GetFullPath(Path.Combine(this.rootPath, filePath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
 
-            await using (var fileStream = new FileStream(fullPath, FileMode.CreateNew))
+            await using (var fileStream = new FileStream(fullPath, FileMode.Create))
             {
                 await content.CopyToAsync(fileStream, cancellationToken);
             }
