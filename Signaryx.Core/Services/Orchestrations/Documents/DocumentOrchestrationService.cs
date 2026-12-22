@@ -61,9 +61,12 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 document, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<Document> RetrieveDocumentByIdAsync(
+        public async ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.documentService.RetrieveDocumentByIdAsync(
+                documentId, cancellationToken);
+        }
     }
 }
