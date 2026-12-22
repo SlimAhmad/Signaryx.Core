@@ -31,6 +31,10 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             {
                 throw await CreateAndLogValidationExceptionAsync(nullDocumentOrchestrationContentException);
             }
+            catch (InvalidDocumentOrchestrationException invalidDocumentOrchestrationException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidDocumentOrchestrationException);
+            }
         }
 
         private async ValueTask<DocumentOrchestrationValidationException>

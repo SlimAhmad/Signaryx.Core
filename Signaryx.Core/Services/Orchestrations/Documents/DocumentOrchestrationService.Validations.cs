@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
@@ -15,6 +16,11 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
         {
             ValidateDocumentIsNotNull(document);
             ValidateContentIsNotNull(content);
+
+            Validate(
+                (Rule: IsInvalid(document.Id), Parameter: nameof(Document.Id)),
+                (Rule: IsInvalid(document.TenantId), Parameter: nameof(Document.TenantId)),
+                (Rule: IsNotSeekable(content), Parameter: nameof(Stream.CanSeek)));
         }
 
         private static void ValidateDocumentIsNotNull(Document document)
@@ -33,6 +39,38 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 throw new NullDocumentOrchestrationContentException(
                     message: "Document content is null.");
             }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        // The content is read twice: once for its hash and once to save it.
+        private static dynamic IsNotSeekable(Stream content) => new
+        {
+            Condition = content.CanSeek is false,
+            Message = "Stream must be seekable"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidDocumentOrchestrationException =
+                new InvalidDocumentOrchestrationException(
+                    message: "Document is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidDocumentOrchestrationException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidDocumentOrchestrationException.ThrowIfContainsErrors();
         }
     }
 }
