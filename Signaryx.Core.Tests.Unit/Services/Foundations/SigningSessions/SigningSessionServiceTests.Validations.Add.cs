@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -107,6 +108,57 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             invalidSigningSessionException.AddData(
                 key: nameof(SigningSession.UpdatedDate),
                 values: "Required");
+
+            var expectedSigningSessionValidationException =
+                new SigningSessionValidationException(
+                    message: "Signing session validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionException);
+
+            // when
+            ValueTask<SigningSession> addSigningSessionTask =
+                this.signingSessionService.AddSigningSessionAsync(
+                    invalidSigningSession, randomCancellationToken);
+
+            SigningSessionValidationException actualSigningSessionValidationException =
+                await Assert.ThrowsAsync<SigningSessionValidationException>(
+                    addSigningSessionTask.AsTask);
+
+            // then
+            actualSigningSessionValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningSessionAsync(
+                    It.IsAny<SigningSession>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfCreatedByIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession invalidSigningSession = CreateRandomSigningSession(GetRandomDateTimeOffset());
+            invalidSigningSession.CreatedBy = GetRandomStringWithLengthOf(256);
+
+            var invalidSigningSessionException =
+                new InvalidSigningSessionException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.CreatedBy),
+                values: "Must be 255 characters or fewer");
 
             var expectedSigningSessionValidationException =
                 new SigningSessionValidationException(
