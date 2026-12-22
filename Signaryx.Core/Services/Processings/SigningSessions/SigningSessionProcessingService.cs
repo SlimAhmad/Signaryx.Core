@@ -45,8 +45,13 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 when (signingSessionDependencyValidationException.InnerException
                     is AlreadyExistsSigningSessionException)
             {
-                return await this.signingSessionService.RetrieveSigningSessionByIdAsync(
-                    signingSession.Id, cancellationToken);
+                SigningSession existingSigningSession =
+                    await this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                        signingSession.Id, cancellationToken);
+
+                ValidateAgainstExistingSigningSession(signingSession, existingSigningSession);
+
+                return existingSigningSession;
             }
         }, cancellationToken);
     }
