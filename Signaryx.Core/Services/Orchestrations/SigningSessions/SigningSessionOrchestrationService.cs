@@ -40,11 +40,14 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningSession> CreateSigningSessionAsync(
+        public ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningSessionIsNotNull(signingSession);
+
             SigningSession ensuredSigningSession =
                 await this.signingSessionProcessingService.EnsureSigningSessionAsync(
                     signingSession, cancellationToken);
@@ -74,7 +77,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 cancellationToken);
 
             return ensuredSigningSession;
-        }
+        }, cancellationToken);
 
         private static bool IsCreationComplete(List<AuditEvent> auditTrail) =>
             auditTrail.Any(auditEvent => auditEvent.Type == AuditEventType.SessionCreated);
