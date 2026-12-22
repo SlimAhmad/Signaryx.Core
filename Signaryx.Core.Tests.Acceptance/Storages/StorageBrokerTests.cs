@@ -744,6 +744,9 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 .Which.Id.Should().Be(existingAuditEvent.Id);
         }
 
+        private static byte[] CreateRandomImage() =>
+            [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. Guid.NewGuid().ToByteArray()];
+
         private static SignatureField CreateSignatureField(DateTimeOffset createdDate)
         {
             return new SignatureField

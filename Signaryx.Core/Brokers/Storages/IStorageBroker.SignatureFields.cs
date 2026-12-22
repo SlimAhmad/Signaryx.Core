@@ -20,5 +20,9 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<List<SignatureField>> SelectSignatureFieldsBySigningSessionIdAsync(
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SignatureField> SelectSignatureFieldByIdAsync(
+            Guid signatureFieldId,
+            CancellationToken cancellationToken = default);
     }
 }
