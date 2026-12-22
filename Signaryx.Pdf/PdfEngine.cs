@@ -15,22 +15,23 @@ namespace Signaryx.Pdf
 {
     public partial class PdfEngine : IPdfEngine
     {
-        public async ValueTask<Stream> StampPdfAsync(
+        public ValueTask<Stream> StampPdfAsync(
             Stream content,
             PdfStamp stamp,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             using var pdf = new MemoryStream();
             await content.CopyToAsync(pdf, cancellationToken);
             pdf.Position = 0;
 
             using PdfDocument document = OpenPdf(pdf);
+            ValidatePageExists(document, stamp);
             using XImage image = OpenImage(stamp.Image);
-
             DrawImage(document.Pages[stamp.PageNumber - 1], image, stamp);
 
             return await SavePdfAsync(document, cancellationToken);
-        }
+        });
 
         private static PdfDocument OpenPdf(Stream pdf) =>
             PdfReader.Open(pdf, PdfDocumentOpenMode.Modify);
