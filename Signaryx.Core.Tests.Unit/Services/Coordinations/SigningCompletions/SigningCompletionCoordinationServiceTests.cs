@@ -14,6 +14,9 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SignatureFields.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Coordinations.SigningCompletions;
 using Signaryx.Core.Services.Orchestrations.Documents;
 using Signaryx.Core.Services.Orchestrations.SignatureFields;
@@ -111,6 +114,38 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
         {
             return actualDocument =>
                 new CompareLogic().Compare(expectedDocument, actualDocument).AreEqual;
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new DocumentOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }
