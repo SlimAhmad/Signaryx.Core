@@ -69,6 +69,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
                 TestContext.Current.CancellationToken;
 
             var invalidSignatureField = new SignatureField();
+            invalidSignatureField.Image = CreateRandomImage();
 
             var invalidSignatureFieldException =
                 new InvalidSignatureFieldException(
@@ -329,6 +330,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
             this.storageBrokerMock.Verify(broker =>
                 broker.SelectSignatureFieldByIdAsync(invalidSignatureField.Id, randomCancellationToken),
                     Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateSignatureFieldAsync(
+                    It.IsAny<SignatureField>(), It.IsAny<SignatureField>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSignatureFieldValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfImageIsMissingAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SignatureField invalidSignatureField = CreateRandomModifiedSignatureField(randomDateTimeOffset);
+            invalidSignatureField.Image = [];
+
+            var invalidSignatureFieldException =
+                new InvalidSignatureFieldException(
+                    message: "Signature field is invalid, fix the errors and try again.");
+
+            invalidSignatureFieldException.AddData(
+                key: nameof(SignatureField.Image),
+                values: "Required");
+
+            var expectedSignatureFieldValidationException =
+                new SignatureFieldValidationException(
+                    message: "Signature field validation error occurred, fix the errors and try again.",
+                    innerException: invalidSignatureFieldException);
+
+            // when
+            ValueTask<SignatureField> modifySignatureFieldTask =
+                this.signatureFieldService.ModifySignatureFieldAsync(
+                    invalidSignatureField, randomCancellationToken);
+
+            SignatureFieldValidationException actualSignatureFieldValidationException =
+                await Assert.ThrowsAsync<SignatureFieldValidationException>(
+                    modifySignatureFieldTask.AsTask);
+
+            // then
+            actualSignatureFieldValidationException.Should()
+                .BeEquivalentTo(expectedSignatureFieldValidationException);
 
             this.storageBrokerMock.Verify(broker =>
                 broker.UpdateSignatureFieldAsync(
