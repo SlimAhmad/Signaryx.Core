@@ -49,7 +49,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
             new MnemonicString(wordCount: 1, wordMinLength: length, wordMaxLength: length).GetValue();
 
 
-
         private static DateTimeOffset GetRandomDateTimeOffset() =>
             new DateTimeRange(earliestDate: DateTime.UnixEpoch).GetValue();
 

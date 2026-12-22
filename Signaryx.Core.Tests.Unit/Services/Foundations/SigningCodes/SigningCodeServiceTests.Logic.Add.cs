@@ -17,6 +17,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
     {
         [Fact]
         public async Task ShouldAddSigningCodeAsync()
+
         {
             // given
             CancellationToken randomCancellationToken =
