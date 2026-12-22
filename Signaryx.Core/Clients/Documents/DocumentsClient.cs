@@ -39,8 +39,11 @@ namespace Signaryx.Core.Clients.Documents
 
         public async ValueTask<Stream> RetrieveDocumentContentAsync(
             Document document,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RetrieveDocumentContentAsync(document, cancellationToken));
+        }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(Func<IDocumentOrchestrationService, ValueTask<T>> operation)
