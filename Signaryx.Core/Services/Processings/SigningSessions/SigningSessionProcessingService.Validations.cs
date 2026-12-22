@@ -57,6 +57,15 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             Message = "Does not match the existing signing session"
         };
 
+        private static void ValidateSigningSessionId(Guid signingSessionId) =>
+            Validate((Rule: IsInvalid(signingSessionId), Parameter: nameof(SigningSession.Id)));
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionProcessingException =
