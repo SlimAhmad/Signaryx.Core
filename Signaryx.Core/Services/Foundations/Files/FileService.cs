@@ -30,7 +30,7 @@ namespace Signaryx.Core.Services.Foundations.Files
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateContentIsNotNull(content);
+            ValidateFileOnAdd(filePath, content);
 
             return await this.fileBroker.WriteFileAsync(
                 filePath, content, cancellationToken);

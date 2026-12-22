@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.Files
             {
                 throw await CreateAndLogValidationExceptionAsync(nullFileContentException);
             }
+            catch (InvalidFileException invalidFileException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidFileException);
+            }
         }
 
         private async ValueTask<FileValidationException>
