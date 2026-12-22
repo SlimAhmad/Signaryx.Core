@@ -60,5 +60,32 @@ namespace Signaryx.Core.Tests.Acceptance.FileSystems
             string savedFile = GetSavedFiles().Should().ContainSingle().Subject;
             File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
         }
+
+        [Fact]
+        public async Task ShouldKeepExistingFileIfSaveFailsAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string inputFilePath = GetRandomFilePath();
+            byte[] expectedContent = GetRandomContent();
+            using var existingContent = new MemoryStream(buffer: expectedContent);
+            var closedContent = new MemoryStream(buffer: GetRandomContent());
+            closedContent.Dispose();
+
+            await this.fileStorageProvider.SaveFileAsync(
+                inputFilePath, existingContent, cancellationToken);
+
+            // when
+            ValueTask<string> saveFileTask =
+                this.fileStorageProvider.SaveFileAsync(
+                    inputFilePath, closedContent, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<ObjectDisposedException>(saveFileTask.AsTask);
+            string savedFile = GetSavedFiles().Should().ContainSingle().Subject;
+            File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
+        }
     }
 }
