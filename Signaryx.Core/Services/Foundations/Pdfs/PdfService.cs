@@ -31,6 +31,7 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidatePdfOnStamp(content, stamp);
 
             return await this.pdfEngineBroker.StampPdfAsync(
