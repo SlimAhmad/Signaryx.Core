@@ -172,5 +172,52 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return signingSession;
         }, cancellationToken);
+
+        public ValueTask<SigningSession> SignDocumentAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionWithParticipant(signingAction);
+
+            SigningSession signingSession =
+                await RetrieveSigningSessionAsync(signingAction, cancellationToken);
+
+            ValidateIsInProgress(signingSession, SigningSessionStatus.Completed);
+
+            await ValidateIsNotExpiredAsync(signingSession);
+
+            await this.participantProcessingService.CompleteParticipantAsync(
+                signingSession.Id,
+                signingAction.ParticipantId.Value,
+                ParticipantStatus.Signed,
+                cancellationToken);
+
+            await RecordAsync(
+                signingSession,
+                signingAction,
+                AuditEventType.ParticipantSigned,
+                signingAction.ParticipantId,
+                cancellationToken);
+
+            bool haveAllSigned =
+                await this.participantProcessingService.HaveAllParticipantsSignedAsync(
+                    signingSession.Id, cancellationToken);
+
+            if (haveAllSigned is false)
+            {
+                return signingSession;
+            }
+
+            signingSession =
+                await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
+                    signingSession.Id, SigningSessionStatus.Completed, cancellationToken);
+
+            await RecordAsync(
+                signingSession, signingAction, AuditEventType.SessionCompleted, participantId: null, cancellationToken);
+
+            return signingSession;
+        }, cancellationToken);
     }
 }
