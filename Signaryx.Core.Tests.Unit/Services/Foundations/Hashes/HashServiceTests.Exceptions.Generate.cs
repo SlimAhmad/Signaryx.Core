@@ -121,5 +121,57 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Hashes
             this.hashBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnGenerateIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceError" });
+
+            var failedHashServiceException =
+                new FailedHashServiceException(
+                    message: "Failed hash service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedHashServiceException =
+                new HashServiceException(
+                    message: "Hash service error occurred, contact support.",
+                    innerException: failedHashServiceException);
+
+            this.hashBrokerMock.Setup(broker =>
+                broker.ComputeSha256HashAsync(someContent, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<string> generateHashTask =
+                this.hashService.GenerateHashAsync(
+                    someContent, randomCancellationToken);
+
+            HashServiceException actualHashServiceException =
+                await Assert.ThrowsAsync<HashServiceException>(
+                    generateHashTask.AsTask);
+
+            // then
+            actualHashServiceException.Should()
+                .BeEquivalentTo(expectedHashServiceException);
+
+            this.hashBrokerMock.Verify(broker =>
+                broker.ComputeSha256HashAsync(someContent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedHashServiceException))),
+                        Times.Once);
+
+            this.hashBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
