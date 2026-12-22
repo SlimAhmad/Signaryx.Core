@@ -30,5 +30,9 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
         ValueTask<SigningSession> DeclineDocumentAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> CancelSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }
