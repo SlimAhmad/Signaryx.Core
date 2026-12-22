@@ -46,11 +46,15 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
             return await this.pdfEngineBroker.CanSealPdfsAsync(cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Stream> SealPdfAsync(
+        public ValueTask<Stream> SealPdfAsync(
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateContentIsNotNull(content);
+
             return await this.pdfEngineBroker.SealPdfAsync(content, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
