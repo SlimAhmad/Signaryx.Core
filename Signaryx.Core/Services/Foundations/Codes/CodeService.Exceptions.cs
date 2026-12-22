@@ -3,8 +3,11 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Codes.Exceptions;
+using Xeptions;
 
 namespace Signaryx.Core.Services.Foundations.Codes
 {
@@ -16,7 +19,34 @@ namespace Signaryx.Core.Services.Foundations.Codes
             ReturningFunction<T> returningFunction,
             CancellationToken cancellationToken)
         {
-            return await returningFunction();
+            try
+            {
+                return await returningFunction();
+            }
+            catch (Exception serviceException)
+            {
+                var failedCodeServiceException =
+                    new FailedCodeServiceException(
+                        message: "Failed code service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedCodeServiceException);
+            }
+        }
+
+        private async ValueTask<CodeServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var codeServiceException =
+                new CodeServiceException(
+                    message: "Code service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(codeServiceException);
+
+            return codeServiceException;
         }
     }
 }
