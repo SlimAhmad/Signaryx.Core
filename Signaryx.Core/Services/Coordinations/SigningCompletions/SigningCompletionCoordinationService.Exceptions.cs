@@ -53,6 +53,30 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldOrchestrationDependencyValidationException);
             }
+            catch (DocumentOrchestrationDependencyException documentOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationDependencyException);
+            }
+            catch (DocumentOrchestrationServiceException documentOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationServiceException);
+            }
+            catch (SigningSessionOrchestrationDependencyException signingSessionOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationDependencyException);
+            }
+            catch (SigningSessionOrchestrationServiceException signingSessionOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationServiceException);
+            }
+            catch (SignatureFieldOrchestrationDependencyException signatureFieldOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldOrchestrationDependencyException);
+            }
+            catch (SignatureFieldOrchestrationServiceException signatureFieldOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SigningCompletionCoordinationValidationException>
@@ -79,6 +103,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             await this.loggingBroker.LogErrorAsync(signingCompletionCoordinationDependencyValidationException);
 
             return signingCompletionCoordinationDependencyValidationException;
+        }
+
+        private async ValueTask<SigningCompletionCoordinationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingCompletionCoordinationDependencyException =
+                new SigningCompletionCoordinationDependencyException(
+                    message: "Signing completion coordination dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingCompletionCoordinationDependencyException);
+
+            return signingCompletionCoordinationDependencyException;
         }
     }
 }
