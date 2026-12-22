@@ -193,8 +193,21 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 signingAction.ParticipantId,
                 cancellationToken);
 
-            await this.participantProcessingService.HaveAllParticipantsSignedAsync(
-                signingSession.Id, cancellationToken);
+            bool haveAllSigned =
+                await this.participantProcessingService.HaveAllParticipantsSignedAsync(
+                    signingSession.Id, cancellationToken);
+
+            if (haveAllSigned is false)
+            {
+                return signingSession;
+            }
+
+            signingSession =
+                await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
+                    signingSession.Id, SigningSessionStatus.Completed, cancellationToken);
+
+            await RecordAsync(
+                signingSession, signingAction, AuditEventType.SessionCompleted, participantId: null, cancellationToken);
 
             return signingSession;
         }
