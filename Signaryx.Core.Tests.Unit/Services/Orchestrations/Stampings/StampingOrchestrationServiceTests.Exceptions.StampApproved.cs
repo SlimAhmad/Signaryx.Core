@@ -116,5 +116,60 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Stampings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnStampApprovedIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval someApproval = CreateRandomApproval();
+            Stream someContent = CreateRandomStream();
+            PdfStamp someStamp = CreateRandomStamp();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceError" });
+
+            var failedStampingOrchestrationServiceException =
+                new FailedStampingOrchestrationServiceException(
+                    message: "Failed stamping orchestration service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedStampingOrchestrationServiceException =
+                new StampingOrchestrationServiceException(
+                    message: "Stamping orchestration service error occurred, contact support.",
+                    innerException: failedStampingOrchestrationServiceException);
+
+            this.signatureIdentityServiceMock.Setup(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someApproval.SignatureIdentityId, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<Stream> stampApprovedPdfTask =
+                this.stampingOrchestrationService.StampApprovedPdfAsync(
+                    someApproval, someContent, someStamp, randomCancellationToken);
+
+            StampingOrchestrationServiceException actualStampingOrchestrationServiceException =
+                await Assert.ThrowsAsync<StampingOrchestrationServiceException>(
+                    stampApprovedPdfTask.AsTask);
+
+            // then
+            actualStampingOrchestrationServiceException.Should()
+                .BeEquivalentTo(expectedStampingOrchestrationServiceException);
+
+            this.signatureIdentityServiceMock.Verify(service =>
+                service.RetrieveSignatureIdentityByIdAsync(
+                    someApproval.SignatureIdentityId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedStampingOrchestrationServiceException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
