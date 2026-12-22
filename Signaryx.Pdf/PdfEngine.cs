@@ -28,6 +28,7 @@ namespace Signaryx.Pdf
             pdf.Position = 0;
 
             using PdfDocument document = OpenPdf(pdf);
+            ValidateIsNotSigned(document);
             ValidatePageExists(document, stamp);
             using XImage image = OpenImage(stamp.Image);
             DrawImage(document.Pages[stamp.PageNumber - 1], image, stamp);

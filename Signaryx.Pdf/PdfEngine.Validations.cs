@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Linq;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Pdf.Models.Exceptions;
@@ -12,6 +13,22 @@ namespace Signaryx.Pdf
 {
     public partial class PdfEngine
     {
+        private static void ValidateIsNotSigned(PdfDocument document)
+        {
+            if (document.Internals.GetAllObjects().OfType<PdfDictionary>().Any(IsSignature))
+            {
+                throw new InvalidPdfException(
+                    message: "PDF is already signed. Stamping it would break its signatures.");
+            }
+        }
+
+        // Every PDF signature must say which bytes it covers, wherever the document keeps it.
+        private static bool IsSignature(PdfDictionary dictionary)
+        {
+            return dictionary.Elements.ContainsKey("/ByteRange")
+                || dictionary.Elements.GetDictionary("/V")?.Elements.ContainsKey("/ByteRange") is true;
+        }
+
         private static void ValidatePageExists(PdfDocument document, PdfStamp stamp)
         {
             if (stamp.PageNumber < 1 || stamp.PageNumber > document.PageCount)
