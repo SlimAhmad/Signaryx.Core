@@ -240,7 +240,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 signaryxClient.SigningSessions.CreateSigningSessionAsync(
-                    signingSession, participants, cancellationToken);
+                    signingSession, participants, signatureFields: [], cancellationToken);
 
             await Assert.ThrowsAsync<SigningSessionClientValidationException>(
                 createSigningSessionTask.AsTask);
@@ -282,7 +282,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             CancellationToken cancellationToken)
         {
             await signaryxClient.SigningSessions.CreateSigningSessionAsync(
-                signingSession, participants, cancellationToken);
+                signingSession, participants, signatureFields: [], cancellationToken);
 
             await signaryxClient.SigningSessions.StartSigningSessionAsync(
                 CreateSigningAction(signingSession), cancellationToken);

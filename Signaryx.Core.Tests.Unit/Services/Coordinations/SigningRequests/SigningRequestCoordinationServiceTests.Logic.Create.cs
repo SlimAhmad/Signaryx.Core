@@ -12,6 +12,7 @@ using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
@@ -27,6 +28,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             SigningSession inputSigningSession = CreateRandomSigningSession();
             List<Participant> inputParticipants = CreateRandomParticipants();
+            List<SignatureField> inputSignatureFields = [];
             Document retrievedDocument = CreateRandomDocument(inputSigningSession);
             var retrievedContent = new MemoryStream();
             SigningSession createdSigningSession = inputSigningSession.DeepClone();
@@ -50,7 +52,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             SigningSession actualSigningSession =
                 await this.signingRequestCoordinationService.CreateSigningSessionAsync(
-                    inputSigningSession, inputParticipants, randomCancellationToken);
+                    inputSigningSession, inputParticipants, inputSignatureFields, randomCancellationToken);
 
             // then
             actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);

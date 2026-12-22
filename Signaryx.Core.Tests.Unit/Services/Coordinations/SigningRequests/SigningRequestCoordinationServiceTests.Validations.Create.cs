@@ -12,6 +12,7 @@ using Moq;
 using Signaryx.Core.Models.Services.Coordinations.SigningRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 
 namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
@@ -26,6 +27,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
                 TestContext.Current.CancellationToken;
 
             List<Participant> someParticipants = CreateRandomParticipants();
+            List<SignatureField> someSignatureFields = [];
             SigningSession nullSigningSession = null;
 
             var nullSigningRequestCoordinationException =
@@ -40,7 +42,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 this.signingRequestCoordinationService.CreateSigningSessionAsync(
-                    nullSigningSession, someParticipants, randomCancellationToken);
+                    nullSigningSession, someParticipants, someSignatureFields, randomCancellationToken);
 
             SigningRequestCoordinationValidationException actualException =
                 await Assert.ThrowsAsync<SigningRequestCoordinationValidationException>(
@@ -67,6 +69,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
 
             SigningSession someSigningSession = CreateRandomSigningSession();
             List<Participant> someParticipants = CreateRandomParticipants();
+            List<SignatureField> someSignatureFields = [];
             Document retrievedDocument = CreateRandomDocument(someSigningSession);
             retrievedDocument.TenantId = Guid.NewGuid();
             retrievedDocument.Hash = GetRandomString();
@@ -97,7 +100,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 this.signingRequestCoordinationService.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken);
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken);
 
             SigningRequestCoordinationValidationException actualException =
                 await Assert.ThrowsAsync<SigningRequestCoordinationValidationException>(

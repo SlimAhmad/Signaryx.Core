@@ -78,7 +78,7 @@ var participant = new Participant
 };
 
 await signaryxClient.SigningSessions.CreateSigningSessionAsync(
-    signingSession, [participant], cancellationToken);
+    signingSession, [participant], signatureFields: [], cancellationToken);
 
 await signaryxClient.SigningSessions.StartSigningSessionAsync(
     new SigningAction

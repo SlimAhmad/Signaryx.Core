@@ -12,9 +12,11 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
+using Signaryx.Core.Services.Orchestrations.SignatureFields;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningRequests
@@ -23,21 +25,25 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
     {
         private readonly IDocumentOrchestrationService documentOrchestrationService;
         private readonly ISigningSessionOrchestrationService signingSessionOrchestrationService;
+        private readonly ISignatureFieldOrchestrationService signatureFieldOrchestrationService;
         private readonly ILoggingBroker loggingBroker;
 
         public SigningRequestCoordinationService(
             IDocumentOrchestrationService documentOrchestrationService,
             ISigningSessionOrchestrationService signingSessionOrchestrationService,
+            ISignatureFieldOrchestrationService signatureFieldOrchestrationService,
             ILoggingBroker loggingBroker)
         {
             this.documentOrchestrationService = documentOrchestrationService;
             this.signingSessionOrchestrationService = signingSessionOrchestrationService;
+            this.signatureFieldOrchestrationService = signatureFieldOrchestrationService;
             this.loggingBroker = loggingBroker;
         }
 
         public ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,
+            List<SignatureField> signatureFields,
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {

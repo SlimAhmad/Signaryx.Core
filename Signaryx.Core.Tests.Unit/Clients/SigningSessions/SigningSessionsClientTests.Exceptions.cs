@@ -11,6 +11,7 @@ using FluentAssertions;
 using Moq;
 using Signaryx.Core.Models.Clients.SigningSessions.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Xeptions;
 
@@ -29,6 +30,7 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             var someSigningSession = new SigningSession();
             var someParticipants = new List<Participant>();
+            var someSignatureFields = new List<SignatureField>();
 
             var expectedException =
                 new SigningSessionClientValidationException(
@@ -37,13 +39,13 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             this.signingRequestCoordinationServiceMock.Setup(service =>
                 service.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken))
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken))
                         .ThrowsAsync(validationException);
 
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 this.signingSessionsClient.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken);
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken);
 
             SigningSessionClientValidationException actualException =
                 await Assert.ThrowsAsync<SigningSessionClientValidationException>(
@@ -64,6 +66,7 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             var someSigningSession = new SigningSession();
             var someParticipants = new List<Participant>();
+            var someSignatureFields = new List<SignatureField>();
 
             var expectedException =
                 new SigningSessionClientDependencyException(
@@ -72,13 +75,13 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             this.signingRequestCoordinationServiceMock.Setup(service =>
                 service.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken))
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken))
                         .ThrowsAsync(dependencyException);
 
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 this.signingSessionsClient.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken);
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken);
 
             SigningSessionClientDependencyException actualException =
                 await Assert.ThrowsAsync<SigningSessionClientDependencyException>(
@@ -97,6 +100,7 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             var someSigningSession = new SigningSession();
             var someParticipants = new List<Participant>();
+            var someSignatureFields = new List<SignatureField>();
             var serviceException = new Exception(message: GetRandomString());
 
             var failedSigningSessionClientServiceException =
@@ -112,13 +116,13 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             this.signingRequestCoordinationServiceMock.Setup(service =>
                 service.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken))
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken))
                         .ThrowsAsync(serviceException);
 
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 this.signingSessionsClient.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, randomCancellationToken);
+                    someSigningSession, someParticipants, someSignatureFields, randomCancellationToken);
 
             SigningSessionClientServiceException actualException =
                 await Assert.ThrowsAsync<SigningSessionClientServiceException>(
@@ -135,17 +139,18 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
             var canceledToken = new CancellationToken(canceled: true);
             var someSigningSession = new SigningSession();
             var someParticipants = new List<Participant>();
+            var someSignatureFields = new List<SignatureField>();
             var expectedException = new OperationCanceledException();
 
             this.signingRequestCoordinationServiceMock.Setup(service =>
                 service.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, canceledToken))
+                    someSigningSession, someParticipants, someSignatureFields, canceledToken))
                         .ThrowsAsync(expectedException);
 
             // when
             ValueTask<SigningSession> createSigningSessionTask =
                 this.signingSessionsClient.CreateSigningSessionAsync(
-                    someSigningSession, someParticipants, canceledToken);
+                    someSigningSession, someParticipants, someSignatureFields, canceledToken);
 
             OperationCanceledException actualException =
                 await Assert.ThrowsAsync<OperationCanceledException>(
