@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningCodeException);
             }
+            catch (DbException dbException)
+            {
+                var failedStorageSigningCodeException =
+                    new FailedStorageSigningCodeException(
+                        message: "Failed signing code storage error occurred, contact support.",
+                        innerException: dbException,
+                        data: dbException.Data);
+
+                throw await CreateAndLogCriticalDependencyExceptionAsync(
+                    failedStorageSigningCodeException);
+            }
         }
 
         private async ValueTask<SigningCodeValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
             await this.loggingBroker.LogErrorAsync(signingCodeValidationException);
 
             return signingCodeValidationException;
+        }
+
+        private async ValueTask<SigningCodeDependencyException>
+            CreateAndLogCriticalDependencyExceptionAsync(Xeption exception)
+        {
+            var signingCodeDependencyException =
+                new SigningCodeDependencyException(
+                    message: "Signing code dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogCriticalAsync(signingCodeDependencyException);
+
+            return signingCodeDependencyException;
         }
     }
 }
