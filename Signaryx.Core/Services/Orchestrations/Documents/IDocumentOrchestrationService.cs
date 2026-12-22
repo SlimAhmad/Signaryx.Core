@@ -21,5 +21,9 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
         ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Stream> RetrieveDocumentContentAsync(
+            Document document,
+            CancellationToken cancellationToken = default);
     }
 }
