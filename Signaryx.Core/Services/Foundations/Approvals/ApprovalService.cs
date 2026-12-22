@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.Approvals
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Approval> AddApprovalAsync(
+        public ValueTask<Approval> AddApprovalAsync(
             Approval approval,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateApprovalIsNotNull(approval);
+
             return await this.storageBroker.InsertApprovalAsync(
                 approval, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
