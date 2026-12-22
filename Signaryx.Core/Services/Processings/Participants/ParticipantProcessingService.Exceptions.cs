@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
@@ -47,6 +48,17 @@ namespace Signaryx.Core.Services.Processings.Participants
             {
                 throw await CreateAndLogDependencyExceptionAsync(participantServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedParticipantProcessingServiceException =
+                    new FailedParticipantProcessingServiceException(
+                        message: "Failed participant processing service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedParticipantProcessingServiceException);
+            }
         }
 
         private async ValueTask<ParticipantProcessingValidationException>
@@ -86,6 +98,19 @@ namespace Signaryx.Core.Services.Processings.Participants
             await this.loggingBroker.LogErrorAsync(participantProcessingDependencyException);
 
             return participantProcessingDependencyException;
+        }
+
+        private async ValueTask<ParticipantProcessingServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var participantProcessingServiceException =
+                new ParticipantProcessingServiceException(
+                    message: "Participant processing service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(participantProcessingServiceException);
+
+            return participantProcessingServiceException;
         }
     }
 }
