@@ -5,6 +5,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningCodes.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningCodeMessages.Exceptions;
 using Xeptions;
 
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningCodeMessageException);
             }
+            catch (SigningCodeSenderValidationException signingCodeSenderValidationException)
+            {
+                var refusedSigningCodeMessageException =
+                    new RefusedSigningCodeMessageException(
+                        message: "Signing code message was refused, fix the errors and try again.",
+                        innerException: signingCodeSenderValidationException,
+                        data: signingCodeSenderValidationException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    refusedSigningCodeMessageException);
+            }
         }
 
         private async ValueTask<SigningCodeMessageValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.SigningCodeMessages
             await this.loggingBroker.LogErrorAsync(signingCodeMessageValidationException);
 
             return signingCodeMessageValidationException;
+        }
+
+        private async ValueTask<SigningCodeMessageDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingCodeMessageDependencyValidationException =
+                new SigningCodeMessageDependencyValidationException(
+                    message: "Signing code message dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeMessageDependencyValidationException);
+
+            return signingCodeMessageDependencyValidationException;
         }
     }
 }
