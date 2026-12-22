@@ -30,12 +30,27 @@ namespace Signaryx.Core.Clients.SignatureIdentities
             {
                 throw CreateValidationException(signatureIdentityProcessingDependencyValidationException);
             }
+            catch (SignatureIdentityProcessingDependencyException signatureIdentityProcessingDependencyException)
+            {
+                throw CreateDependencyException(signatureIdentityProcessingDependencyException);
+            }
+            catch (SignatureIdentityProcessingServiceException signatureIdentityProcessingServiceException)
+            {
+                throw CreateDependencyException(signatureIdentityProcessingServiceException);
+            }
         }
 
         private static SignatureIdentityClientValidationException CreateValidationException(Xeption exception)
         {
             return new SignatureIdentityClientValidationException(
                 message: "Signature identity client validation error occurred, fix the errors and try again.",
+                innerException: exception.InnerException as Xeption);
+        }
+
+        private static SignatureIdentityClientDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new SignatureIdentityClientDependencyException(
+                message: "Signature identity client dependency error occurred, contact support.",
                 innerException: exception.InnerException as Xeption);
         }
     }
