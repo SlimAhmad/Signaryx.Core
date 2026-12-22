@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.SigningSessions
             {
                 throw CreateDependencyException(signingRequestCoordinationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedSigningSessionClientServiceException =
+                    new FailedSigningSessionClientServiceException(
+                        message: "Failed signing session client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new SigningSessionClientServiceException(
+                    message: "Signing session client service error occurred, contact support.",
+                    innerException: failedSigningSessionClientServiceException);
+            }
         }
 
         private static SigningSessionClientValidationException CreateValidationException(Xeption exception)
