@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
 using Xeptions;
@@ -66,6 +67,17 @@ namespace Signaryx.Core.Services.Foundations.Documents
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsDocumentException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageDocumentException =
+                    new FailedStorageDocumentException(
+                        message: "Failed document storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageDocumentException);
+            }
         }
 
         private async ValueTask<DocumentValidationException>
@@ -105,6 +117,19 @@ namespace Signaryx.Core.Services.Foundations.Documents
             await this.loggingBroker.LogErrorAsync(documentDependencyValidationException);
 
             return documentDependencyValidationException;
+        }
+
+        private async ValueTask<DocumentDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var documentDependencyException =
+                new DocumentDependencyException(
+                    message: "Document dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(documentDependencyException);
+
+            return documentDependencyException;
         }
     }
 }
