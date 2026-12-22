@@ -42,6 +42,7 @@ namespace Signaryx.Core.Services.Foundations.Files
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateFileReference(fileReference);
 
             return await this.fileBroker.ReadFileAsync(
