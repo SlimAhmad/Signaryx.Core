@@ -175,5 +175,56 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnSendIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningCodeMessage someMessage = CreateRandomSigningCodeMessage();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSigningCodeMessageServiceException =
+                new FailedSigningCodeMessageServiceException(
+                    message: "Failed signing code message service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SigningCodeMessageServiceException(
+                    message: "Signing code message service error occurred, contact support.",
+                    innerException: failedSigningCodeMessageServiceException);
+
+            this.signingCodeSenderBrokerMock.Setup(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SigningCodeMessage> sendSigningCodeMessageTask =
+                this.signingCodeMessageService.SendSigningCodeMessageAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningCodeMessageServiceException actualException =
+                await Assert.ThrowsAsync<SigningCodeMessageServiceException>(
+                    sendSigningCodeMessageTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingCodeSenderBrokerMock.Verify(broker =>
+                broker.SendSigningCodeAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
