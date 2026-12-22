@@ -18,7 +18,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SignatureFields
     public partial class SignatureFieldServiceTests
     {
         [Fact]
-        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveBySessionIdIfDatabaseErrorOccursAndLogItAsync()
+        public async Task ShouldThrowCriticalDependencyExceptionOnRetrieveBySessionIfDatabaseErrorAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
