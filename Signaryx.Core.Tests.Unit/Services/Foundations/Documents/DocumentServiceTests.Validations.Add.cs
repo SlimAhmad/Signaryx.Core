@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -182,6 +183,62 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Documents
             invalidDocumentException.AddData(
                 key: nameof(Document.FileReference),
                 values: "Must be 1024 characters or fewer");
+
+            var expectedDocumentValidationException =
+                new DocumentValidationException(
+                    message: "Document validation error occurred, fix the errors and try again.",
+                    innerException: invalidDocumentException);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentService.AddDocumentAsync(
+                    invalidDocument, randomCancellationToken);
+
+            DocumentValidationException actualDocumentValidationException =
+                await Assert.ThrowsAsync<DocumentValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentValidationException.Should()
+                .BeEquivalentTo(expectedDocumentValidationException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentValidationException))),
+                        Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertDocumentAsync(
+                    It.IsAny<Document>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Theory]
+        [InlineData(1, false)]
+        [InlineData(2, true)]
+        public async Task ShouldThrowValidationExceptionOnAddIfVersionDoesNotMatchOriginalAndLogItAsync(int invalidVersion, bool isOriginal)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document invalidDocument = CreateRandomDocument(GetRandomDateTimeOffset());
+            invalidDocument.Version = invalidVersion;
+
+            invalidDocument.OriginalDocumentId =
+                isOriginal ? invalidDocument.Id : Guid.NewGuid();
+
+            var invalidDocumentException =
+                new InvalidDocumentException(
+                    message: "Document is invalid, fix the errors and try again.");
+
+            invalidDocumentException.AddData(
+                key: nameof(Document.OriginalDocumentId),
+                values: "Must match Id for version 1 only");
 
             var expectedDocumentValidationException =
                 new DocumentValidationException(
