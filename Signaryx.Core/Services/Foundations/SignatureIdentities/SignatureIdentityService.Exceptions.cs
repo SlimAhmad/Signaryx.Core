@@ -82,6 +82,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSignatureIdentityException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSignatureIdentityServiceException =
+                    new FailedSignatureIdentityServiceException(
+                        message: "Failed signature identity service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSignatureIdentityServiceException);
+            }
         }
 
         private async ValueTask<SignatureIdentityValidationException>
@@ -134,6 +145,19 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
             await this.loggingBroker.LogErrorAsync(signatureIdentityDependencyException);
 
             return signatureIdentityDependencyException;
+        }
+
+        private async ValueTask<SignatureIdentityServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signatureIdentityServiceException =
+                new SignatureIdentityServiceException(
+                    message: "Signature identity service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signatureIdentityServiceException);
+
+            return signatureIdentityServiceException;
         }
     }
 }
