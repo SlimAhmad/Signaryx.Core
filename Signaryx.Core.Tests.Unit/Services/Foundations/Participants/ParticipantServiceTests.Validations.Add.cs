@@ -202,5 +202,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData("ada.obi")]
+        [InlineData("ada.obi@")]
+        [InlineData("Ada Obi <ada.obi@example.com>")]
+        public async Task ShouldThrowValidationExceptionOnAddIfEmailIsNotAnAddressAndLogItAsync(string invalidEmail)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Participant invalidParticipant = CreateRandomParticipant(GetRandomDateTimeOffset());
+            invalidParticipant.Email = invalidEmail;
+
+            var invalidParticipantException =
+                new InvalidParticipantException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantException.AddData(
+                key: nameof(Participant.Email),
+                values: "Must be an email address");
+
+            var expectedParticipantValidationException =
+                new ParticipantValidationException(
+                    message: "Participant validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantException);
+
+            // when
+            ValueTask<Participant> addParticipantTask =
+                this.participantService.AddParticipantAsync(
+                    invalidParticipant, randomCancellationToken);
+
+            ParticipantValidationException actualParticipantValidationException =
+                await Assert.ThrowsAsync<ParticipantValidationException>(
+                    addParticipantTask.AsTask);
+
+            // then
+            actualParticipantValidationException.Should()
+                .BeEquivalentTo(expectedParticipantValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertParticipantAsync(
+                    It.IsAny<Participant>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedParticipantValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
