@@ -144,7 +144,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
         }
 
         [Fact]
-        public async Task ShouldThrowDependencyValidationExceptionOnAddIfDocumentIsAlreadyApprovedAndLogItAsync()
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfDocumentIsApprovedAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =

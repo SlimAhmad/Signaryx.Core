@@ -21,12 +21,16 @@ namespace Signaryx.Core.Services.Foundations.Approvals
                 (Rule: IsInvalid(approval.Id), Parameter: nameof(Approval.Id)),
                 (Rule: IsInvalid(approval.TenantId), Parameter: nameof(Approval.TenantId)),
                 (Rule: IsInvalid(approval.DocumentId), Parameter: nameof(Approval.DocumentId)),
+
                 (Rule: IsInvalidHash(approval.DocumentHash),
                 Parameter: nameof(Approval.DocumentHash)),
+
                 (Rule: IsInvalid(approval.SignatureIdentityId),
                 Parameter: nameof(Approval.SignatureIdentityId)),
+
                 (Rule: IsInvalid(approval.ApproverId), Parameter: nameof(Approval.ApproverId)),
                 (Rule: IsInvalid(approval.CreatedDate), Parameter: nameof(Approval.CreatedDate)),
+
                 (Rule: IsLongerThan(approval.ApproverId, maxLength: 255),
                 Parameter: nameof(Approval.ApproverId)));
 
