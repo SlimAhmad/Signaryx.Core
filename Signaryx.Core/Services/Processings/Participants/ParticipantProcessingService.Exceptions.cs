@@ -48,6 +48,11 @@ namespace Signaryx.Core.Services.Processings.Participants
             {
                 throw await CreateAndLogDependencyExceptionAsync(participantServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedParticipantProcessingServiceException =
