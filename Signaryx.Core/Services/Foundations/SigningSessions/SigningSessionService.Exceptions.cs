@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Xeptions;
 
@@ -54,6 +55,17 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSigningSessionException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageSigningSessionException =
+                    new FailedStorageSigningSessionException(
+                        message: "Failed signing session storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageSigningSessionException);
+            }
         }
 
         private async ValueTask<SigningSessionValidationException>
@@ -93,6 +105,19 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             await this.loggingBroker.LogErrorAsync(signingSessionDependencyValidationException);
 
             return signingSessionDependencyValidationException;
+        }
+
+        private async ValueTask<SigningSessionDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingSessionDependencyException =
+                new SigningSessionDependencyException(
+                    message: "Signing session dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingSessionDependencyException);
+
+            return signingSessionDependencyException;
         }
     }
 }
