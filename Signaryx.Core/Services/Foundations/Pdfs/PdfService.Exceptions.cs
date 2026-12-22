@@ -4,7 +4,6 @@
 // ---------------------------------------------------------------
 
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs.Exceptions;
@@ -15,10 +14,10 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
 {
     internal partial class PdfService
     {
-        private delegate ValueTask<Stream> ReturningPdfFunction();
+        private delegate ValueTask<T> ReturningPdfFunction<T>();
 
-        private async ValueTask<Stream> TryCatch(
-            ReturningPdfFunction returningPdfFunction,
+        private async ValueTask<T> TryCatch<T>(
+            ReturningPdfFunction<T> returningPdfFunction,
             CancellationToken cancellationToken)
         {
             try
