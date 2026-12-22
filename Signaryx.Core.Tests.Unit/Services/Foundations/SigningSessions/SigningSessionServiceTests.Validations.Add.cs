@@ -300,5 +300,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(-61)]
+        [InlineData(61)]
+        public async Task ShouldThrowValidationExceptionOnAddIfCreatedDateIsNotRecentAndLogItAsync(int secondsFromNow)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            DateTimeOffset invalidDate = randomDateTimeOffset.AddSeconds(secondsFromNow);
+            SigningSession invalidSigningSession = CreateRandomSigningSession(invalidDate);
+
+            var invalidSigningSessionException =
+                new InvalidSigningSessionException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.CreatedDate),
+                values: "Date is not recent");
+
+            var expectedSigningSessionValidationException =
+                new SigningSessionValidationException(
+                    message: "Signing session validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            // when
+            ValueTask<SigningSession> addSigningSessionTask =
+                this.signingSessionService.AddSigningSessionAsync(
+                    invalidSigningSession, randomCancellationToken);
+
+            SigningSessionValidationException actualSigningSessionValidationException =
+                await Assert.ThrowsAsync<SigningSessionValidationException>(
+                    addSigningSessionTask.AsTask);
+
+            // then
+            actualSigningSessionValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningSessionAsync(
+                    It.IsAny<SigningSession>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
