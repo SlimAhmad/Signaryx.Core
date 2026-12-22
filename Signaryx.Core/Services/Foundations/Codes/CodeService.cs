@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Codes;
@@ -24,8 +23,10 @@ namespace Signaryx.Core.Services.Foundations.Codes
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<string> GenerateCodeAsync(
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        public async ValueTask<string> GenerateCodeAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return await this.codeBroker.GenerateCodeAsync(cancellationToken);
+        }
     }
 }
