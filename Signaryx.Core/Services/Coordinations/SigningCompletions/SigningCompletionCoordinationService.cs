@@ -69,7 +69,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             bool canSealPdfs =
                 await this.signatureFieldOrchestrationService.CanSealPdfsAsync(cancellationToken);
 
-            if (signatureFields.Count == 0)
+            if (signatureFields.Count == 0 && canSealPdfs is false)
             {
                 return document;
             }
@@ -127,6 +127,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             bool canSealPdfs,
             CancellationToken cancellationToken)
         {
+            if (signatureFields.Count == 0)
+            {
+                return await this.signatureFieldOrchestrationService.SealPdfAsync(content, cancellationToken);
+            }
+
             Stream stampedContent =
                 await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
                     content, signatureFields, cancellationToken);
