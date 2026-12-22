@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                 Parameter: nameof(SignatureIdentity.CreatedDate)));
         }
 
+        private static void ValidateSignatureIdentityOnModify(SignatureIdentity signatureIdentity)
+        {
+            ValidateSignatureIdentityIsNotNull(signatureIdentity);
+
+            Validate(
+                (Rule: IsInvalid(signatureIdentity.Id), Parameter: nameof(SignatureIdentity.Id)),
+
+                (Rule: IsInvalid(signatureIdentity.RevokedDate.GetValueOrDefault()),
+                Parameter: nameof(SignatureIdentity.RevokedDate)));
+        }
+
         private static void ValidateSignatureIdentityId(Guid signatureIdentityId) =>
             Validate((Rule: IsInvalid(signatureIdentityId), Parameter: nameof(SignatureIdentity.Id)));
 
