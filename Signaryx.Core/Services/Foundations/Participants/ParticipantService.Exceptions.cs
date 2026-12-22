@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
 using Xeptions;
 
@@ -54,6 +55,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsParticipantException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageParticipantException =
+                    new FailedStorageParticipantException(
+                        message: "Failed participant storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageParticipantException);
+            }
         }
 
         private async ValueTask<ParticipantValidationException>
@@ -93,6 +105,19 @@ namespace Signaryx.Core.Services.Foundations.Participants
             await this.loggingBroker.LogErrorAsync(participantDependencyValidationException);
 
             return participantDependencyValidationException;
+        }
+
+        private async ValueTask<ParticipantDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var participantDependencyException =
+                new ParticipantDependencyException(
+                    message: "Participant dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(participantDependencyException);
+
+            return participantDependencyException;
         }
     }
 }
