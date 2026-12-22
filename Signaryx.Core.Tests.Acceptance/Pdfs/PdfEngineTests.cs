@@ -3,24 +3,43 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using PDFtoImage;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
+using Signaryx.Core.Tests.Acceptance.Brokers;
 using Signaryx.Pdf;
+using Signaryx.Pdf.Models.Checks;
+using SimpleSign.PAdES;
+using SimpleSign.PAdES.Signing;
 using SkiaSharp;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public partial class PdfEngineTests : IClassFixture<CertificateAuthorityBroker>
     {
+        private readonly CertificateAuthorityBroker certificateAuthorityBroker;
         private readonly IPdfEngine pdfEngine;
 
-        public PdfEngineTests() =>
-            this.pdfEngine = new PdfEngine();
+        public PdfEngineTests(CertificateAuthorityBroker certificateAuthorityBroker)
+        {
+            this.certificateAuthorityBroker = certificateAuthorityBroker;
+
+            this.pdfEngine = new PdfEngine(
+                checkOptions: new PdfCheckOptions
+                {
+                    TrustedRoots = [certificateAuthorityBroker.RootCertificate],
+                    PrivateAddresses = [certificateAuthorityBroker.Address]
+                });
+        }
 
         private static PdfStamp CreateStamp(byte[] image)
         {
@@ -113,6 +132,50 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             return int.Abs(first.Red - second.Red) < 60
                 && int.Abs(first.Green - second.Green) < 60
                 && int.Abs(first.Blue - second.Blue) < 60;
+        }
+
+        private async Task<byte[]> SignPdfAsync(
+            byte[] pdf,
+            CertificationLevel? certificationLevel = null,
+            CancellationToken cancellationToken = default)
+        {
+            using X509Certificate2 certificate =
+                this.certificateAuthorityBroker.IssueCertificate("Someone Else");
+
+            PadesSignerBuilder signer = PadesSigner.Document(pdf)
+                .WithCertificate(certificate, [this.certificateAuthorityBroker.RootCertificate]);
+
+            signer = certificationLevel is null
+                ? signer
+                : signer.AsCertification(certificationLevel.Value);
+
+            return await signer.SignAsync(cancellationToken);
+        }
+
+        // Changes a byte that the signature covers.
+        private static byte[] ChangePdf(byte[] signedPdf)
+        {
+            byte[] changedPdf = [.. signedPdf];
+            changedPdf[changedPdf.AsSpan().IndexOf("0 0 1 rg"u8)] = (byte)'1';
+
+            return changedPdf;
+        }
+
+        // Adds new page content after the signed part, as an editor does when it saves a signed PDF.
+        private static byte[] ExtendPdf(byte[] signedPdf)
+        {
+            string pdf = Encoding.Latin1.GetString(signedPdf) + "\n";
+            string previousOffset = Regex.Matches(pdf, @"startxref\s+(\d+)").Last().Groups[1].Value;
+            string size = Regex.Matches(pdf, @"/Size (\d+)").Last().Groups[1].Value;
+            string drawing = "1 0 0 rg 0 0 400 600 re f";
+            int contentOffset = pdf.Length;
+            pdf += $"4 0 obj\n<< /Length {drawing.Length} >>\nstream\n{drawing}\nendstream\nendobj\n";
+            int crossReferenceOffset = pdf.Length;
+            pdf += $"xref\n4 1\n{contentOffset:D10} 00000 n \n";
+            pdf += $"trailer\n<< /Size {size} /Root 1 0 R /Prev {previousOffset} >>\n";
+            pdf += $"startxref\n{crossReferenceOffset}\n%%EOF\n";
+
+            return Encoding.Latin1.GetBytes(pdf);
         }
 
         private static byte[] CreateProtectedPdf(string userPassword, string ownerPassword)

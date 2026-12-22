@@ -4,24 +4,44 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Signaryx.Abstractions.Pdfs;
+using Signaryx.Pdf.Models.Checks;
 using Signaryx.Pdf.Models.Exceptions;
+using SimpleSign.Core.Http;
 
 namespace Signaryx.Pdf
 {
     public partial class PdfEngine : IPdfEngine
     {
+        private readonly PdfCheckOptions checkOptions;
+        private readonly SingleClientProvider httpClientProvider;
+
+        /// <param name="checkOptions">How to check the signatures in a PDF.</param>
+        /// <param name="httpClient">Reaches certificate issuers.</param>
+        public PdfEngine(
+            PdfCheckOptions checkOptions = null,
+            HttpClient httpClient = null)
+        {
+            this.checkOptions = checkOptions ?? new PdfCheckOptions();
+
+            this.httpClientProvider =
+                CreateHttpClientProvider(httpClient ?? new HttpClient(), this.checkOptions.PrivateAddresses);
+        }
+
         public ValueTask<Stream> StampPdfAsync(
             Stream content,
             PdfStamp stamp,
             CancellationToken cancellationToken = default) =>
-        TryCatch(async () =>
+        TryCatch<Stream>(async () =>
         {
             using var pdf = new MemoryStream();
             await content.CopyToAsync(pdf, cancellationToken);
@@ -35,6 +55,29 @@ namespace Signaryx.Pdf
 
             return await SavePdfAsync(document, cancellationToken);
         });
+
+        private static SingleClientProvider CreateHttpClientProvider(
+            HttpClient httpClient,
+            IEnumerable<Uri> privateAddresses)
+        {
+            ILookup<bool, Uri> addresses =
+                privateAddresses.ToLookup(address => address.IsLoopback);
+
+            return new SingleClientProvider(httpClient)
+            {
+                OutboundPolicy = new OutboundHttpPolicy
+                {
+                    LoopbackOrigins = addresses[true]
+                        .Select(address => new Uri(address.GetLeftPart(UriPartial.Authority)))
+                            .ToList(),
+
+                    PrivateNetworkHosts = addresses[false]
+                        .Where(address => address.HostNameType == UriHostNameType.Dns)
+                            .Select(address => address.Host)
+                                .ToList()
+                }
+            };
+        }
 
         private static PdfDocument OpenPdf(Stream pdf)
         {

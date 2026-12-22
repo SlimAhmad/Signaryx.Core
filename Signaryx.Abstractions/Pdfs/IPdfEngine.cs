@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +25,16 @@ namespace Signaryx.Abstractions.Pdfs
         ValueTask<Stream> StampPdfAsync(
             Stream content,
             PdfStamp stamp,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Checks every digital signature in a PDF. The list is empty when the PDF has none. A change made
+        /// after signing must make a signature invalid, unless the signature allows it.
+        /// </summary>
+        /// <exception cref="Exceptions.PdfEngineValidationException">The PDF can't be read.</exception>
+        /// <exception cref="Exceptions.PdfEngineDependencyException">The engine failed.</exception>
+        ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
+            Stream content,
             CancellationToken cancellationToken = default);
     }
 }

@@ -4,7 +4,6 @@
 // ---------------------------------------------------------------
 
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs.Exceptions;
 using Signaryx.Pdf.Models.Exceptions;
@@ -14,9 +13,9 @@ namespace Signaryx.Pdf
 {
     public partial class PdfEngine
     {
-        private delegate ValueTask<Stream> ReturningPdfFunction();
+        private delegate ValueTask<T> ReturningPdfFunction<T>();
 
-        private static async ValueTask<Stream> TryCatch(ReturningPdfFunction returningPdfFunction)
+        private static async ValueTask<T> TryCatch<T>(ReturningPdfFunction<T> returningPdfFunction)
         {
             try
             {
