@@ -6,6 +6,9 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Files.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Hashes.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
 using Xeptions;
 
@@ -35,6 +38,22 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidDocumentOrchestrationException);
             }
+            catch (HashValidationException hashValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(hashValidationException);
+            }
+            catch (FileValidationException fileValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(fileValidationException);
+            }
+            catch (DocumentValidationException documentValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentValidationException);
+            }
+            catch (DocumentDependencyValidationException documentDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(documentDependencyValidationException);
+            }
         }
 
         private async ValueTask<DocumentOrchestrationValidationException>
@@ -48,6 +67,19 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             await this.loggingBroker.LogErrorAsync(documentOrchestrationValidationException);
 
             return documentOrchestrationValidationException;
+        }
+
+        private async ValueTask<DocumentOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var documentOrchestrationDependencyValidationException =
+                new DocumentOrchestrationDependencyValidationException(
+                    message: "Document orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(documentOrchestrationDependencyValidationException);
+
+            return documentOrchestrationDependencyValidationException;
         }
     }
 }
