@@ -70,6 +70,7 @@ namespace Signaryx.Core.Services.Foundations.SignatureIdentities
                     signatureIdentity.Id, cancellationToken);
 
             ValidateSignatureIdentityIsFound(maybeSignatureIdentity, signatureIdentity.Id);
+            ValidateAgainstStorageSignatureIdentity(signatureIdentity, maybeSignatureIdentity);
 
             return await this.storageBroker.UpdateSignatureIdentityAsync(
                 signatureIdentity, cancellationToken);
