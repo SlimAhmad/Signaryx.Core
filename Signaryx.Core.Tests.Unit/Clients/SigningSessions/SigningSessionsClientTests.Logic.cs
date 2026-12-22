@@ -11,6 +11,7 @@ using FluentAssertions;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 {
@@ -75,6 +76,37 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
             this.signingRequestCoordinationServiceMock.Verify(service =>
                 service.RetrieveSigningSessionByIdAsync(
                     inputTenantId, inputSigningSessionId, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldStartSigningSessionAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningAction = new SigningAction();
+            var expectedSigningSession = new SigningSession();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.StartSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionsClient.StartSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.StartSigningSessionAsync(
+                    inputSigningAction, randomCancellationToken),
                         Times.Once);
 
             this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
