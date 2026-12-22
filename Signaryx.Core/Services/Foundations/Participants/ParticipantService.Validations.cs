@@ -32,7 +32,8 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsLongerThan(participant.Email, maxLength: 320),
                 Parameter: nameof(Participant.Email)),
                 (Rule: IsLongerThan(participant.Role, maxLength: 255),
-                Parameter: nameof(Participant.Role)));
+                Parameter: nameof(Participant.Role)),
+                (Rule: IsNotEmail(participant.Email), Parameter: nameof(Participant.Email)));
         }
 
         private static void ValidateParticipantIsNotNull(Participant participant)
@@ -73,6 +74,15 @@ namespace Signaryx.Core.Services.Foundations.Participants
             Condition = text?.Length > maxLength,
             Message = $"Must be {maxLength} characters or fewer"
         };
+
+        private static dynamic IsNotEmail(string email) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(email) is false && IsEmail(email) is false,
+            Message = "Must be an email address"
+        };
+
+        private static bool IsEmail(string email) =>
+            MailAddress.TryCreate(email, out MailAddress address) && address.Address == email;
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
