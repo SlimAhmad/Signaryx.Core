@@ -1,0 +1,63 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.Approvals;
+using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
+{
+    public partial class ApprovalServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfApprovalIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Approval nullApproval = null;
+
+            var nullApprovalException =
+                new NullApprovalException(
+                    message: "Approval is null.");
+
+            var expectedApprovalValidationException =
+                new ApprovalValidationException(
+                    message: "Approval validation error occurred, fix the errors and try again.",
+                    innerException: nullApprovalException);
+
+            // when
+            ValueTask<Approval> addApprovalTask =
+                this.approvalService.AddApprovalAsync(
+                    nullApproval, randomCancellationToken);
+
+            ApprovalValidationException actualApprovalValidationException =
+                await Assert.ThrowsAsync<ApprovalValidationException>(
+                    addApprovalTask.AsTask);
+
+            // then
+            actualApprovalValidationException.Should()
+                .BeEquivalentTo(expectedApprovalValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertApprovalAsync(
+                    It.IsAny<Approval>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedApprovalValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+    }
+}
