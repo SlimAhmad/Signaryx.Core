@@ -69,11 +69,14 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 signingSessionId, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<SigningSession> ChangeSigningSessionStatusAsync(
+        public ValueTask<SigningSession> ChangeSigningSessionStatusAsync(
             Guid signingSessionId,
             SigningSessionStatus status,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningSessionId(signingSessionId);
+
             SigningSession signingSession =
                 await this.signingSessionService.RetrieveSigningSessionByIdAsync(
                     signingSessionId, cancellationToken);
@@ -90,6 +93,6 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
 
             return await this.signingSessionService.ModifySigningSessionAsync(
                 signingSession, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
