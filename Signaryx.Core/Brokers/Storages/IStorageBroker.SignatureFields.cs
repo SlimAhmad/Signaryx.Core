@@ -24,5 +24,10 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<SignatureField> SelectSignatureFieldByIdAsync(
             Guid signatureFieldId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SignatureField> UpdateSignatureFieldAsync(
+            SignatureField signatureField,
+            SignatureField storageSignatureField,
+            CancellationToken cancellationToken = default);
     }
 }

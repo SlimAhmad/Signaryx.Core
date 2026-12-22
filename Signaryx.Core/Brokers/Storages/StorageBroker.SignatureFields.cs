@@ -32,5 +32,11 @@ namespace Signaryx.Core.Brokers.Storages
             CancellationToken cancellationToken = default) =>
             await SelectAsync<SignatureField>(
                 signatureField => signatureField.Id == signatureFieldId, cancellationToken);
+
+        public async ValueTask<SignatureField> UpdateSignatureFieldAsync(
+            SignatureField signatureField,
+            SignatureField storageSignatureField,
+            CancellationToken cancellationToken = default) =>
+            await UpdateAsync(signatureField, storageSignatureField, cancellationToken);
     }
 }
