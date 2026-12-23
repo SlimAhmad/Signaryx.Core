@@ -13,6 +13,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.Testing;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.SigningCodes;
+using Signaryx.Abstractions.SigningReminders;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients;
@@ -39,6 +40,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         public SigningCodeSender SigningCodeSender { get; } =
             new SigningCodeSender();
+
+        public SigningReminderSender SigningReminderSender { get; } =
+            new SigningReminderSender();
 
         public string RootFolder { get; } =
             Directory.CreateTempSubdirectory(prefix: "signaryx-").FullName;
@@ -105,8 +109,8 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                     }));
         }
 
-        public ISignaryxClient CreateClientWithoutSigningCodeSender(string databaseName) =>
-            CreateClient(databaseName, new PdfEngine(), signingCodeSender: null);
+        public ISignaryxClient CreateClientWithoutSenders(string databaseName) =>
+            CreateClient(databaseName, new PdfEngine(), signingCodeSender: null, signingReminderSender: null);
 
         internal StorageBroker CreateStorageBroker(string databaseName) =>
             new StorageBroker(this.storageBrokerProviders[databaseName]);
@@ -123,18 +127,20 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         }
 
         private SignaryxClient CreateClient(string databaseName, IPdfEngine pdfEngine) =>
-            CreateClient(databaseName, pdfEngine, this.SigningCodeSender);
+            CreateClient(databaseName, pdfEngine, this.SigningCodeSender, this.SigningReminderSender);
 
         private SignaryxClient CreateClient(
             string databaseName,
             IPdfEngine pdfEngine,
-            ISigningCodeSender signingCodeSender)
+            ISigningCodeSender signingCodeSender,
+            ISigningReminderSender signingReminderSender)
         {
             return new SignaryxClient(
                 storageBrokerProvider: this.storageBrokerProviders[databaseName],
                 fileStorageProvider: new FileSystemStorageProvider(this.RootFolder),
                 pdfEngine: pdfEngine,
-                signingCodeSender: signingCodeSender);
+                signingCodeSender: signingCodeSender,
+                signingReminderSender: signingReminderSender);
         }
     }
 }
