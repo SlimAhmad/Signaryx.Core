@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -62,7 +61,7 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
         public ValueTask<Stream> RenewPdfSealAsync(
             Stream content,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            this.pdfEngineBroker.RenewPdfSealAsync(content, cancellationToken);
 
         public ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
             Stream content,
