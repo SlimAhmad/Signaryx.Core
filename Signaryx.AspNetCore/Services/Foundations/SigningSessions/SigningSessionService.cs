@@ -97,5 +97,12 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
             return await this.signaryxBroker.ProcessSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

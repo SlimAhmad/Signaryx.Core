@@ -70,6 +70,33 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
         }
 
         [Fact]
+        public async Task ShouldRetrieveSigningPageAsync()
+        {
+            // given
+            Guid tenantId = Guid.NewGuid();
+            Guid signingSessionId = Guid.NewGuid();
+            Guid participantId = Guid.NewGuid();
+            var expectedResult = new Uri("https://example.com/s/some-page");
+
+            this.signaryxBrokerMock.Setup(broker =>
+                broker.RetrieveSigningPageAsync(tenantId, signingSessionId, participantId, TestToken))
+                    .ReturnsAsync(expectedResult);
+
+            // when
+            Uri actualResult =
+                await this.signingSessionService.RetrieveSigningPageAsync(tenantId, signingSessionId, participantId, TestToken);
+
+            // then
+            actualResult.Should().BeSameAs(expectedResult);
+
+            this.signaryxBrokerMock.Verify(broker =>
+                broker.RetrieveSigningPageAsync(tenantId, signingSessionId, participantId, TestToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
         public async Task ShouldSignDocumentAsync()
         {
             // given
