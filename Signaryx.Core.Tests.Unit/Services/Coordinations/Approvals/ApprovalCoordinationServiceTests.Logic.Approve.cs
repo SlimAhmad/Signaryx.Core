@@ -27,6 +27,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
             Document retrievedDocument = CreateRandomDocument();
+            Document olderDocument = CreateRandomDocument();
+            olderDocument.Version = retrievedDocument.Version - 1;
             Approval inputApproval = CreateRandomApproval(retrievedDocument);
             PdfStamp inputStamp = CreateRandomStamp();
             Guid inputStampedDocumentId = Guid.NewGuid();
@@ -56,6 +58,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
                 service.RetrieveDocumentByIdAsync(
                     inputApproval.DocumentId, randomCancellationToken))
                         .ReturnsAsync(retrievedDocument);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken))
+                        .ReturnsAsync([olderDocument, retrievedDocument]);
 
             this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
                 service.RetrieveDocumentContentAsync(
@@ -89,6 +96,11 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
             this.documentOrchestrationServiceMock.Verify(service =>
                 service.RetrieveDocumentByIdAsync(
                     inputApproval.DocumentId, randomCancellationToken),
+                        Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken),
                         Times.Once);
 
             this.documentOrchestrationServiceMock.Verify(service =>
