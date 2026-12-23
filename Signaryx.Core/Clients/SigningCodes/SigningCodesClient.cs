@@ -25,7 +25,7 @@ namespace Signaryx.Core.Clients.SigningCodes
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.SendSigningCodeAsync(signingAction, cancellationToken));
+                service.SendSigningCodeAsync(signingAction, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<Participant> ConfirmSigningCodeAsync(
@@ -34,19 +34,24 @@ namespace Signaryx.Core.Clients.SigningCodes
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.ConfirmSigningCodeAsync(signingAction, code, cancellationToken));
+                service.ConfirmSigningCodeAsync(signingAction, code, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
-        private async ValueTask<T> ExecuteAsync<T>(Func<ISigningCodeCoordinationService, ValueTask<T>> operation)
+        private async ValueTask<T> ExecuteAsync<T>(
+            Func<ISigningCodeCoordinationService, ValueTask<T>> operation,
+            CancellationToken cancellationToken)
         {
-            await using AsyncServiceScope serviceScope =
-                this.serviceScopeFactory.CreateAsyncScope();
+            return await TryCatch(async () =>
+            {
+                await using AsyncServiceScope serviceScope =
+                    this.serviceScopeFactory.CreateAsyncScope();
 
-            ISigningCodeCoordinationService signingCodeCoordinationService =
-                serviceScope.ServiceProvider.GetRequiredService<ISigningCodeCoordinationService>();
+                ISigningCodeCoordinationService signingCodeCoordinationService =
+                    serviceScope.ServiceProvider.GetRequiredService<ISigningCodeCoordinationService>();
 
-            return await operation(signingCodeCoordinationService);
+                return await operation(signingCodeCoordinationService);
+            }, cancellationToken);
         }
     }
 }
