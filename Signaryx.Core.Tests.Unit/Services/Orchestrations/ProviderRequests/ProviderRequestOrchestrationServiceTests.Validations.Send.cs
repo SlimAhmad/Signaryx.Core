@@ -1,0 +1,60 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Orchestrations.ProviderRequests.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
+{
+    public partial class ProviderRequestOrchestrationServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnSendIfSigningRequestIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someProviderName = GetRandomString();
+            var someContent = new MemoryStream();
+            SigningRequest nullSigningRequest = null;
+
+            var nullProviderRequestOrchestrationException =
+                new NullProviderRequestOrchestrationException(
+                    message: "Signing request is null.");
+
+            var expectedException =
+                new ProviderRequestOrchestrationValidationException(
+                    message: "Provider request orchestration validation error occurred, fix the errors and try again.",
+                    innerException: nullProviderRequestOrchestrationException);
+
+            // when
+            ValueTask<ProviderRequest> sendSigningRequestTask =
+                this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    someProviderName, nullSigningRequest, someContent, randomCancellationToken);
+
+            ProviderRequestOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<ProviderRequestOrchestrationValidationException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
