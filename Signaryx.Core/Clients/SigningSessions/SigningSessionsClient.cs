@@ -99,8 +99,11 @@ namespace Signaryx.Core.Clients.SigningSessions
 
         public async ValueTask<SigningSession> ExpireSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.ExpireSigningSessionAsync(signingAction, cancellationToken), cancellationToken);
+        }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(
