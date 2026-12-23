@@ -43,5 +43,25 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             // then
             actualException.SameExceptionAs(expectedException).Should().BeTrue();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfTenantHasNoAccountAsync()
+        {
+            // given
+            var provider = new DocuSealProvider((_, _) => ValueTask.FromResult<DocuSealAccount>(null));
+            using var content = new MemoryStream(CreateRandomContent());
+
+            var expectedException = CreateDependencyException(
+                new InvalidDocuSealAccountException(
+                    message: "DocuSeal API key is required."));
+
+            // when
+            var actualException = await Assert.ThrowsAsync<SigningProviderDependencyException>(
+                () => provider.SendSigningRequestAsync(
+                    CreateSigningRequest(signingOrders: 1), content, TestToken).AsTask());
+
+            // then
+            actualException.SameExceptionAs(expectedException).Should().BeTrue();
+        }
     }
 }
