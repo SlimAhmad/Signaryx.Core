@@ -81,6 +81,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 Parameter: nameof(Document.TenantId)));
         }
 
+        private static void ValidateIsSigned(Document document)
+        {
+            Validate(
+                (Rule: IsNotSigned(document.SigningSessionId),
+                Parameter: nameof(Document.SigningSessionId)));
+        }
+
+        private static dynamic IsNotSigned(Guid? signingSessionId) => new
+        {
+            Condition = signingSessionId is null,
+            Message = "Document is not a signed document"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningCompletionCoordinationException =
