@@ -26,25 +26,32 @@ namespace Signaryx.AspNetCore.Services.Foundations.SignerTokens
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<string> AddSignerTokenAsync(
+        public ValueTask<string> AddSignerTokenAsync(
             Signer signer,
             DateTimeOffset expirationDate,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigner(signer, expirationDate);
             string signerText = JsonSerializer.Serialize(signer);
 
             return await this.protectionBroker.ProtectAsync(
                 signerText, expirationDate, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Signer> RetrieveSignerByTokenAsync(
+        public ValueTask<Signer> RetrieveSignerByTokenAsync(
             string signerToken,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSignerToken(signerToken);
+
             string signerText =
                 await this.protectionBroker.UnprotectAsync(signerToken, cancellationToken);
 
             return JsonSerializer.Deserialize<Signer>(signerText);
-        }
+        }, cancellationToken);
     }
 }
