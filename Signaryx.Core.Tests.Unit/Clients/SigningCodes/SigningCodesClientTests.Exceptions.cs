@@ -1,0 +1,53 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Clients.SigningCodes.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Clients.SigningCodes
+{
+    public partial class SigningCodesClientTests
+    {
+        [Theory]
+        [MemberData(nameof(ValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowValidationExceptionOnSendIfRequestIsInvalidAsync(
+            Xeption validationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSigningAction = new SigningAction();
+
+            var expectedException =
+                new SigningCodeClientValidationException(
+                    message: "Signing code client validation error occurred, fix the errors and try again.",
+                    innerException: validationException.InnerException as Xeption);
+
+            this.signingCodeCoordinationServiceMock.Setup(service =>
+                service.SendSigningCodeAsync(
+                    someSigningAction, randomCancellationToken))
+                        .ThrowsAsync(validationException);
+
+            // when
+            ValueTask<DateTimeOffset> sendSigningCodeTask =
+                this.signingCodesClient.SendSigningCodeAsync(
+                    someSigningAction, randomCancellationToken);
+
+            SigningCodeClientValidationException actualException =
+                await Assert.ThrowsAsync<SigningCodeClientValidationException>(
+                    sendSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
+    }
+}
