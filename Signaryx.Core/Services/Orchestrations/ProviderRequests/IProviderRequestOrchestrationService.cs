@@ -31,5 +31,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
         ValueTask<Stream> RetrieveSignedDocumentAsync(
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Guid?> ReadSigningWebhookAsync(
+            Guid tenantId,
+            SigningWebhook signingWebhook,
+            CancellationToken cancellationToken = default);
     }
 }
