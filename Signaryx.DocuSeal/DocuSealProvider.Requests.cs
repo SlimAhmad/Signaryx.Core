@@ -63,9 +63,37 @@ namespace Signaryx.DocuSeal
             }
 
             using HttpResponseMessage response = await apiClient.SendAsync(request, cancellationToken);
+            await ValidateResponseAsync(response, cancellationToken);
 
             return await response.Content.ReadFromJsonAsync<T>(serializerOptions, cancellationToken)
                 ?? throw new FailedDocuSealException(message: "DocuSeal returned an empty answer.");
+        }
+
+        private static async ValueTask ValidateResponseAsync(
+            HttpResponseMessage response,
+            CancellationToken cancellationToken)
+        {
+            if (response.IsSuccessStatusCode)
+            {
+                return;
+            }
+
+            bool isRefused = response.StatusCode
+                is HttpStatusCode.BadRequest
+                or HttpStatusCode.NotFound
+                or HttpStatusCode.UnprocessableEntity;
+
+            if (isRefused)
+            {
+                string error = await response.Content.ReadAsStringAsync(cancellationToken);
+                string shortError = error[..Math.Min(error.Length, MaximumErrorLength)];
+
+                throw new InvalidDocuSealRequestException(
+                    message: $"DocuSeal refused the request: {shortError}");
+            }
+
+            throw new FailedDocuSealException(
+                message: $"DocuSeal failed with status code {(int)response.StatusCode}.");
         }
     }
 }
