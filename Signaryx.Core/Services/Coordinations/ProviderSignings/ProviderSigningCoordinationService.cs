@@ -245,5 +245,11 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             return await this.signingSessionOrchestrationService.CancelSigningSessionAsync(
                 signingAction, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Document> CreateSignedDocumentAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
