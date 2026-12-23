@@ -18,6 +18,10 @@ namespace Signaryx.Infrastructure
                 projectName: "Signaryx.Core",
                 dotNetVersion: "10.0.100");
 
+            scriptGenerationService.GenerateReleaseScript(
+                branchName: "main",
+                dotNetVersion: "10.0.100");
+
             scriptGenerationService.GeneratePrLintScript();
         }
     }

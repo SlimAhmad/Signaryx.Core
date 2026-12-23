@@ -4,7 +4,9 @@ Signaryx is a free, vendor-independent .NET library for signing documents. It co
 signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signatures. It is built to
 [The Standard](https://github.com/hassanhabib/The-Standard).
 
-> Signaryx is in early development and has no NuGet package yet. The section below lists what works today.
+> Signaryx is in early development. Its packages will be on
+> [NuGet](https://www.nuget.org/packages?q=Signaryx) from version 0.1.0; until then, build it from source. The section
+> below lists what works today.
 
 ## What works today
 
@@ -416,20 +418,22 @@ dotnet Signaryx.Infrastructure.dll
 Every package has the same version. `Signaryx.SqlServer` and `Signaryx.PostgreSql` accept only the
 `Signaryx.Core` of their own version, because they use its internals.
 
-1. Set the new version in every packable project, and remove the note at the top of this file that there is no
-   NuGet package yet.
-2. Build and test, then create the packages:
+The `Release` workflow publishes them. It runs only when a tag that starts with `v` is pushed, never on a merge. It
+checks that the tag is on `main` and matches the version of every package, runs all tests, and then pushes the packages
+it tested.
 
-   ```
-   dotnet pack Signaryx.slnx -c Release -o packages -p:ContinuousIntegrationBuild=true
-   ```
+Set it up once:
 
-3. Try them in a separate application, with the `packages` folder as a NuGet source.
-4. Push them. A published version can be hidden, but never replaced or deleted:
+1. On GitHub, open Settings, Environments and create `nuget`. Add yourself as a required reviewer, so that nothing is
+   published until you approve it, and add the environment secret `NUGET_USER` with your nuget.org username.
+2. On nuget.org, open Trusted Publishing under your username and add a policy with this repository's owner and name,
+   the workflow file `release.yml` and the environment `nuget`. No API key is stored anywhere.
 
-   ```
-   dotnet nuget push "packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key <key>
-   ```
+For each release:
+
+1. Set the new version in every packable project and merge it to `main`.
+2. On GitHub, create a release with a new tag for that version, such as `v0.1.0`, on `main`.
+3. Approve the `Publish to NuGet` job. A published version can be hidden, but never replaced or deleted.
 
 ## Vendor licences
 
