@@ -74,6 +74,10 @@ namespace Signaryx.Pdf
                     new TimestampOptions(this.sealOptions.TimestampServer),
                     new LongTermValidationOptions()),
 
+                PdfSealLevel.Archive => AdesBaselineProfile.Archive(
+                    new TimestampOptions(this.sealOptions.TimestampServer),
+                    new LongTermValidationOptions()),
+
                 _ => AdesBaselineProfile.Timestamped(
                     new TimestampOptions(this.sealOptions.TimestampServer))
             };
