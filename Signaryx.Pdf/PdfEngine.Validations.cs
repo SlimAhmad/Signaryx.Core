@@ -157,6 +157,16 @@ namespace Signaryx.Pdf
             }
         }
 
+        // Renewing needs no certificate, so one that expired does not matter here.
+        private void ValidateCanRenewSeal()
+        {
+            if (this.sealOptions?.TimestampServer is null)
+            {
+                throw new InvalidPdfSealOptionsException(
+                    message: "PDF engine has no timestamp server to renew with.");
+            }
+        }
+
         private static void ValidateSealOptions(PdfSealOptions sealOptions)
         {
             if (sealOptions is null)

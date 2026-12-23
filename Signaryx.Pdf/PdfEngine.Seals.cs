@@ -46,6 +46,7 @@ namespace Signaryx.Pdf
         TryCatch<Stream>(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateCanRenewSeal();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
 
             List<PdfSignature> pdfSignatures = await FindPdfSignaturesAsync(pdf, cancellationToken);
