@@ -140,5 +140,33 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningCodeDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new CodeServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeMessageDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeMessageServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }

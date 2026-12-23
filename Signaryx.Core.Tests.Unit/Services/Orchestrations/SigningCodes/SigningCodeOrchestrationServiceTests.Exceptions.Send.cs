@@ -60,5 +60,50 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnSendIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Participant someParticipant = CreateRandomParticipant();
+
+            var expectedException =
+                new SigningCodeOrchestrationDependencyException(
+                    message: "Signing code orchestration dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingCodeServiceMock.Setup(service =>
+                service.RetrieveSigningCodesByParticipantIdAsync(someParticipant.Id, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<DateTimeOffset> sendSigningCodeTask =
+                this.signingCodeOrchestrationService.SendSigningCodeAsync(
+                    someParticipant, randomCancellationToken);
+
+            SigningCodeOrchestrationDependencyException actualException =
+                await Assert.ThrowsAsync<SigningCodeOrchestrationDependencyException>(
+                    sendSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingCodeServiceMock.Verify(service =>
+                service.RetrieveSigningCodesByParticipantIdAsync(someParticipant.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
