@@ -42,6 +42,14 @@ namespace Signaryx.DocuSeal
             return null;
         }
 
+        private static void ValidateWebhookIsNotNull(SigningWebhook signingWebhook)
+        {
+            if (signingWebhook?.Body is null || signingWebhook.Headers is null)
+            {
+                throw new InvalidDocuSealWebhookException(message: "Webhook body and headers are required.");
+            }
+        }
+
         private static void ValidateWebhookSecret(DocuSealAccount account)
         {
             if (string.IsNullOrWhiteSpace(account.WebhookSecret))

@@ -144,6 +144,7 @@ namespace Signaryx.DocuSeal
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateWebhookIsNotNull(signingWebhook);
             DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
             ValidateWebhookSecret(account);
             ValidateWebhookSignature(signingWebhook, account.WebhookSecret);
