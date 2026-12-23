@@ -12,6 +12,7 @@ namespace Signaryx.Core.Models.Services.Foundations.AuditEvents
         ParticipantSigned,
         ParticipantDeclined,
         SessionCompleted,
-        SessionCancelled
+        SessionCancelled,
+        ParticipantConfirmed
     }
 }
