@@ -127,7 +127,7 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.providerRequestOrchestrationService.RetrieveSigningReportAsync(
                     signingSession.Id, cancellationToken);
 
-            foreach (SignerReport signerReport in FindSigned(signingReport))
+            foreach (SignerReport signerReport in FindSigned(signingReport, signingSession))
             {
                 signingSession =
                     await this.signingSessionOrchestrationService.SignDocumentAsync(
@@ -147,8 +147,16 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
         }
 
         // Signed people come in the order in which they signed, because the session checks whose turn it is.
-        private static IEnumerable<SignerReport> FindSigned(SigningReport signingReport)
+        private static IEnumerable<SignerReport> FindSigned(
+            SigningReport signingReport,
+            SigningSession signingSession)
         {
+            // A declined session takes no more signatures.
+            if (signingSession.Status is SigningSessionStatus.Declined)
+            {
+                return [];
+            }
+
             return signingReport.Signers.Where(signerReport => signerReport.SignedDate is not null)
                 .OrderBy(signerReport => signerReport.SignedDate);
         }
