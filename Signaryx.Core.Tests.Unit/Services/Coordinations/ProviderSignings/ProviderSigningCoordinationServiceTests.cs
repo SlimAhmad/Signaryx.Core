@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using Force.DeepCloner;
 using KellermanSoftware.CompareNetObjects;
 using Moq;
 using Signaryx.Abstractions.SigningProviders;
@@ -210,6 +211,26 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
                     message: GetRandomString(),
                     innerException)
             };
+        }
+
+        private static SigningAction CreateProviderAction(SigningSession signingSession, Guid? participantId = null)
+        {
+            return new SigningAction
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participantId,
+                ActorId = signingSession.ProviderName,
+                ProviderName = signingSession.ProviderName
+            };
+        }
+
+        private static SigningSession WithStatus(SigningSession signingSession, SigningSessionStatus status)
+        {
+            SigningSession changedSigningSession = signingSession.DeepClone();
+            changedSigningSession.Status = status;
+
+            return changedSigningSession;
         }
     }
 }

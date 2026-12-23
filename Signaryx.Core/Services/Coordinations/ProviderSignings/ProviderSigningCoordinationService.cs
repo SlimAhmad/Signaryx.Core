@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -112,5 +113,11 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 SigningOrder = participant.SigningOrder
             };
         }
+
+        public ValueTask<SigningSession> RefreshSigningSessionAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

@@ -1,0 +1,107 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Force.DeepCloner;
+using Moq;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
+{
+    public partial class ProviderSigningCoordinationServiceTests
+    {
+        [Fact]
+        public async Task ShouldRecordSignaturesOnRefreshAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession = CreateRandomSigningSession(SigningSessionStatus.InProgress);
+            Guid inputTenantId = retrievedSigningSession.TenantId;
+            Guid inputSigningSessionId = retrievedSigningSession.Id;
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Guid firstParticipantId = Guid.NewGuid();
+            Guid secondParticipantId = Guid.NewGuid();
+
+            var signingReport = new SigningReport
+            {
+                Status = SigningReportStatus.Completed,
+                Signers =
+                [
+                    new SignerReport
+                    {
+                        ParticipantId = secondParticipantId,
+                        SignedDate = randomDateTimeOffset.AddMinutes(1)
+                    },
+                    new SignerReport { ParticipantId = firstParticipantId, SignedDate = randomDateTimeOffset }
+                ]
+            };
+
+            SigningAction firstAction = CreateProviderAction(retrievedSigningSession, firstParticipantId);
+            SigningAction secondAction = CreateProviderAction(retrievedSigningSession, secondParticipantId);
+
+            SigningSession completedSigningSession =
+                WithStatus(retrievedSigningSession, SigningSessionStatus.Completed);
+
+            SigningSession expectedSigningSession = completedSigningSession.DeepClone();
+
+            var sequence = new MockSequence();
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.providerRequestOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningReportAsync(inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(signingReport);
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.SignDocumentAsync(
+                    It.Is(SameAs(firstAction)), randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.SignDocumentAsync(
+                    It.Is(SameAs(secondAction)), randomCancellationToken))
+                    .ReturnsAsync(completedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.providerSigningCoordinationService.RefreshSigningSessionAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.providerRequestOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningReportAsync(inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.SignDocumentAsync(
+                    It.Is(SameAs(firstAction)), randomCancellationToken),
+                    Times.Once);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.SignDocumentAsync(
+                    It.Is(SameAs(secondAction)), randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
