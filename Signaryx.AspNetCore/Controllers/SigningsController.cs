@@ -74,7 +74,17 @@ namespace Signaryx.AspNetCore.Controllers
         public async ValueTask<ActionResult<SigningPage>> GetSigningPageAsync(
             CancellationToken cancellationToken)
         {
-            throw new NotImplementedException();
+            return await TryCatch(async () =>
+            {
+                Uri address =
+                    await this.signingOrchestrationService.RetrieveSigningPageAsync(
+                        CreateSigningAction(), cancellationToken);
+
+                var signingPage = new SigningPage();
+                signingPage.Address = address;
+
+                return Ok(signingPage);
+            });
         }
 
         /// <summary>Sends the signer a one-time code.</summary>
