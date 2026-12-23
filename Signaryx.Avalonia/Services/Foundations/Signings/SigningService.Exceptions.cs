@@ -23,6 +23,10 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             {
                 return await returningFunction();
             }
+            catch (InvalidSigningException invalidSigningException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSigningException);
+            }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
@@ -39,6 +43,19 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
                 throw await CreateAndLogServiceExceptionAsync(
                     failedSigningServiceException);
             }
+        }
+
+        private async ValueTask<SigningValidationException> CreateAndLogValidationExceptionAsync(
+            Xeption exception)
+        {
+            var signingValidationException =
+                new SigningValidationException(
+                    message: "Signing validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingValidationException);
+
+            return signingValidationException;
         }
 
         private async ValueTask<SigningServiceException> CreateAndLogServiceExceptionAsync(

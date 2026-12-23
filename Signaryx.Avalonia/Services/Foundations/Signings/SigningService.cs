@@ -49,6 +49,8 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             SigningPageAddress signingPageAddress =
                 await this.signingApiBroker.GetSigningPageAsync(cancellationToken);
 
+            ValidateSigningPageAddress(signingPageAddress);
+
             return signingPageAddress.Address;
         }, cancellationToken);
 
@@ -69,6 +71,7 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            Validate((Rule: IsInvalid(code), Parameter: nameof(code)));
             var signingCodeForm = new SigningCodeForm();
             signingCodeForm.Code = code;
 
@@ -81,6 +84,7 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            Validate((Rule: IsInvalid(image), Parameter: nameof(image)));
             var signatureForm = new SignatureForm();
             signatureForm.Image = image;
 
@@ -93,6 +97,7 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            Validate((Rule: IsInvalid(reason), Parameter: nameof(reason)));
             var declineForm = new DeclineForm();
             declineForm.Reason = reason;
 
