@@ -155,7 +155,10 @@ var pdfEngine = new PdfEngine(
   a certificate of their own.
 - Every seal has a trusted timestamp unless `Level` is `PdfSealLevel.Basic`. If the timestamp server can't be
   reached, nothing is stored and the request can be repeated.
-- `PdfSealLevel.LongTerm` also puts the proof that the certificate was not revoked into the PDF.
+- `PdfSealLevel.LongTerm` also puts the proof that the certificate was valid into the PDF, so the seal can still be
+  checked after that certificate expires.
+- `PdfSealLevel.Archive` adds a second timestamp over that proof. Choose it for documents that must be provable for
+  many years, and [renew the seal](#renew-seals-before-they-run-out) in time.
 - A signed document that is already stored stays as it is. Adding a certificate later does not seal it.
 
 These settings are in `Signaryx.Abstractions.Pdfs`, so they work with every PDF engine.
@@ -170,6 +173,32 @@ List<PdfSignature> pdfSignatures = await signaryxClient.SignedDocuments.CheckDoc
 A signature is `Valid`, `Invalid`, or `Unconfirmed` when its certificate can't be traced to a trusted root or its
 revocation can't be checked. `StatusReason` says why. The operating system's roots are trusted. Add your own with
 `PdfCheckOptions.TrustedRoots`.
+
+### Renew seals before they run out
+
+A seal can be proven only while the certificates behind it are valid. `RenewBeforeDate` says when that ends, and
+`RenewSignedDocumentAsync` extends it:
+
+```csharp
+DateTimeOffset? renewBeforeDate = pdfSignatures.Min(pdfSignature => pdfSignature.RenewBeforeDate);
+
+if (renewBeforeDate < DateTimeOffset.UtcNow.AddMonths(3))
+{
+    Document renewedDocument = await signaryxClient.SignedDocuments.RenewSignedDocumentAsync(
+        tenantId, signedDocument.Id, cancellationToken);
+}
+```
+
+- Keep `RenewBeforeDate` with the document in your own database, and let a scheduled job renew the seals that are due.
+  Signaryx has no background job for this.
+- Nobody signs again. Renewing adds fresh proof and a new timestamp to the end of the PDF, and leaves the rest as it is.
+- The result is stored as the document's next version, and from then on it is the session's signed document. The
+  earlier version stays.
+- Every seal can be renewed, whatever its level, and has the archive level afterwards. The PDF engine needs a timestamp
+  server, but not the certificate that made the seal.
+- Renew in time. A PDF whose signatures can't be confirmed any more is refused.
+- PDFs that DocuSeal signed can be renewed too, if their signatures are `Valid`. Add the issuer to
+  `PdfCheckOptions.TrustedRoots` if needed.
 
 ### Ask a signer for a one-time code
 

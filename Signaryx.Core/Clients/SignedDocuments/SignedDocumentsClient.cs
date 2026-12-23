@@ -39,6 +39,15 @@ namespace Signaryx.Core.Clients.SignedDocuments
                 service.CheckDocumentSignaturesAsync(tenantId, documentId, cancellationToken), cancellationToken);
         }
 
+        public async ValueTask<Document> RenewSignedDocumentAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RenewSignedDocumentAsync(tenantId, documentId, cancellationToken), cancellationToken);
+        }
+
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(
             Func<ISigningCompletionCoordinationService, ValueTask<T>> operation,

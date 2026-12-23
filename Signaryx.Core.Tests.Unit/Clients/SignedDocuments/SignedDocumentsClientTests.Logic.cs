@@ -79,5 +79,37 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignedDocuments
 
             this.signingCompletionCoordinationServiceMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRenewSignedDocumentAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputDocumentId = Guid.NewGuid();
+            var expectedDocument = new Document();
+
+            this.signingCompletionCoordinationServiceMock.Setup(service =>
+                service.RenewSignedDocumentAsync(
+                    inputTenantId, inputDocumentId, randomCancellationToken))
+                        .ReturnsAsync(expectedDocument);
+
+            // when
+            Document actualDocument =
+                await this.signedDocumentsClient.RenewSignedDocumentAsync(
+                    inputTenantId, inputDocumentId, randomCancellationToken);
+
+            // then
+            actualDocument.Should().BeSameAs(expectedDocument);
+
+            this.signingCompletionCoordinationServiceMock.Verify(service =>
+                service.RenewSignedDocumentAsync(
+                    inputTenantId, inputDocumentId, randomCancellationToken),
+                        Times.Once);
+
+            this.signingCompletionCoordinationServiceMock.VerifyNoOtherCalls();
+        }
     }
 }

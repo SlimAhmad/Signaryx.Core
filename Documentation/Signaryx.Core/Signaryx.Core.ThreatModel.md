@@ -63,6 +63,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - **Protect the database, the files, the backups and the logs.** Signaryx does not encrypt them itself. Error logs can
   hold ids and database messages.
 - **Keep the certificate key in a vault**, for example through `PdfSealOptions.Key`.
+- **Renew seals before `RenewBeforeDate`**, if signed PDFs must be provable for years.
 
 ## Known risks
 
@@ -77,6 +78,8 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - For a signing vendor, the dates in the audit trail say when Signaryx learned of a signature. The vendor's own audit
   trail is not stored.
 - A download from the signing vendor has no size limit.
+- After `RenewBeforeDate` the check can still report an archived seal as valid, because the library accepts the last
+  timestamp even when its certificate has expired. Other PDF readers can be stricter, so go by the date.
 - `Signaryx.Pdf` relies on PDFsharp and SimpleSign to read untrusted PDFs. SimpleSign is new, so follow its updates.
 - `Signaryx.Avalonia` and `Signaryx.Maui` draw the PDF on the signer's device with PDFium, which is native code. Update
   them when PDFium gets security fixes.
