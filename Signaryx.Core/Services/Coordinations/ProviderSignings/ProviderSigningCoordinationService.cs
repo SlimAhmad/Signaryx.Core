@@ -245,5 +245,66 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             return await this.signingSessionOrchestrationService.CancelSigningSessionAsync(
                 signingAction, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Document> CreateSignedDocumentAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            ValidateCanCreateSignedDocument(signingSession);
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            ValidateDocument(document, signingSession);
+
+            List<Document> documentVersions =
+                await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.OriginalDocumentId, cancellationToken);
+
+            // The signed document has the id of its session, so a repeated request finds it.
+            Document signedDocument =
+                documentVersions.Find(documentVersion => documentVersion.Id == signingSession.Id);
+
+            if (signedDocument is not null)
+            {
+                return signedDocument;
+            }
+
+            // Stored as it came: the vendor sealed it, and any change would break that seal.
+            await using Stream signedContent =
+                await this.providerRequestOrchestrationService.RetrieveSignedDocumentAsync(
+                    signingSession.Id, cancellationToken);
+
+            Document newDocument =
+                await CreateNextVersionAsync(document, documentVersions, signedDocumentId: signingSession.Id);
+
+            return await this.documentOrchestrationService.AddDocumentAsync(
+                newDocument, signedContent, cancellationToken);
+        }, cancellationToken);
+
+        private async ValueTask<Document> CreateNextVersionAsync(
+            Document document,
+            List<Document> documentVersions,
+            Guid signedDocumentId)
+        {
+            return new Document
+            {
+                Id = signedDocumentId,
+                TenantId = document.TenantId,
+                OriginalDocumentId = document.OriginalDocumentId,
+                Version = documentVersions.Max(documentVersion => documentVersion.Version) + 1,
+                Name = document.Name,
+                ContentType = document.ContentType,
+                CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
+            };
+        }
     }
 }
