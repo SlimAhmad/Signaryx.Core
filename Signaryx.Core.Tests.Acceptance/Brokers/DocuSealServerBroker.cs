@@ -250,6 +250,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                     ["submission_id"] = submissionId,
                     ["email"] = (string)submitter["email"],
                     ["external_id"] = (string)submitter["external_id"],
+                    ["slug"] = $"slug{submissionId}x{submitters.Count}",
                     ["completed_at"] = null,
                     ["declined_at"] = null
                 });

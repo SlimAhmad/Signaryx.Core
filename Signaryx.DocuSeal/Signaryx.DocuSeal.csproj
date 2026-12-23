@@ -38,4 +38,7 @@
     <ProjectReference Include="..\Signaryx.Abstractions\Signaryx.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Signaryx.Core.Tests.Acceptance" />
+  </ItemGroup>
 </Project>

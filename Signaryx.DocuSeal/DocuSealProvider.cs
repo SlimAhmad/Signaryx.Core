@@ -321,5 +321,8 @@ namespace Signaryx.DocuSeal
             Guid participantId,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        internal static Uri CreateSigningPage(DocuSealAccount account, string slug) =>
+            throw new NotImplementedException();
     }
 }
