@@ -60,8 +60,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
         private static Stream CreateUnseekableStream() =>
             new Mock<Stream>().Object;
 
-        private static Document CreateRandomDocument() =>
-            CreateDocumentFiller().Create();
+        private static Document CreateRandomDocument()
+        {
+            Document document = CreateDocumentFiller().Create();
+            document.OriginalDocumentId = document.Id;
+            document.Version = 1;
+
+            return document;
+        }
+
+        private static Document CreateNextVersion(Document document)
+        {
+            Document nextVersion = CreateDocumentFiller().Create();
+            nextVersion.TenantId = document.TenantId;
+            nextVersion.OriginalDocumentId = document.OriginalDocumentId;
+            nextVersion.Version = document.Version + 1;
+
+            return nextVersion;
+        }
 
         private static Filler<Document> CreateDocumentFiller()
         {
