@@ -9,7 +9,9 @@ using KellermanSoftware.CompareNetObjects;
 using Moq;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Orchestrations.SigningCodes.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Coordinations.SigningCodes;
 using Signaryx.Core.Services.Orchestrations.SigningCodes;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
@@ -66,6 +68,30 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCodes
                 .OnType<DateTimeOffset?>().IgnoreIt();
 
             return filler.Create();
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningSessionOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }
