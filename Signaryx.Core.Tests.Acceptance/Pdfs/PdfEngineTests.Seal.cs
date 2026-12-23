@@ -239,6 +239,8 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
+            Assert.SkipUnless(CanSealSignedPdfs, "This engine can't make an archive seal without a license key.");
+
             using var content = new MemoryStream(CreatePdf());
             TimeSpan lifetime = TimeSpan.FromSeconds(4);
 

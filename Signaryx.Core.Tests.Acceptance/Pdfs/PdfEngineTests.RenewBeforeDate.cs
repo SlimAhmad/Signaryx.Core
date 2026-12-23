@@ -28,6 +28,10 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
+            Assert.SkipUnless(
+                CanSealSignedPdfs || level is not PdfSealLevel.Archive,
+                "This engine can't make an archive seal without a license key.");
+
             using var content = new MemoryStream(CreatePdf());
 
             using X509Certificate2 certificate =
@@ -57,6 +61,8 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             // given
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
+
+            Assert.SkipUnless(CanSealSignedPdfs, "This engine can't renew a seal without a license key.");
 
             using var content = new MemoryStream(CreatePdf());
 
