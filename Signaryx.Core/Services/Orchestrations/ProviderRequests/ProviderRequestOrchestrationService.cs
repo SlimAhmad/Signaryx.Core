@@ -216,5 +216,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
                 return null;
             }
         }, cancellationToken);
+
+        public ValueTask<Stream> RetrieveSignedDocumentAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
