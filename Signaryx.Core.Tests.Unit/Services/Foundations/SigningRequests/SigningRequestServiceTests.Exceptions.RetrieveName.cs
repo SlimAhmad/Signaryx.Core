@@ -17,7 +17,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
     public partial class SigningRequestServiceTests
     {
         [Fact]
-        public async Task ShouldThrowDependencyValidationExceptionOnRetrieveNameIfProviderValidationErrorOccursAndLogItAsync()
+        public async Task
+            ShouldThrowDependencyValidationExceptionOnRetrieveNameIfProviderValidationErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
