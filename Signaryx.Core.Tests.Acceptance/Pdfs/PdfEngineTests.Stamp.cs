@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -83,14 +84,18 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             area.Bottom.Should().BeApproximately(0.275f, 0.01f);
         }
 
-        [Fact]
-        public async Task ShouldKeepPageVisibleThroughTransparentImageAsync()
+        [Theory]
+        [InlineData("%PDF-1.3")]
+        [InlineData("%PDF-1.7")]
+        public async Task ShouldKeepPageVisibleThroughTransparentImageAsync(string pdfVersion)
         {
             // given
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            using var content = new MemoryStream(CreatePdf());
+            byte[] pdf = CreatePdf();
+            Encoding.ASCII.GetBytes(pdfVersion).CopyTo(pdf, index: 0);
+            using var content = new MemoryStream(pdf);
             using var bitmap = new SKBitmap(width: 40, height: 60);
             bitmap.Erase(SKColors.Transparent);
             using SKData transparentImage = bitmap.Encode(SKEncodedImageFormat.Png, quality: 100);
