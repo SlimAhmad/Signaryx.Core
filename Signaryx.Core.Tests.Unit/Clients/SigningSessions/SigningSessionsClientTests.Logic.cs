@@ -274,6 +274,38 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
         }
 
         [Fact]
+        public async Task ShouldRetrieveSignatureFieldsAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            var expectedSignatureFields = new List<SignatureField>();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                        .ReturnsAsync(expectedSignatureFields);
+
+            // when
+            List<SignatureField> actualSignatureFields =
+                await this.signingSessionsClient.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualSignatureFields.Should().BeSameAs(expectedSignatureFields);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.RetrieveSignatureFieldsAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
         public async Task ShouldRetrieveSigningSessionsByStatusAsync()
         {
             // given

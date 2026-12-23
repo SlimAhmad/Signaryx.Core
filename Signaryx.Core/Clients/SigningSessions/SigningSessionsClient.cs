@@ -97,6 +97,15 @@ namespace Signaryx.Core.Clients.SigningSessions
                 service.RetrieveParticipantsAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
 
+        public async ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RetrieveSignatureFieldsAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
+        }
+
         public async ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
             Guid tenantId,
             SigningSessionStatus status,
