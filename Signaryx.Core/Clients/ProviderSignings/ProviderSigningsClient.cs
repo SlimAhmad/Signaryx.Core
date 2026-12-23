@@ -71,7 +71,9 @@ namespace Signaryx.Core.Clients.ProviderSignings
             Guid participantId,
             CancellationToken cancellationToken = default)
         {
-            throw new NotImplementedException();
+            return await ExecuteAsync(service =>
+                service.RetrieveSigningPageAsync(
+                    tenantId, signingSessionId, participantId, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
