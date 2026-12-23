@@ -386,6 +386,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
                     signingSessionId, cancellationToken);
 
+            ValidateTenant(tenantId, signingSession);
+
             return await this.participantProcessingService.RetrieveParticipantsAsync(
                 signingSession.Id, cancellationToken);
         }, cancellationToken);
