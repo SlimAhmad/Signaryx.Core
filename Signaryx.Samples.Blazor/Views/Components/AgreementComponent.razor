@@ -1,0 +1,63 @@
+@inherits ViewComponentBase
+
+<div class="split">
+    <div class="stack">
+        <section class="panel">
+            <h2>Document</h2>
+            <div class="row">
+                <span class="name">@this.agreementView.DocumentName</span>
+                <FilePickerBase Label="Choose another PDF" Accept="application/pdf" OnPicked="ChangeDocument" />
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Signers</h2>
+            <p class="quiet">
+                People with the same number sign at the same time. Choose a signer, then click the page where they sign.
+            </p>
+            @foreach (SignerView signer in this.agreementView.Signers)
+            {
+                <article class="@(signer == this.selectedSigner ? "signer selected" : "signer")"
+                         style="--color:var(--signer-@(this.agreementView.Signers.IndexOf(signer) % 3))">
+                    <div class="row">
+                        <TextBoxBase Label="Name" @bind-Value="signer.Name" />
+                        <TextBoxBase Label="Email" @bind-Value="signer.Email" />
+                    </div>
+                    <div class="row controls">
+                        <label>
+                            Signs
+                            <select @bind="signer.SigningOrder">
+                                @for (int order = 1; order <= this.agreementView.Signers.Count; order++)
+                                {
+                                    <option value="@order">@FormatOrder(order)</option>
+                                }
+                            </select>
+                        </label>
+                        @if (ProviderName is null)
+                        {
+                            <label>
+                                <input type="checkbox" @bind="signer.RequiresCode" />
+                                Ask for a one-time code
+                            </label>
+                        }
+                        <ButtonBase Label="@(signer.PageNumber > 0 ? "Move signature" : "Place signature")"
+                                    OnClick="() => SelectSigner(signer)" />
+                    </div>
+                </article>
+            }
+            <div class="row">
+                <ButtonBase Label="Add signer" OnClick="AddSigner" />
+                <ButtonBase Label="Remove last" OnClick="RemoveSigner"
+                            IsDisabled="@(this.agreementView.Signers.Count < 2)" />
+            </div>
+        </section>
+
+        <ErrorsBase Errors="Errors" />
+        <div class="row">
+            <ButtonBase Label="@(IsBusy ? "Sending…" : "Send for signature")"
+                        IsPrimary="true" IsDisabled="IsBusy" OnClick="SendAsync" />
+        </div>
+    </div>
+
+    <PdfPagesBase Content="this.agreementView.Content" Marks="CreateMarks()" OnPagePicked="PlaceSignature" />
+</div>

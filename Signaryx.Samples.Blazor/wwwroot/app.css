@@ -1,0 +1,86 @@
+@font-face {
+    font-family: "Dancing Script";
+    src: url("fonts/dancing-script.woff2") format("woff2");
+    font-weight: 600;
+}
+
+:root {
+    --ink: #16213a;
+    --quiet: #5a6680;
+    --line: #d6dce8;
+    --ground: #eef1f6;
+    --accent: #1f4fd8;
+    --good: #17704a;
+    --warn: #8a5a00;
+    --bad: #b3261e;
+    --signer-0: #1f4fd8;
+    --signer-1: #b0418f;
+    --signer-2: #0b7a75;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 15px/1.5 Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    line-height: 1.25;
+}
+
+h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+}
+
+p {
+    margin: 0 0 12px;
+}
+
+.quiet {
+    color: var(--quiet);
+}
+
+code {
+    overflow-wrap: anywhere;
+}
+
+.panel {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 660px);
+    gap: 24px;
+    align-items: start;
+}
+
+.stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 960px) {
+    .split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

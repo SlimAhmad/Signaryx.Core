@@ -1,0 +1,23 @@
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+nav button {
+    padding: 8px 14px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--quiet);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+nav button.active {
+    border-color: var(--accent);
+    color: var(--ink);
+}

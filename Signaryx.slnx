@@ -26,6 +26,10 @@
   <Folder Name="/Signaryx.PostgreSql/">
     <Project Path="Signaryx.PostgreSql/Signaryx.PostgreSql.csproj" />
   </Folder>
+  <Folder Name="/Signaryx.Samples.Blazor/">
+    <Project Path="Signaryx.Samples.Blazor.Tests.Unit/Signaryx.Samples.Blazor.Tests.Unit.csproj" />
+    <Project Path="Signaryx.Samples.Blazor/Signaryx.Samples.Blazor.csproj" />
+  </Folder>
   <Folder Name="/Signaryx.SqlServer/">
     <Project Path="Signaryx.SqlServer/Signaryx.SqlServer.csproj" />
   </Folder>

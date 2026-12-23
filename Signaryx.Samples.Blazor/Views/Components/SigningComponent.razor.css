@@ -1,0 +1,24 @@
+.code {
+    align-items: end;
+}
+
+.pad {
+    margin: 12px 0;
+}
+
+.fields {
+    align-items: end;
+}
+
+.decline {
+    align-items: end;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.done {
+    margin: 0;
+    color: var(--good);
+    font-weight: 600;
+}

@@ -45,6 +45,11 @@ namespace Signaryx.Infrastructure.Services
                         name: "Test - Core Unit",
                         command:
                             "dotnet test Signaryx.Core.Tests.Unit " +
+                            "--no-build --verbosity normal")
+                    .AddTestStep(
+                        name: "Test - Blazor Sample Unit",
+                        command:
+                            "dotnet test Signaryx.Samples.Blazor.Tests.Unit " +
                             "--no-build --verbosity normal"))
 
                 .AddJob("build-acceptance", job => job

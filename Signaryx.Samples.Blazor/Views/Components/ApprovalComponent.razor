@@ -1,0 +1,45 @@
+@inherits ViewComponentBase
+
+<div class="split">
+    <div class="stack">
+        @if (this.approvedDocumentView is null)
+        {
+            <section class="panel">
+                <h2>Saved signature</h2>
+                <div class="row fields">
+                    <TextBoxBase Label="Approver" @bind-Value="this.approvalView.ApproverName" />
+                    <TextBoxBase Label="Title" @bind-Value="this.approvalView.ApproverTitle" />
+                </div>
+                <SignatureCanvasBase @ref="this.signatureCanvas" />
+                <div class="row fields">
+                    <ButtonBase Label="Write the name" OnClick="WriteNameAsync" />
+                    <ButtonBase Label="Clear" OnClick="ClearAsync" />
+                </div>
+                <p class="quiet">Click the page where the signature goes.</p>
+                <ButtonBase Label="@(IsBusy ? "Approving…" : "Approve document")"
+                            IsPrimary="true" IsDisabled="IsBusy" OnClick="ApproveAsync" />
+            </section>
+        }
+        else
+        {
+            <section class="panel">
+                <h2>Approved by @this.approvalView.ApproverName</h2>
+                <p>
+                    The saved signature is on version @this.approvedDocumentView.Version of
+                    @this.approvedDocumentView.Name. The original is kept as version 1.
+                </p>
+                <p class="quiet">SHA-256 <code>@this.approvedDocumentView.Hash</code></p>
+            </section>
+        }
+        <ErrorsBase Errors="Errors" />
+    </div>
+
+    @if (this.approvedDocumentView is null)
+    {
+        <PdfPagesBase Content="Content" Marks="CreateMarks()" OnPagePicked="PlaceSignature" />
+    }
+    else
+    {
+        <PdfPagesBase Content="this.approvedDocumentView.Content" />
+    }
+</div>

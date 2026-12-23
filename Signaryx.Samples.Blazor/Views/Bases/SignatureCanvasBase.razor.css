@@ -1,0 +1,11 @@
+canvas {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 840 / 260;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: linear-gradient(#c3cbdb, #c3cbdb) no-repeat center 78% / 86% 1px;
+    cursor: crosshair;
+    touch-action: none;
+}

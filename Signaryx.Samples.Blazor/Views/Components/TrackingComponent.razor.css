@@ -1,0 +1,112 @@
+.head {
+    justify-content: space-between;
+}
+
+.head h2 {
+    margin: 0;
+}
+
+.status {
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: #e4ebfd;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.status.Completed {
+    background: #dff3e9;
+    color: var(--good);
+}
+
+.status.Declined,
+.status.Cancelled,
+.status.Expired {
+    background: #fdecea;
+    color: var(--bad);
+}
+
+.signers {
+    margin: 12px 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.signers li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+}
+
+.order {
+    display: grid;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-weight: 600;
+}
+
+.who {
+    flex: 1;
+    line-height: 1.35;
+}
+
+.state {
+    color: var(--quiet);
+}
+
+.Signed .order {
+    border-color: var(--good);
+    background: var(--good);
+    color: #fff;
+}
+
+.Signed .state {
+    color: var(--good);
+}
+
+.Turn .state {
+    color: var(--warn);
+    font-weight: 600;
+}
+
+.Declined .state {
+    color: var(--bad);
+}
+
+.result {
+    margin: 12px 0 0;
+}
+
+.trail {
+    margin-top: 24px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th,
+td {
+    padding: 6px 8px 6px 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    border-top: 0;
+    color: var(--quiet);
+    font-weight: 500;
+}
+
+td {
+    font-variant-numeric: tabular-nums;
+}
