@@ -24,7 +24,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
         {
             // given . when . then
             await AssertValidationExceptionAsync(
-                () => this.signingSessionService.SignDocumentAsync(signingAction: null, Guid.NewGuid().ToByteArray(), TestToken).AsTask(),
+                () => this.signingSessionService.SignDocumentAsync(
+                    signingAction: null, Guid.NewGuid().ToByteArray(), TestToken).AsTask(),
                 new NullSigningSessionException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
@@ -32,7 +33,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
                 new NullSigningSessionException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
-                () => this.signingSessionService.ProcessSigningWebhookAsync(Guid.NewGuid(), signingWebhook: null, TestToken).AsTask(),
+                () => this.signingSessionService.ProcessSigningWebhookAsync(
+                    Guid.NewGuid(), signingWebhook: null, TestToken).AsTask(),
                 new NullSigningSessionException(message: "Signing webhook is null."));
 
             VerifyNoOtherCalls();
@@ -43,7 +45,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
         {
             // given . when . then
             await AssertValidationExceptionAsync(
-                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(Guid.Empty, Guid.Empty, TestToken).AsTask(),
+                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    Guid.Empty, Guid.Empty, TestToken).AsTask(),
                 CreateInvalidException(("tenantId", "Id is required"), ("signingSessionId", "Id is required")));
 
             await AssertValidationExceptionAsync(
@@ -51,7 +54,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
                 CreateInvalidException(("tenantId", "Id is required"), ("signingSessionId", "Id is required")));
 
             await AssertValidationExceptionAsync(
-                () => this.signingSessionService.ProcessSigningWebhookAsync(Guid.Empty, new SigningWebhook(), TestToken).AsTask(),
+                () => this.signingSessionService.ProcessSigningWebhookAsync(
+                    Guid.Empty, new SigningWebhook(), TestToken).AsTask(),
                 CreateInvalidException(("tenantId", "Id is required")));
 
             VerifyNoOtherCalls();
