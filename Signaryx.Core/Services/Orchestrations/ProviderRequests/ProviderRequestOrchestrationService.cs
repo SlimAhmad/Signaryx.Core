@@ -240,5 +240,11 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             return await this.signingRequestService.ReadSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

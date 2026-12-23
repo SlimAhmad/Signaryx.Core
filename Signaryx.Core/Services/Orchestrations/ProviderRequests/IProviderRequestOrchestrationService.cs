@@ -36,5 +36,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             Guid tenantId,
             SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default);
     }
 }
