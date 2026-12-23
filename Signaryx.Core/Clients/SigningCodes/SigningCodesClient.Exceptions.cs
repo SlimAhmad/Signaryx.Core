@@ -30,12 +30,27 @@ namespace Signaryx.Core.Clients.SigningCodes
             {
                 throw CreateValidationException(signingCodeCoordinationDependencyValidationException);
             }
+            catch (SigningCodeCoordinationDependencyException signingCodeCoordinationDependencyException)
+            {
+                throw CreateDependencyException(signingCodeCoordinationDependencyException);
+            }
+            catch (SigningCodeCoordinationServiceException signingCodeCoordinationServiceException)
+            {
+                throw CreateDependencyException(signingCodeCoordinationServiceException);
+            }
         }
 
         private static SigningCodeClientValidationException CreateValidationException(Xeption exception)
         {
             return new SigningCodeClientValidationException(
                 message: "Signing code client validation error occurred, fix the errors and try again.",
+                innerException: exception.InnerException as Xeption);
+        }
+
+        private static SigningCodeClientDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new SigningCodeClientDependencyException(
+                message: "Signing code client dependency error occurred, contact support.",
                 innerException: exception.InnerException as Xeption);
         }
     }
