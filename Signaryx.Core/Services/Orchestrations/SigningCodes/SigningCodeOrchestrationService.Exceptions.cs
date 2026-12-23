@@ -52,7 +52,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             }
             catch (SigningCodeMessageDependencyValidationException signingCodeMessageDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeMessageDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingCodeMessageDependencyValidationException);
             }
             catch (SigningCodeDependencyException signingCodeDependencyException)
             {
@@ -110,7 +111,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
         {
             var signingCodeOrchestrationDependencyValidationException =
                 new SigningCodeOrchestrationDependencyValidationException(
-                    message: "Signing code orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing code orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationDependencyValidationException);
