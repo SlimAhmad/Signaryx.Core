@@ -102,5 +102,12 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             return await this.signingProviderBroker.ReadSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            string reference,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
