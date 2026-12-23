@@ -78,6 +78,11 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
             };
         }, cancellationToken);
 
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default) =>

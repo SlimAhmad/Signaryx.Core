@@ -23,6 +23,10 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
             SigningAction signingAction,
             CancellationToken cancellationToken = default);
 
+        ValueTask<Uri> RetrieveSigningPageAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
+
         ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default);

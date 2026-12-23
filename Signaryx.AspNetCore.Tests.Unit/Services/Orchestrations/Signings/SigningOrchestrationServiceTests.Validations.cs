@@ -36,6 +36,11 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
                 new NullSigningOrchestrationException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
+                () => this.signingOrchestrationService.RetrieveSigningPageAsync(
+                    signingAction: null, TestToken).AsTask(),
+                new NullSigningOrchestrationException(message: "Signing action is null."));
+
+            await AssertValidationExceptionAsync(
                 () => this.signingOrchestrationService.AddSigningCodeAsync(signingAction: null, TestToken).AsTask(),
                 new NullSigningOrchestrationException(message: "Signing action is null."));
 
