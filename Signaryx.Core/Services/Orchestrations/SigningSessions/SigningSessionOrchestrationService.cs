@@ -117,6 +117,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                     signingAction.SigningSessionId, cancellationToken);
 
             ValidateTenant(signingAction.TenantId, signingSession);
+            ValidateProvider(signingAction.ProviderName, signingSession);
 
             return signingSession;
         }
@@ -186,7 +187,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             ValidateIsInProgress(signingSession, SigningSessionStatus.Completed);
 
-            await ValidateIsNotExpiredAsync(signingSession);
+            await ValidateCanAnswerAsync(signingSession);
 
             await this.participantProcessingService.CompleteParticipantAsync(
                 signingSession.Id,
@@ -233,7 +234,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             ValidateIsInProgress(signingSession, SigningSessionStatus.Declined);
 
-            await ValidateIsNotExpiredAsync(signingSession);
+            await ValidateCanAnswerAsync(signingSession);
 
             await this.participantProcessingService.CompleteParticipantAsync(
                 signingSession.Id,
