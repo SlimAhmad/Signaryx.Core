@@ -86,6 +86,13 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             Message = "At least one is required"
         };
 
+        private static void ValidateReference(Guid tenantId, string reference)
+        {
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(SigningRequest.TenantId)),
+                (Rule: IsInvalid(reference), Parameter: nameof(reference)));
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningRequestException =
