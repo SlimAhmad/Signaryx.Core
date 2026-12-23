@@ -158,6 +158,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             }
         }
 
+        public void SetSlug(string reference, Guid participantId, string slug) =>
+            FindSubmitter(reference, participantId)["slug"] = slug;
+
         private JsonNode FindSubmitter(string reference, Guid participantId)
         {
             return this.submissions[long.Parse(reference)]["submitters"].AsArray()
