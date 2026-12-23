@@ -1,0 +1,79 @@
+# Signaryx.Core threat model
+
+This says what Signaryx protects, what it leaves to the application, and which risks remain. It was written after a
+review of the code on 23 December 2026. No outside security firm has reviewed Signaryx.
+
+## What is protected
+
+- The stored files, and the proof of who signed which one.
+- Each tenant's data, from the other tenants.
+- One-time codes, saved signature images, and the names and email addresses of participants.
+- The certificate key and the vendor keys, which belong to the application.
+
+## Who is trusted
+
+| Party | Trust |
+|---|---|
+| The application | Trusted. It signs people in and decides what they may do. |
+| Its users, signers included | Not trusted. What they supply is checked: files, images, codes, texts and ids. |
+| The signing vendor | Trusted for the signatures it collects, once its key or webhook signature is confirmed. |
+| Uploaded PDFs | Not trusted. |
+| The database and file storage | Partly trusted. Changes to stored files are detected. Changes to rows are detected only in part. |
+
+## Threats and answers
+
+| Threat | Answer |
+|---|---|
+| A stored file is changed | Its SHA-256 hash is checked each time it is opened. A changed file is refused. |
+| People sign one file and another is shown as signed | A session holds the hash of its document, and is refused if the two differ. |
+| Someone adds a document that passes for a signed one | Signed documents carry `SigningSessionId`, which only Signaryx sets. The id of a document proves nothing. |
+| A document is attached to another tenant's document | A later version is accepted only for the same tenant, and only with the next number. |
+| A tenant reaches another tenant's session, code or signature | These operations take the tenant and refuse anything that belongs to another one. |
+| Someone signs for another person | The participant can be required to confirm a one-time code within the 30 minutes before signing. |
+| A code is guessed | Five attempts for each code, ten codes a day, ten minutes of life. Parallel attempts are counted. |
+| A signer's inbox is flooded | One code a minute and ten a day, also when requests arrive at the same moment. |
+| Someone signs twice, out of turn, or after a decline | Each status is saved only if it has not changed since it was read. |
+| The audit trail is edited | Each event holds the hash of the one before it, and the trail is checked when it is retrieved. |
+| A signed PDF is changed after it leaves Signaryx | The certificate seal shows it. Without a certificate there is no such protection. |
+| A PDF makes Signaryx call an internal address | Addresses inside the private network are refused, unless the application listed them. |
+| A small image unpacks to gigabytes | Images over 1 MB, and PNG images over 25 megapixels, are refused before they are unpacked. |
+| A file reference leads outside the storage folder | The full path is checked, and refused outside the folder. |
+| A webhook is forged or repeated | Its HMAC signature and age are checked. Signaryx then asks the vendor for the current state, so the message itself changes nothing. |
+| A vendor key leaks | Keys come from the application, and are never stored. They are sent over HTTPS, or to the same machine, and never to a redirected address. |
+
+## What the application must do
+
+- **Confirm who the person is** before each call. Signaryx records the signer or approver it is given.
+- **Take the tenant from the signed-in user**, never from the request.
+- **Compare `TenantId`** after `RetrieveDocumentByIdAsync`, which returns a document of any tenant. Pass only a
+  document retrieved this way to `RetrieveDocumentContentAsync`.
+- **Create new ids itself**, and don't accept them from a user. A document that already has the id of a session keeps
+  that session's signed document from being stored.
+- **Limit the size of uploads.** Signaryx sets no limit on PDFs, and opens them in memory.
+- **Scan uploads for malware** if people will open them. Signaryx does not.
+- **Escape names and texts** before putting them in an email or a web page. Signaryx stores them as they were typed.
+- **Limit requests** for each user and address, above all to the code and signing pages.
+- **Protect the database, the files, the backups and the logs.** Signaryx does not encrypt them itself. Error logs can
+  hold ids and database messages.
+- **Keep the certificate key in a vault**, for example through `PdfSealOptions.Key`.
+
+## Known risks
+
+- Someone who can write to the database can rebuild a whole audit trail, or remove its latest events, without being
+  detected. The trail is not signed with a key. Sealing the signed PDF protects the document, but not the trail.
+- Signature images are not part of the audit trail.
+- A stolen one-time code hash can be guessed quickly, because a code has only six digits. Its ten minutes of life
+  are the protection.
+- A one-time code proves access to a mailbox or a phone, not the identity of a person.
+- For a signing vendor, the dates in the audit trail say when Signaryx learned of a signature. The vendor's own audit
+  trail is not stored.
+- A download from the signing vendor has no size limit.
+- `Signaryx.Pdf` relies on PDFsharp and SimpleSign to read untrusted PDFs. SimpleSign is new, so follow its updates.
+- Never tried: a real DocuSeal account, a public timestamp server, and a certificate from a public issuer.
+
+Signaryx does not decide whether a signature is legally valid. That depends on the country and the kind of document.
+
+## Reporting a problem
+
+Please don't put the details of a security problem in a public issue. Open an issue that only asks for a private way
+to get in touch.

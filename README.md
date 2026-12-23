@@ -359,6 +359,9 @@ Before calling Signaryx, your application must:
 - **Check the tenant of a document it retrieves.** `RetrieveDocumentByIdAsync` returns the document whatever its
   `TenantId` is.
 
+The [threat model](https://github.com/SlimAhmad/Signaryx.Core/blob/main/Documentation/Signaryx.Core/Signaryx.Core.ThreatModel.md)
+lists the rest, such as limiting uploads and requests, and the risks that remain.
+
 Each client throws three kinds of exception, such as `SigningSessionClientValidationException`:
 
 | Exception | Meaning |
