@@ -42,12 +42,15 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<ProviderRequest> SendSigningRequestAsync(
+        public ValueTask<ProviderRequest> SendSigningRequestAsync(
             string providerName,
             SigningRequest signingRequest,
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningRequestIsNotNull(signingRequest);
+
             ProviderRequest providerRequest =
                 await AddProviderRequestAsync(providerName, signingRequest, cancellationToken);
 
@@ -67,7 +70,7 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             // The vendor has the request now, so this is saved even when the caller stopped waiting.
             return await this.providerRequestService.ModifyProviderRequestAsync(
                 providerRequest, CancellationToken.None);
-        }
+        }, cancellationToken);
 
         private async ValueTask<ProviderRequest> AddProviderRequestAsync(
             string providerName,
