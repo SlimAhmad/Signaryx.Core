@@ -31,8 +31,11 @@ namespace Signaryx.Core.Clients.SigningCodes
         public async ValueTask<Participant> ConfirmSigningCodeAsync(
             SigningAction signingAction,
             string code,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.ConfirmSigningCodeAsync(signingAction, code, cancellationToken));
+        }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(Func<ISigningCodeCoordinationService, ValueTask<T>> operation)
