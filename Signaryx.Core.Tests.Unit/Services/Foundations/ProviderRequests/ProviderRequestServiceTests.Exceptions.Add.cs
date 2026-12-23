@@ -80,5 +80,67 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfProviderRequestAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            ProviderRequest someProviderRequest = CreateRandomProviderRequest(randomDateTimeOffset);
+            var duplicateKeyException = new DuplicateKeyException(GetRandomString());
+            duplicateKeyException.Data.Add("ErrorCode", new List<string> { "DuplicateKeyException" });
+
+            var alreadyExistsProviderRequestException =
+                new AlreadyExistsProviderRequestException(
+                    message: "Provider request with the same id already exists.",
+                    innerException: duplicateKeyException,
+                    data: duplicateKeyException.Data);
+
+            var expectedProviderRequestDependencyValidationException =
+                new ProviderRequestDependencyValidationException(
+                    message: "Provider request dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsProviderRequestException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertProviderRequestAsync(someProviderRequest, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyException);
+
+            // when
+            ValueTask<ProviderRequest> addProviderRequestTask =
+                this.providerRequestService.AddProviderRequestAsync(
+                    someProviderRequest, randomCancellationToken);
+
+            ProviderRequestDependencyValidationException actualProviderRequestDependencyValidationException =
+                await Assert.ThrowsAsync<ProviderRequestDependencyValidationException>(
+                    addProviderRequestTask.AsTask);
+
+            // then
+            actualProviderRequestDependencyValidationException.Should()
+                .BeEquivalentTo(expectedProviderRequestDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertProviderRequestAsync(someProviderRequest, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedProviderRequestDependencyValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
