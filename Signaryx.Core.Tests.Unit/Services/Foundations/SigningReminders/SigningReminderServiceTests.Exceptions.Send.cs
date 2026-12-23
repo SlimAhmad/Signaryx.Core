@@ -260,5 +260,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningReminders
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnSendIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            SigningReminder someMessage = CreateRandomSigningReminder();
+
+            // when
+            ValueTask<SigningReminder> sendSigningReminderTask =
+                this.signingReminderService.SendSigningReminderAsync(
+                    someMessage, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                sendSigningReminderTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
