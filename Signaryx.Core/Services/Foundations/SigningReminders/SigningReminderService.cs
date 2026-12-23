@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningReminders;
@@ -25,9 +24,14 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningReminder> SendSigningReminderAsync(
+        public async ValueTask<SigningReminder> SendSigningReminderAsync(
             SigningReminder signingReminder,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            await this.signingReminderSenderBroker.SendSigningReminderAsync(
+                signingReminder, cancellationToken);
+
+            return signingReminder;
+        }
     }
 }
