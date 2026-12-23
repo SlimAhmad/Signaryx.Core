@@ -59,8 +59,11 @@ namespace Signaryx.Core.Clients.ProviderSignings
         public async ValueTask<Document> CreateSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.CreateSignedDocumentAsync(tenantId, signingSessionId, cancellationToken));
+        }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(Func<IProviderSigningCoordinationService, ValueTask<T>> operation)
