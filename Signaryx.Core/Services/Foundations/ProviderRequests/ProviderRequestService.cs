@@ -65,12 +65,14 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         {
             await ValidateProviderRequestOnModifyAsync(providerRequest);
 
-            ProviderRequest storageProviderRequest =
+            ProviderRequest maybeProviderRequest =
                 await this.storageBroker.SelectProviderRequestByIdAsync(
                     providerRequest.Id, cancellationToken);
 
+            ValidateProviderRequestIsFound(maybeProviderRequest, providerRequest.Id);
+
             return await this.storageBroker.UpdateProviderRequestAsync(
-                providerRequest, storageProviderRequest, cancellationToken);
+                providerRequest, maybeProviderRequest, cancellationToken);
         }, cancellationToken);
     }
 }
