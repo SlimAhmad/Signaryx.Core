@@ -246,14 +246,17 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 signingAction, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Document> CreateSignedDocumentAsync(
+        public ValueTask<Document> CreateSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             SigningSession signingSession =
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     tenantId, signingSessionId, cancellationToken);
+
+            ValidateCanCreateSignedDocument(signingSession);
 
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
@@ -282,7 +285,7 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
 
             return await this.documentOrchestrationService.AddDocumentAsync(
                 newDocument, signedContent, cancellationToken);
-        }
+        }, cancellationToken);
 
         private async ValueTask<Document> CreateNextVersionAsync(
             Document document,

@@ -76,6 +76,22 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             Message = "Signing session is not sent yet"
         };
 
+        private static void ValidateCanCreateSignedDocument(SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsMissing(signingSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)),
+
+                (Rule: IsNotCompleted(signingSession.Status),
+                Parameter: nameof(SigningSession.Status)));
+        }
+
+        private static dynamic IsNotCompleted(SigningSessionStatus status) => new
+        {
+            Condition = status is not SigningSessionStatus.Completed,
+            Message = "Signing session is not completed"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidProviderSigningCoordinationException =
