@@ -69,6 +69,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
                 .OnType<DateTimeOffset?>().IgnoreIt()
                 .OnType<ParticipantStatus>().Use(status)
                 .OnProperty(participant => participant.SigningOrder).Use(signingOrder)
+                .OnProperty(participant => participant.RequiresCode).Use(false)
                 .OnProperty(participant => participant.SigningSessionId).Use(signingSessionId);
 
             return filler.Create();

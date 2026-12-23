@@ -183,6 +183,9 @@ namespace Signaryx.SqlServer.Migrations
                     b.Property<DateTimeOffset?>("CompletedDate")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<DateTimeOffset?>("ConfirmedDate")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasColumnType("datetimeoffset");
 
@@ -195,6 +198,9 @@ namespace Signaryx.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("RequiresCode")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Role")
                         .HasMaxLength(255)
