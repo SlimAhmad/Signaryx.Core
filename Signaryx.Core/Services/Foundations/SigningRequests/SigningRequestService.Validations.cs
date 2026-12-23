@@ -93,6 +93,14 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 (Rule: IsInvalid(reference), Parameter: nameof(reference)));
         }
 
+        private static void ValidateSigner(Guid tenantId, string reference, Guid participantId)
+        {
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(SigningRequest.TenantId)),
+                (Rule: IsInvalid(reference), Parameter: nameof(reference)),
+                (Rule: IsInvalid(participantId), Parameter: nameof(participantId)));
+        }
+
         private static void ValidateSigningWebhookIsNotNull(SigningWebhook signingWebhook)
         {
             if (signingWebhook is null)

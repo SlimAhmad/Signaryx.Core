@@ -108,7 +108,12 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             string reference,
             Guid participantId,
             CancellationToken cancellationToken = default) =>
-            this.signingProviderBroker.RetrieveSigningPageAsync(
+        TryCatch(async () =>
+        {
+            ValidateSigner(tenantId, reference, participantId);
+
+            return await this.signingProviderBroker.RetrieveSigningPageAsync(
                 tenantId, reference, participantId, cancellationToken);
+        }, cancellationToken);
     }
 }
