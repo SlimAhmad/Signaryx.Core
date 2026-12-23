@@ -62,5 +62,51 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnRemindIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            var expectedException =
+                new SigningReminderOrchestrationDependencyException(
+                    message: "Signing reminder orchestration dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingSessionServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingReminderOrchestrationService.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SigningReminderOrchestrationDependencyException actualException =
+                await Assert.ThrowsAsync<SigningReminderOrchestrationDependencyException>(
+                    remindSignersTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
