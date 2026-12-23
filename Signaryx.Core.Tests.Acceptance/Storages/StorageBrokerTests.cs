@@ -1117,5 +1117,61 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             actualProviderRequest.Should().BeEquivalentTo(existingProviderRequest);
             missingProviderRequest.Should().BeNull();
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldUpdateProviderRequestAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            ProviderRequest storageProviderRequest = CreateProviderRequest(DateTimeOffset.UtcNow);
+            await storageBroker.InsertProviderRequestAsync(storageProviderRequest, cancellationToken);
+            ProviderRequest providerRequest = storageProviderRequest.DeepClone();
+            providerRequest.Reference = "42";
+            providerRequest.UpdatedDate = DateTimeOffset.UtcNow;
+
+            // when
+            await storageBroker.UpdateProviderRequestAsync(providerRequest, storageProviderRequest, cancellationToken);
+
+            ProviderRequest actualProviderRequest =
+                await storageBroker.ProviderRequests.SingleAsync(
+                    storedProviderRequest => storedProviderRequest.Id == providerRequest.Id, cancellationToken);
+
+            // then
+            actualProviderRequest.Reference.Should().Be(providerRequest.Reference);
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowConcurrencyExceptionOnUpdateIfProviderRequestWasUpdatedAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            ProviderRequest storageProviderRequest = CreateProviderRequest(DateTimeOffset.UtcNow);
+            await storageBroker.InsertProviderRequestAsync(storageProviderRequest, cancellationToken);
+            ProviderRequest providerRequest = storageProviderRequest.DeepClone();
+            providerRequest.Reference = "42";
+            providerRequest.UpdatedDate = DateTimeOffset.UtcNow;
+            await storageBroker.UpdateProviderRequestAsync(providerRequest, storageProviderRequest, cancellationToken);
+
+            // when
+            ValueTask<ProviderRequest> updateProviderRequestTask =
+                storageBroker.UpdateProviderRequestAsync(providerRequest, storageProviderRequest, cancellationToken);
+
+            // then
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateProviderRequestTask.AsTask);
+        }
     }
 }

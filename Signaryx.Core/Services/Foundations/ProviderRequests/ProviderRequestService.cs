@@ -57,5 +57,24 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
 
             return maybeProviderRequest;
         }, cancellationToken);
+
+        public ValueTask<ProviderRequest> ModifyProviderRequestAsync(
+            ProviderRequest providerRequest,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await ValidateProviderRequestOnModifyAsync(providerRequest);
+
+            ProviderRequest maybeProviderRequest =
+                await this.storageBroker.SelectProviderRequestByIdAsync(
+                    providerRequest.Id, cancellationToken);
+
+            ValidateProviderRequestIsFound(maybeProviderRequest, providerRequest.Id);
+            ValidateAgainstStorageProviderRequest(providerRequest, maybeProviderRequest);
+
+            return await this.storageBroker.UpdateProviderRequestAsync(
+                providerRequest, maybeProviderRequest, cancellationToken);
+        }, cancellationToken);
     }
 }

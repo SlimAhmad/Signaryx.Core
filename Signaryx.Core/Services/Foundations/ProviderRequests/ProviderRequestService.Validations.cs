@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
@@ -40,6 +41,43 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             Validate(
                 (Rule: await IsNotRecentAsync(providerRequest.CreatedDate),
                 Parameter: nameof(ProviderRequest.CreatedDate)));
+        }
+
+        private async ValueTask ValidateProviderRequestOnModifyAsync(ProviderRequest providerRequest)
+        {
+            ValidateProviderRequestIsNotNull(providerRequest);
+
+            Validate(
+                (Rule: IsInvalid(providerRequest.Id), Parameter: nameof(ProviderRequest.Id)),
+
+                (Rule: IsLongerThan(providerRequest.Reference, maxLength: 255),
+                Parameter: nameof(ProviderRequest.Reference)),
+
+                (Rule: IsInvalid(providerRequest.UpdatedDate),
+                Parameter: nameof(ProviderRequest.UpdatedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(providerRequest.UpdatedDate),
+                Parameter: nameof(ProviderRequest.UpdatedDate)));
+        }
+
+        // A request is sent once, so only its reference may be filled in.
+        private static void ValidateAgainstStorageProviderRequest(
+            ProviderRequest providerRequest,
+            ProviderRequest storageProviderRequest)
+        {
+            Validate(
+                (Rule: IsChanged(providerRequest.TenantId, storageProviderRequest.TenantId),
+                Parameter: nameof(ProviderRequest.TenantId)),
+
+                (Rule: IsChanged(providerRequest.ProviderName, storageProviderRequest.ProviderName),
+                Parameter: nameof(ProviderRequest.ProviderName)),
+
+                (Rule: IsChanged(providerRequest.CreatedDate, storageProviderRequest.CreatedDate),
+                Parameter: nameof(ProviderRequest.CreatedDate)),
+
+                (Rule: IsAlreadySent(storageProviderRequest.Reference),
+                Parameter: nameof(ProviderRequest.Reference)));
         }
 
         private static void ValidateProviderRequestId(Guid providerRequestId) =>
@@ -97,6 +135,18 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         {
             Condition = updatedDate != createdDate,
             Message = $"Must be the same as {nameof(ProviderRequest.CreatedDate)}"
+        };
+
+        private static dynamic IsAlreadySent(string storageReference) => new
+        {
+            Condition = storageReference is not null,
+            Message = "Already sent"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
