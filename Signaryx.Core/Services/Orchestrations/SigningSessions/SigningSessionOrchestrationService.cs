@@ -350,10 +350,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 tenantId, status, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<SigningSession> ExpireSigningSessionAsync(
+        public ValueTask<SigningSession> ExpireSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningActionIsNotNull(signingAction);
+
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
 
@@ -365,6 +368,6 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 signingSession, signingAction, AuditEventType.SessionExpired, participantId: null, cancellationToken);
 
             return signingSession;
-        }
+        }, cancellationToken);
     }
 }
