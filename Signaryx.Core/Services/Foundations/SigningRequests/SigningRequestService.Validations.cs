@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.SigningRequests.Exceptions;
 
@@ -64,6 +65,24 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
         private static dynamic IsInvalid(List<SigningRequestSigner> signers) => new
         {
             Condition = signers is null || signers.Count == 0,
+            Message = "At least one is required"
+        };
+
+        private static void ValidateSigners(List<SigningRequestSigner> signers)
+        {
+            Validate(signers.SelectMany(signer =>
+                new (dynamic Rule, string Parameter)[]
+                {
+                    (Rule: IsInvalid(signer.ParticipantId), Parameter: nameof(SigningRequestSigner.ParticipantId)),
+                    (Rule: IsInvalid(signer.Name), Parameter: nameof(SigningRequestSigner.Name)),
+                    (Rule: IsInvalid(signer.Email), Parameter: nameof(SigningRequestSigner.Email)),
+                    (Rule: IsInvalid(signer.Fields), Parameter: nameof(SigningRequestSigner.Fields))
+                }).ToArray());
+        }
+
+        private static dynamic IsInvalid(List<SigningRequestField> fields) => new
+        {
+            Condition = fields is null || fields.Count == 0,
             Message = "At least one is required"
         };
 
