@@ -88,6 +88,23 @@ namespace Signaryx.Core.Clients.SigningSessions
                 service.RetrieveAuditTrailAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
 
+        public async ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
+            Guid tenantId,
+            SigningSessionStatus status,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RetrieveSigningSessionsByStatusAsync(tenantId, status, cancellationToken), cancellationToken);
+        }
+
+        public async ValueTask<SigningSession> ExpireSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.ExpireSigningSessionAsync(signingAction, cancellationToken), cancellationToken);
+        }
+
         // Every call gets its own services and database context, so one client can serve many requests at once.
         private async ValueTask<T> ExecuteAsync<T>(
             Func<ISigningRequestCoordinationService, ValueTask<T>> operation,
