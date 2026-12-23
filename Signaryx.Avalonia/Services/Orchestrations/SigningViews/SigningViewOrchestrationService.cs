@@ -41,7 +41,8 @@ namespace Signaryx.Avalonia.Services.Orchestrations.SigningViews
             return MapToSigningView(signing);
         }, cancellationToken);
 
-        public ValueTask<List<DocumentPage>> RetrieveDocumentPagesAsync(CancellationToken cancellationToken = default) =>
+        public ValueTask<List<DocumentPage>> RetrieveDocumentPagesAsync(
+            CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();

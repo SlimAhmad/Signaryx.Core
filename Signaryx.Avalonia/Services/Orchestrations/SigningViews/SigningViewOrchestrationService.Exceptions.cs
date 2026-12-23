@@ -78,8 +78,8 @@ namespace Signaryx.Avalonia.Services.Orchestrations.SigningViews
             }
         }
 
-        private async ValueTask<SigningViewOrchestrationDependencyValidationException> CreateAndLogDependencyValidationExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningViewOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
         {
             var signingViewOrchestrationDependencyValidationException =
                 new SigningViewOrchestrationDependencyValidationException(
@@ -92,8 +92,8 @@ namespace Signaryx.Avalonia.Services.Orchestrations.SigningViews
             return signingViewOrchestrationDependencyValidationException;
         }
 
-        private async ValueTask<SigningViewOrchestrationDependencyException> CreateAndLogDependencyExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningViewOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
         {
             var signingViewOrchestrationDependencyException =
                 new SigningViewOrchestrationDependencyException(
@@ -105,8 +105,8 @@ namespace Signaryx.Avalonia.Services.Orchestrations.SigningViews
             return signingViewOrchestrationDependencyException;
         }
 
-        private async ValueTask<SigningViewOrchestrationServiceException> CreateAndLogServiceExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningViewOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
         {
             var signingViewOrchestrationServiceException =
                 new SigningViewOrchestrationServiceException(

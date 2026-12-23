@@ -117,8 +117,8 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             }
         }
 
-        private async ValueTask<SigningValidationException> CreateAndLogValidationExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningValidationException>
+            CreateAndLogValidationExceptionAsync(Xeption exception)
         {
             var signingValidationException =
                 new SigningValidationException(
@@ -130,8 +130,8 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             return signingValidationException;
         }
 
-        private async ValueTask<SigningDependencyValidationException> CreateAndLogDependencyValidationExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
         {
             var signingDependencyValidationException =
                 new SigningDependencyValidationException(
@@ -143,8 +143,8 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             return signingDependencyValidationException;
         }
 
-        private async ValueTask<SigningDependencyException> CreateAndLogDependencyExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
         {
             var signingDependencyException =
                 new SigningDependencyException(
@@ -156,8 +156,8 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             return signingDependencyException;
         }
 
-        private async ValueTask<SigningServiceException> CreateAndLogServiceExceptionAsync(
-            Xeption exception)
+        private async ValueTask<SigningServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
         {
             var signingServiceException =
                 new SigningServiceException(

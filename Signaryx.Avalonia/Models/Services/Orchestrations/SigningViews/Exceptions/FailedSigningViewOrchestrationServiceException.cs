@@ -11,7 +11,10 @@ namespace Signaryx.Avalonia.Models.Services.Orchestrations.SigningViews.Exceptio
 {
     public class FailedSigningViewOrchestrationServiceException : Xeption
     {
-        public FailedSigningViewOrchestrationServiceException(string message, Exception innerException, IDictionary data)
+        public FailedSigningViewOrchestrationServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }

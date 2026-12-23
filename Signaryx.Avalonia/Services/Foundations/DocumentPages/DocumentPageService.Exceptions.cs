@@ -57,8 +57,8 @@ namespace Signaryx.Avalonia.Services.Foundations.DocumentPages
             }
         }
 
-        private async ValueTask<DocumentPageValidationException> CreateAndLogValidationExceptionAsync(
-            Xeption exception)
+        private async ValueTask<DocumentPageValidationException>
+            CreateAndLogValidationExceptionAsync(Xeption exception)
         {
             var documentPageValidationException =
                 new DocumentPageValidationException(
@@ -70,8 +70,8 @@ namespace Signaryx.Avalonia.Services.Foundations.DocumentPages
             return documentPageValidationException;
         }
 
-        private async ValueTask<DocumentPageDependencyValidationException> CreateAndLogDependencyValidationExceptionAsync(
-            Xeption exception)
+        private async ValueTask<DocumentPageDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
         {
             var documentPageDependencyValidationException =
                 new DocumentPageDependencyValidationException(
@@ -84,8 +84,8 @@ namespace Signaryx.Avalonia.Services.Foundations.DocumentPages
             return documentPageDependencyValidationException;
         }
 
-        private async ValueTask<DocumentPageServiceException> CreateAndLogServiceExceptionAsync(
-            Xeption exception)
+        private async ValueTask<DocumentPageServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
         {
             var documentPageServiceException =
                 new DocumentPageServiceException(
