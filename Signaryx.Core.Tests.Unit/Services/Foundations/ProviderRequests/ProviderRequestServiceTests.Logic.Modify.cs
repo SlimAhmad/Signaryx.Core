@@ -38,7 +38,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
                     .ReturnsAsync(storageProviderRequest);
 
             this.storageBrokerMock.Setup(broker =>
-                broker.UpdateProviderRequestAsync(inputProviderRequest, storageProviderRequest, randomCancellationToken))
+                broker.UpdateProviderRequestAsync(
+                    inputProviderRequest, storageProviderRequest, randomCancellationToken))
                     .ReturnsAsync(updatedProviderRequest);
 
             // when
@@ -50,7 +51,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
             actualProviderRequest.Should().BeEquivalentTo(expectedProviderRequest);
 
             this.storageBrokerMock.Verify(broker =>
-                broker.UpdateProviderRequestAsync(inputProviderRequest, storageProviderRequest, randomCancellationToken),
+                broker.UpdateProviderRequestAsync(
+                    inputProviderRequest, storageProviderRequest, randomCancellationToken),
                     Times.Once);
 
             this.loggingBrokerMock.VerifyNoOtherCalls();

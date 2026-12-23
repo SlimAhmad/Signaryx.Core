@@ -27,7 +27,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
             var signingProviderValidationException =
                 new SigningProviderValidationException(message: GetRandomString());
 
-            signingProviderValidationException.Data.Add("ErrorCode", new List<string> { "SigningProviderValidationException" });
+            signingProviderValidationException.Data.Add(
+                key: "ErrorCode",
+                value: new List<string> { "SigningProviderValidationException" });
 
             var refusedSigningRequestException =
                 new RefusedSigningRequestException(
@@ -78,7 +80,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
             var signingProviderDependencyException =
                 new SigningProviderDependencyException(message: GetRandomString());
 
-            signingProviderDependencyException.Data.Add("ErrorCode", new List<string> { "SigningProviderDependencyException" });
+            signingProviderDependencyException.Data.Add(
+                key: "ErrorCode",
+                value: new List<string> { "SigningProviderDependencyException" });
 
             var failedSigningProviderException =
                 new FailedSigningProviderException(
