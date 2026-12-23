@@ -76,5 +76,73 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnCreateSignedIfDocumentDoesNotMatchAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession = CreateRandomSigningSession(SigningSessionStatus.InProgress);
+            retrievedSigningSession.Status = SigningSessionStatus.Completed;
+            Guid someTenantId = retrievedSigningSession.TenantId;
+            Guid someSigningSessionId = retrievedSigningSession.Id;
+            Document retrievedDocument = CreateRandomDocument(retrievedSigningSession);
+            retrievedDocument.Hash = GetRandomString();
+
+            var invalidProviderSigningCoordinationException =
+                new InvalidProviderSigningCoordinationException(
+                    message: "Provider signing is invalid, fix the errors and try again.");
+
+            invalidProviderSigningCoordinationException.AddData(
+                key: nameof(SigningSession.DocumentHash),
+                values: "Does not match the document");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new ProviderSigningCoordinationValidationException(
+                    message: "Provider signing coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidProviderSigningCoordinationException);
+
+            this.signingSessionOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentByIdAsync(retrievedSigningSession.DocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            // when
+            ValueTask<Document> createSignedDocumentTask =
+                this.providerSigningCoordinationService.CreateSignedDocumentAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            ProviderSigningCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<ProviderSigningCoordinationValidationException>(
+                    createSignedDocumentTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(retrievedSigningSession.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
