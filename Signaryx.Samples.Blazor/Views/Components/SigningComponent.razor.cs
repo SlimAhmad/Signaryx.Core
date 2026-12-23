@@ -20,6 +20,7 @@ namespace Signaryx.Samples.Blazor.Views.Components
     {
         private SignatureCanvasBase signatureCanvas;
         private DateTimeOffset? codeExpirationDate;
+        private bool isTurn;
         private bool isConfirmed;
         private bool isAnswered;
         private string code;
@@ -43,6 +44,13 @@ namespace Signaryx.Samples.Blazor.Views.Components
 
         [Parameter]
         public EventCallback<SigningSessionStatus> OnAnswered { get; set; }
+
+        protected override async Task OnInitializedAsync() =>
+            await CheckTurnAsync();
+
+        private async Task CheckTurnAsync() =>
+            await RunAsync(async () =>
+                this.isTurn = await SigningViewService.IsTurnAsync(CreateSigningView()));
 
         private async Task SendCodeAsync() =>
             await RunAsync(async () =>

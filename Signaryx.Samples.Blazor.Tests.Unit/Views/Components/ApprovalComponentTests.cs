@@ -31,9 +31,11 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
                 streamReference.OpenReadStreamAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
                     .ReturnsAsync(() => new MemoryStream([1, 2, 3]));
 
-            JSInterop.SetupModule("./Views/Bases/SignatureCanvasBase.razor.js")
-                .Setup<IJSStreamReference>("read", _ => true)
-                    .SetResult(streamReferenceMock.Object);
+            BunitJSModuleInterop module =
+                JSInterop.SetupModule("./Views/Bases/SignatureCanvasBase.razor.js");
+
+            module.Setup<bool>("hasInk", _ => true).SetResult(true);
+            module.Setup<IJSStreamReference>("read", _ => true).SetResult(streamReferenceMock.Object);
         }
 
         [Fact]

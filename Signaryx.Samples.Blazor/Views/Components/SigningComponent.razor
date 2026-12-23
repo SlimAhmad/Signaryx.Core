@@ -9,6 +9,11 @@
             {
                 <p class="done">Thank you. Your answer is recorded.</p>
             }
+            else if (this.isTurn is false)
+            {
+                <p class="quiet">It isn't your turn to sign yet. You can already read the document.</p>
+                <ButtonBase Label="Check again" IsDisabled="IsBusy" OnClick="CheckTurnAsync" />
+            }
             else if (Signer.RequiresCode && this.isConfirmed is false)
             {
                 <p class="quiet">First confirm that you can read messages sent to @Signer.Email.</p>

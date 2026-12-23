@@ -12,12 +12,43 @@ using Moq;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Signaryx.Samples.Blazor.Models.Tenants;
 using Signaryx.Samples.Blazor.Models.Views.SigningViews;
 
 namespace Signaryx.Samples.Blazor.Tests.Unit.Services.Views.SigningViews
 {
     public partial class SigningViewServiceTests
     {
+        [Theory]
+        [InlineData(ParticipantStatus.Signed, true)]
+        [InlineData(ParticipantStatus.Pending, false)]
+        public async Task ShouldSayWhetherItIsTheTurnOfTheSignerAsync(
+            ParticipantStatus earlierStatus,
+            bool expectedIsTurn)
+        {
+            // given
+            CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+            SigningView inputSigningView = CreateSigningView();
+
+            this.signaryxBrokerMock.Setup(broker =>
+                broker.RetrieveParticipantsAsync(
+                    SampleTenant.Id, inputSigningView.AgreementId, cancellationToken))
+                        .ReturnsAsync(
+                        [
+                            new Participant { Id = Guid.NewGuid(), SigningOrder = 1, Status = earlierStatus },
+                            new Participant { Id = inputSigningView.SignerId, SigningOrder = 2 },
+                            new Participant { Id = Guid.NewGuid(), SigningOrder = 3 }
+                        ]);
+
+            // when
+            bool actualIsTurn =
+                await this.signingViewService.IsTurnAsync(inputSigningView, cancellationToken);
+
+            // then
+            actualIsTurn.Should().Be(expectedIsTurn);
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
         [Fact]
         public async Task ShouldSendCodeAsync()
         {

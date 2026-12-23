@@ -13,6 +13,11 @@ namespace Signaryx.Samples.Blazor.Services.Views.SigningViews
 {
     public interface ISigningViewService
     {
+        /// <summary>Says whether everyone who signs before this person has signed.</summary>
+        ValueTask<bool> IsTurnAsync(
+            SigningView signingView,
+            CancellationToken cancellationToken = default);
+
         ValueTask<DateTimeOffset> SendCodeAsync(
             SigningView signingView,
             CancellationToken cancellationToken = default);

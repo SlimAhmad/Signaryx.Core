@@ -25,8 +25,11 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
         private readonly AgreementView agreementView = CreateAgreementView();
         private SigningSessionStatus? answeredStatus;
 
-        public SigningComponentTests() =>
+        public SigningComponentTests()
+        {
             Services.AddSingleton(this.signingViewServiceMock.Object);
+            SetupTurn(isTurn: true);
+        }
 
         [Fact]
         public void ShouldAskForSignatureAtOnceIfCodeIsNotRequired()
@@ -68,6 +71,44 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
         }
 
         [Fact]
+        public async Task ShouldOfferCodeOnlyWhenItIsTheTurnOfTheSignerAsync()
+        {
+            // given
+            SetupTurn(isTurn: false);
+            IRenderedComponent<SigningComponent> component = RenderComponent(this.agreementView.Signers.Last());
+            string markupBefore = component.Markup;
+            SetupTurn(isTurn: true);
+
+            // when
+            await FindButton(component, "Check again").ClickAsync();
+
+            // then
+            markupBefore.Should().Contain("It isn't your turn to sign yet");
+            markupBefore.Should().NotContain("Send me a code");
+            component.Markup.Should().Contain("Send me a code");
+        }
+
+        [Fact]
+        public async Task ShouldRenderErrorIfNothingIsDrawnAsync()
+        {
+            // given
+            IRenderedComponent<SigningComponent> component = RenderComponent(this.agreementView.Signers.First());
+
+            this.signingViewServiceMock.Setup(service =>
+                service.SignAsync(
+                    It.Is<SigningView>(signing => signing.SignatureImage.Length == 0),
+                    It.IsAny<CancellationToken>()))
+                        .ThrowsAsync(CreateRefusal("SignatureImage", "Draw, type or upload your signature"));
+
+            // when
+            await FindButton(component, "Sign document").ClickAsync();
+
+            // then
+            component.Find("[role=alert]").TextContent.Should().Contain("Draw, type or upload your signature");
+            FindButton(component, "Sign document").HasAttribute("disabled").Should().BeFalse();
+        }
+
+        [Fact]
         public async Task ShouldRenderErrorIfCodeIsWrongAsync()
         {
             // given
@@ -105,6 +146,13 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
             // then
             this.answeredStatus.Should().Be(SigningSessionStatus.Declined);
             component.Markup.Should().Contain("Your answer is recorded");
+        }
+
+        private void SetupTurn(bool isTurn)
+        {
+            this.signingViewServiceMock.Setup(service =>
+                service.IsTurnAsync(It.IsAny<SigningView>(), It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(isTurn);
         }
 
         private IRenderedComponent<SigningComponent> RenderComponent(SignerView signer)

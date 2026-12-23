@@ -74,6 +74,13 @@ namespace Signaryx.Samples.Blazor.Brokers.Signaryxs
             await this.signaryxClient.SigningSessions.RetrieveSigningSessionByIdAsync(
                 tenantId, signingSessionId, cancellationToken);
 
+        public async ValueTask<List<Participant>> RetrieveParticipantsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            await this.signaryxClient.SigningSessions.RetrieveParticipantsAsync(
+                tenantId, signingSessionId, cancellationToken);
+
         public async ValueTask<List<AuditEvent>> RetrieveAuditTrailAsync(
             Guid tenantId,
             Guid signingSessionId,
