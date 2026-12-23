@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Signaryx.Abstractions.Files;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.SigningCodes;
+using Signaryx.Abstractions.SigningReminders;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Brokers.Codes;
 using Signaryx.Core.Brokers.DateTimes;
@@ -19,12 +20,14 @@ using Signaryx.Core.Brokers.Hashes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Brokers.Pdfs;
 using Signaryx.Core.Brokers.SigningCodeSenders;
+using Signaryx.Core.Brokers.SigningReminderSenders;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients.Approvals;
 using Signaryx.Core.Clients.Documents;
 using Signaryx.Core.Clients.SignatureIdentities;
 using Signaryx.Core.Clients.SignedDocuments;
 using Signaryx.Core.Clients.SigningCodes;
+using Signaryx.Core.Clients.SigningReminders;
 using Signaryx.Core.Clients.SigningSessions;
 using Signaryx.Core.Services.Coordinations.Approvals;
 using Signaryx.Core.Services.Coordinations.SigningCodes;
@@ -42,10 +45,12 @@ using Signaryx.Core.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Services.Foundations.SigningCodeMessages;
 using Signaryx.Core.Services.Foundations.SigningCodes;
+using Signaryx.Core.Services.Foundations.SigningReminders;
 using Signaryx.Core.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
 using Signaryx.Core.Services.Orchestrations.SignatureFields;
 using Signaryx.Core.Services.Orchestrations.SigningCodes;
+using Signaryx.Core.Services.Orchestrations.SigningReminders;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Stampings;
 using Signaryx.Core.Services.Processings.AuditEvents;
@@ -65,6 +70,7 @@ namespace Signaryx.Core.Clients
         private readonly IPdfEngine pdfEngine;
         private readonly ILoggerFactory loggerFactory;
         private readonly ISigningCodeSender signingCodeSender;
+        private readonly ISigningReminderSender signingReminderSender;
 
         /// <summary>
         /// Creates the client and brings the database up to date by applying any missing migrations.
@@ -76,12 +82,16 @@ namespace Signaryx.Core.Clients
         /// <param name="signingCodeSender">
         /// Delivers one-time codes to signers, by email for example. Only needed to send codes.
         /// </param>
+        /// <param name="signingReminderSender">
+        /// Delivers reminders to signers, by email for example. Only needed to send reminders.
+        /// </param>
         public SignaryxClient(
             IStorageBrokerProvider storageBrokerProvider,
             IFileStorageProvider fileStorageProvider,
             IPdfEngine pdfEngine,
             ILoggerFactory loggerFactory = null,
-            ISigningCodeSender signingCodeSender = null)
+            ISigningCodeSender signingCodeSender = null,
+            ISigningReminderSender signingReminderSender = null)
         {
             ArgumentNullException.ThrowIfNull(storageBrokerProvider);
             ArgumentNullException.ThrowIfNull(fileStorageProvider);
@@ -92,6 +102,7 @@ namespace Signaryx.Core.Clients
             this.pdfEngine = pdfEngine;
             this.loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
             this.signingCodeSender = signingCodeSender ?? new MissingSigningCodeSender();
+            this.signingReminderSender = signingReminderSender ?? new MissingSigningReminderSender();
 
             MigrateDatabase();
             InitializeClients(ConfigureDependencies());
@@ -103,6 +114,7 @@ namespace Signaryx.Core.Clients
         public ISigningSessionsClient SigningSessions { get; private set; }
         public ISignedDocumentsClient SignedDocuments { get; private set; }
         public ISigningCodesClient SigningCodes { get; private set; }
+        public ISigningRemindersClient SigningReminders { get; private set; }
 
         private void MigrateDatabase()
         {
@@ -118,6 +130,7 @@ namespace Signaryx.Core.Clients
             this.SigningSessions = serviceProvider.GetRequiredService<ISigningSessionsClient>();
             this.SignedDocuments = serviceProvider.GetRequiredService<ISignedDocumentsClient>();
             this.SigningCodes = serviceProvider.GetRequiredService<ISigningCodesClient>();
+            this.SigningReminders = serviceProvider.GetRequiredService<ISigningRemindersClient>();
         }
 
         private IServiceProvider ConfigureDependencies()
@@ -148,6 +161,9 @@ namespace Signaryx.Core.Clients
             services.AddTransient<ISigningCodeSenderBroker>(_ =>
                 new SigningCodeSenderBroker(this.signingCodeSender));
 
+            services.AddTransient<ISigningReminderSenderBroker>(_ =>
+                new SigningReminderSenderBroker(this.signingReminderSender));
+
             services.AddTransient<IStorageBroker>(_ => new StorageBroker(this.storageBrokerProvider));
         }
 
@@ -166,6 +182,7 @@ namespace Signaryx.Core.Clients
             services.AddTransient<ISigningCodeService, SigningCodeService>();
             services.AddTransient<ICodeService, CodeService>();
             services.AddTransient<ISigningCodeMessageService, SigningCodeMessageService>();
+            services.AddTransient<ISigningReminderService, SigningReminderService>();
         }
 
         private static void RegisterProcessingServices(IServiceCollection services)
@@ -183,6 +200,7 @@ namespace Signaryx.Core.Clients
             services.AddTransient<ISignatureFieldOrchestrationService, SignatureFieldOrchestrationService>();
             services.AddTransient<ISigningSessionOrchestrationService, SigningSessionOrchestrationService>();
             services.AddTransient<ISigningCodeOrchestrationService, SigningCodeOrchestrationService>();
+            services.AddTransient<ISigningReminderOrchestrationService, SigningReminderOrchestrationService>();
         }
 
         private static void RegisterCoordinationServices(IServiceCollection services)
@@ -201,6 +219,7 @@ namespace Signaryx.Core.Clients
             services.AddSingleton<ISigningSessionsClient, SigningSessionsClient>();
             services.AddSingleton<ISignedDocumentsClient, SignedDocumentsClient>();
             services.AddSingleton<ISigningCodesClient, SigningCodesClient>();
+            services.AddSingleton<ISigningRemindersClient, SigningRemindersClient>();
         }
     }
 }
