@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningReminders.Exceptions;
@@ -52,6 +53,21 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
 
                 throw await CreateAndLogDependencyExceptionAsync(
                     failedSigningReminderSenderException);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested is false)
+            {
+                var timeoutException =
+                    new TimeoutException("The dependency operation timed out.");
+
+                var timeoutSigningReminderException =
+                    new TimeoutSigningReminderException(
+                        message: "Failed signing reminder timeout error occurred, contact support.",
+                        innerException: timeoutException,
+                        data: timeoutException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    timeoutSigningReminderException);
             }
         }
 
