@@ -151,11 +151,18 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             };
         }
 
-        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
+        public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Guid? signingSessionId =
+                await this.providerRequestOrchestrationService.ReadSigningWebhookAsync(
+                    tenantId, signingWebhook, cancellationToken);
+
+            // The message only says that something changed, so Signaryx asks the vendor what is true now.
+            return await RefreshAsync(tenantId, signingSessionId.Value, cancellationToken);
+        }
 
         private async ValueTask<SigningSession> RefreshAsync(
             Guid tenantId,
