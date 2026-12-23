@@ -61,6 +61,7 @@ namespace Signaryx.Pdf
             using PdfDocument document = OpenPdf(pdf);
             ValidateIsNotSigned(document);
             ValidatePageExists(document, stamp);
+            AllowTransparency(document);
             using XImage image = OpenImage(stamp.Image);
             DrawImage(document.Pages[stamp.PageNumber - 1], image, stamp);
 
@@ -104,6 +105,11 @@ namespace Signaryx.Pdf
                     data: exception.Data);
             }
         }
+
+        // PDF has transparency since version 1.4. In an older document, PDFsharp would draw the transparent
+        // part of a signature in black.
+        private static void AllowTransparency(PdfDocument document) =>
+            document.Version = int.Max(document.Version, 14);
 
         private static XImage OpenImage(byte[] image)
         {
