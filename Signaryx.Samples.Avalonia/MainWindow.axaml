@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:signaryx="using:Signaryx.Avalonia.Views.Pages"
+        x:Class="Signaryx.Samples.Avalonia.MainWindow"
+        Title="Signaryx sample"
+        Width="820"
+        Height="900">
+
+    <Panel>
+        <StackPanel x:Name="LinkPanel" Margin="24" MaxWidth="480" Spacing="12" VerticalAlignment="Center">
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Open a document to sign" />
+
+            <TextBlock TextWrapping="Wrap"
+                       Text="A real app gets both values from the signing link that your API sent to the person." />
+
+            <TextBox x:Name="ApiAddressBox" PlaceholderText="Address of your API, such as https://localhost:5001" />
+            <TextBox x:Name="SignerTokenBox" PasswordChar="•" PlaceholderText="Signer token" />
+            <TextBlock x:Name="ProblemText" Foreground="#C4314B" IsVisible="False" TextWrapping="Wrap" />
+            <Button Classes="accent" Click="OnOpenClick" Content="Open" IsDefault="True" />
+        </StackPanel>
+
+        <signaryx:SigningPage x:Name="SigningPage" />
+    </Panel>
+</Window>

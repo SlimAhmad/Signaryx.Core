@@ -38,6 +38,8 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             this.httpClient.BaseAddress = new Uri(webApplication.Urls.Single());
         }
 
+        public Uri Address => this.httpClient.BaseAddress;
+
         public static async ValueTask<ApiBroker> StartAsync(
             ISignaryxClient signaryxClient,
             CancellationToken cancellationToken)

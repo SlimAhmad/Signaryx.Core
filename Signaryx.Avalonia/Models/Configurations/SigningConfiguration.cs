@@ -24,6 +24,11 @@ namespace Signaryx.Avalonia.Models.Configurations
         /// </summary>
         public string SignerToken { get; set; }
 
+        /// <summary>
+        /// Opens the page of a signing vendor in the browser, even if this device can show it inside the app.
+        /// </summary>
+        public bool UsesBrowser { get; set; }
+
         /// <summary>Sends the requests, for example through your own handlers. Leave it out to use a new one.</summary>
         public HttpClient HttpClient { get; set; }
 

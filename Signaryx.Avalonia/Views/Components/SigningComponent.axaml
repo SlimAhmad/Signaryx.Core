@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:bases="using:Signaryx.Avalonia.Views.Bases"
+             x:Class="Signaryx.Avalonia.Views.Components.SigningComponent"
+             x:ClassModifier="internal">
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Signaryx.Avalonia/Views/Components/SigningComponent.Styles.axaml" />
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Margin="16,16,16,12" Spacing="4">
+            <TextBlock x:Name="DocumentNameText" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+            <TextBlock x:Name="ExpirationText" Classes="quiet" TextWrapping="Wrap" />
+            <ProgressBar x:Name="LoadingProgress" IsIndeterminate="True" AutomationProperties.Name="Loading" />
+
+            <TextBlock x:Name="ErrorText"
+                       Classes="error"
+                       IsVisible="False"
+                       TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Assertive" />
+
+            <bases:ButtonBase x:Name="RetryButton" Content="Try again" IsVisible="False" />
+        </StackPanel>
+
+        <bases:DocumentPagesBase x:Name="DocumentPages" Grid.Row="1" IsVisible="False" />
+        <bases:WebPageBase x:Name="ProviderPage" Grid.Row="1" IsVisible="False" />
+
+        <Border Grid.Row="2" Padding="16" MaxWidth="900">
+            <Panel>
+                <StackPanel x:Name="CodePanel" IsVisible="False" Spacing="8">
+                    <TextBlock x:Name="CodeText" TextWrapping="Wrap" />
+
+                    <bases:TextBoxBase x:Name="CodeBox"
+                                       MaxLength="12"
+                                       PlaceholderText="Code"
+                                       TextInputOptions.ContentType="Digits"
+                                       AutomationProperties.Name="Code" />
+
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <bases:ButtonBase x:Name="ConfirmButton" Classes="accent" Content="Confirm" />
+                        <bases:ButtonBase x:Name="SendCodeButton" Content="Send me a code" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="SignPanel" IsVisible="False" Spacing="8">
+                    <Border Classes="pad">
+                        <bases:SignaturePad x:Name="Pad"
+                                            Height="140"
+                                            AutomationProperties.Name="Draw your signature here" />
+                    </Border>
+
+                    <bases:TextBoxBase x:Name="NameBox"
+                                       MaxLength="100"
+                                       PlaceholderText="Draw your signature above, or type your name here"
+                                       AutomationProperties.Name="Type your name to sign with it" />
+
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <bases:ButtonBase x:Name="SignButton" Classes="accent" Content="Sign the document" />
+                        <bases:ButtonBase x:Name="ClearButton" Content="Clear" />
+                        <bases:ButtonBase x:Name="NewCodeButton" Content="Send me a new code" />
+                        <bases:ButtonBase x:Name="DeclineButton" Content="Decline to sign" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="DeclinePanel" IsVisible="False" Spacing="8">
+                    <TextBlock
+                        Text="If you decline, nobody can sign this document any more. The sender sees your reason."
+                               TextWrapping="Wrap" />
+
+                    <bases:TextBoxBase x:Name="ReasonBox"
+                                       MaxLength="500"
+                                       PlaceholderText="Why do you decline?"
+                                       AutomationProperties.Name="Why do you decline?" />
+
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <bases:ButtonBase x:Name="ConfirmDeclineButton" Content="Decline" />
+                        <bases:ButtonBase x:Name="CancelDeclineButton" Content="Go back" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="ProviderPanel" IsVisible="False" Spacing="8">
+                    <TextBlock x:Name="ProviderText" TextWrapping="Wrap" />
+
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <bases:ButtonBase x:Name="RefreshButton" Classes="accent" Content="I have signed" />
+                        <bases:LinkBase x:Name="BrowserLink" Content="Open the page in the browser" />
+                    </WrapPanel>
+                </StackPanel>
+            </Panel>
+        </Border>
+    </Grid>
+</UserControl>
