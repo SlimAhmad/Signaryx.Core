@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <!-- CA1416: PDFtoImage supports every platform that this package is for. -->
+    <NoWarn>CS1998;CS1591;CA1416</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Signaryx.Avalonia</PackageId>
+    <Title>Signaryx.Avalonia</Title>
+    <Authors>SlimAhmad</Authors>
+    <Product>Signaryx.Avalonia</Product>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <IsPackable>true</IsPackable>
+    <Description>Avalonia controls that let people read, sign and decline Signaryx documents on desktop and mobile.</Description>
+    <Copyright>Copyright (c) 2026 SlimAhmad</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/SlimAhmad/Signaryx.Core</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SlimAhmad/Signaryx.Core</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageTags>signing;avalonia;electronic-signature</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Signaryx.Avalonia.Tests.Unit" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <!-- PDFtoImage from 5.3.0 needs SkiaSharp 4, and Avalonia 12 draws with SkiaSharp 3. -->
+    <PackageReference Include="PDFtoImage" Version="[5.2.1]" />
+    <PackageReference Include="Xeption" Version="2.9.0" />
+  </ItemGroup>
+
+</Project>
