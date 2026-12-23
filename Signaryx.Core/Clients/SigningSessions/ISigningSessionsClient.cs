@@ -62,5 +62,14 @@ namespace Signaryx.Core.Clients.SigningSessions
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Retrieves all signing sessions of a tenant that have this status. Use it to find the open sessions to
+        /// remind or expire.
+        /// </summary>
+        ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
+            Guid tenantId,
+            SigningSessionStatus status,
+            CancellationToken cancellationToken = default);
     }
 }

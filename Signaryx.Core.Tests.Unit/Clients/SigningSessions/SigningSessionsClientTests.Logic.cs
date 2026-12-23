@@ -240,5 +240,37 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningSessions
 
             this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRetrieveSigningSessionsByStatusAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            SigningSessionStatus inputStatus = SigningSessionStatus.InProgress;
+            var expectedSigningSessions = new List<SigningSession>();
+
+            this.signingRequestCoordinationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionsByStatusAsync(
+                    inputTenantId, inputStatus, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSessions);
+
+            // when
+            List<SigningSession> actualSigningSessions =
+                await this.signingSessionsClient.RetrieveSigningSessionsByStatusAsync(
+                    inputTenantId, inputStatus, randomCancellationToken);
+
+            // then
+            actualSigningSessions.Should().BeSameAs(expectedSigningSessions);
+
+            this.signingRequestCoordinationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionsByStatusAsync(
+                    inputTenantId, inputStatus, randomCancellationToken),
+                        Times.Once);
+
+            this.signingRequestCoordinationServiceMock.VerifyNoOtherCalls();
+        }
     }
 }
