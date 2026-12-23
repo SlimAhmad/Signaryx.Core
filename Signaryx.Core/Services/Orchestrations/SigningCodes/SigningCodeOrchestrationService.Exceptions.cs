@@ -5,6 +5,9 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Codes.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningCodeMessages.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningCodes.Exceptions;
 using Xeptions;
 
@@ -30,6 +33,26 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningCodeOrchestrationException);
             }
+            catch (SigningCodeValidationException signingCodeValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeValidationException);
+            }
+            catch (SigningCodeDependencyValidationException signingCodeDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeDependencyValidationException);
+            }
+            catch (CodeValidationException codeValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(codeValidationException);
+            }
+            catch (SigningCodeMessageValidationException signingCodeMessageValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeMessageValidationException);
+            }
+            catch (SigningCodeMessageDependencyValidationException signingCodeMessageDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeMessageDependencyValidationException);
+            }
         }
 
         private async ValueTask<SigningCodeOrchestrationValidationException>
@@ -43,6 +66,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationValidationException);
 
             return signingCodeOrchestrationValidationException;
+        }
+
+        private async ValueTask<SigningCodeOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingCodeOrchestrationDependencyValidationException =
+                new SigningCodeOrchestrationDependencyValidationException(
+                    message: "Signing code orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationDependencyValidationException);
+
+            return signingCodeOrchestrationDependencyValidationException;
         }
     }
 }
