@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -78,6 +79,45 @@ namespace Signaryx.Core.Tests.Unit.Clients.ProviderSignings
 
             ProviderSigningClientDependencyException actualException =
                 await Assert.ThrowsAsync<ProviderSigningClientDependencyException>(
+                    sendSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnSendIfExceptionOccursAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSigningAction = new SigningAction();
+            var serviceException = new Exception(message: GetRandomString());
+
+            var failedProviderSigningClientServiceException =
+                new FailedProviderSigningClientServiceException(
+                    message: "Failed provider signing client service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new ProviderSigningClientServiceException(
+                    message: "Provider signing client service error occurred, contact support.",
+                    innerException: failedProviderSigningClientServiceException);
+
+            this.providerSigningCoordinationServiceMock.Setup(service =>
+                service.SendSigningSessionAsync(
+                    someSigningAction, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SigningSession> sendSigningSessionTask =
+                this.providerSigningsClient.SendSigningSessionAsync(
+                    someSigningAction, randomCancellationToken);
+
+            ProviderSigningClientServiceException actualException =
+                await Assert.ThrowsAsync<ProviderSigningClientServiceException>(
                     sendSigningSessionTask.AsTask);
 
             // then
