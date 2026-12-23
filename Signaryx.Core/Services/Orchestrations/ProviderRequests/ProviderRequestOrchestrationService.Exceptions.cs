@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(nullProviderRequestOrchestrationException);
             }
+            catch (InvalidProviderRequestOrchestrationException invalidProviderRequestOrchestrationException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidProviderRequestOrchestrationException);
+            }
         }
 
         private async ValueTask<ProviderRequestOrchestrationValidationException>

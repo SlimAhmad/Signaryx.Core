@@ -50,6 +50,7 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
         TryCatch(async () =>
         {
             ValidateSigningRequestIsNotNull(signingRequest);
+            await ValidateProviderAsync(providerName, cancellationToken);
 
             ProviderRequest providerRequest =
                 await AddProviderRequestAsync(providerName, signingRequest, cancellationToken);

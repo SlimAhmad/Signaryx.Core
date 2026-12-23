@@ -44,6 +44,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 
             var sequence = new MockSequence();
 
+            this.signingRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ReturnsAsync(inputProviderName);
+
             this.providerRequestServiceMock.InSequence(sequence).Setup(service =>
                 service.AddProviderRequestAsync(
                     It.Is(SameProviderRequestAs(newProviderRequest)), randomCancellationToken))
@@ -71,6 +75,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 
             // then
             actualProviderRequest.Should().BeEquivalentTo(expectedProviderRequest);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
 
             this.providerRequestServiceMock.Verify(service =>
                 service.AddProviderRequestAsync(
