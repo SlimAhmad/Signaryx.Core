@@ -52,6 +52,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningActionIsNotNull(signingAction);
 
             Participant signer =
