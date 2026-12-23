@@ -83,7 +83,9 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
 
         private static dynamic IsNotUsable(SigningCode signingCode, DateTimeOffset currentDate) => new
         {
-            Condition = signingCode is null,
+            Condition = signingCode is null
+                || signingCode.Status != SigningCodeStatus.Pending,
+
             Message = "Ask for a new code"
         };
 
