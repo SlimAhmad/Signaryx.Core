@@ -35,5 +35,10 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             Guid tenantId,
             string reference,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Guid?> ReadSigningWebhookAsync(
+            Guid tenantId,
+            SigningWebhook signingWebhook,
+            CancellationToken cancellationToken = default);
     }
 }
