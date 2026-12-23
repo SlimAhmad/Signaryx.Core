@@ -70,5 +70,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldIgnoreSigningWebhookIfItIsAboutSomethingElseAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            var inputSigningWebhook = new SigningWebhook();
+            Guid? noSigningSessionId = null;
+
+            this.providerRequestOrchestrationServiceMock.Setup(service =>
+                service.ReadSigningWebhookAsync(
+                    inputTenantId, inputSigningWebhook, randomCancellationToken))
+                    .ReturnsAsync(noSigningSessionId);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.providerSigningCoordinationService.ProcessSigningWebhookAsync(
+                    inputTenantId, inputSigningWebhook, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeNull();
+
+            this.providerRequestOrchestrationServiceMock.Verify(service =>
+                service.ReadSigningWebhookAsync(
+                    inputTenantId, inputSigningWebhook, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
