@@ -6,6 +6,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Services.Coordinations.SigningCodes
@@ -14,6 +15,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
     {
         ValueTask<DateTimeOffset> SendSigningCodeAsync(
             SigningAction signingAction,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<Participant> ConfirmSigningCodeAsync(
+            SigningAction signingAction,
+            string code,
             CancellationToken cancellationToken = default);
     }
 }
