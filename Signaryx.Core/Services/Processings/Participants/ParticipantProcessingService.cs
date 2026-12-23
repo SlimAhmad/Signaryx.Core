@@ -176,6 +176,7 @@ namespace Signaryx.Core.Services.Processings.Participants
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningSessionId(signingSessionId);
 
             return await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
