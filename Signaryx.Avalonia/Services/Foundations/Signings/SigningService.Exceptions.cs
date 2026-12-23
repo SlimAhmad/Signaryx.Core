@@ -4,6 +4,8 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Avalonia.Models.Services.Foundations.Signings.Exceptions;
@@ -27,10 +29,80 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningException);
             }
+            catch (HttpRequestException httpRequestException)
+                when (httpRequestException.StatusCode is HttpStatusCode.BadRequest)
+            {
+                var refusedSigningException =
+                    new RefusedSigningException(
+                        message: "Signing was refused.",
+                        innerException: httpRequestException,
+                        data: httpRequestException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    refusedSigningException);
+            }
+            catch (HttpRequestException httpRequestException)
+                when (httpRequestException.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                var unauthorizedSigningException =
+                    new UnauthorizedSigningException(
+                        message: "Signer token is not accepted.",
+                        innerException: httpRequestException,
+                        data: httpRequestException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    unauthorizedSigningException);
+            }
+            catch (HttpRequestException httpRequestException)
+                when (httpRequestException.StatusCode is HttpStatusCode.NotFound)
+            {
+                var notFoundSigningException =
+                    new NotFoundSigningException(
+                        message: "Couldn't find the signing.",
+                        innerException: httpRequestException,
+                        data: httpRequestException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    notFoundSigningException);
+            }
+            catch (HttpRequestException httpRequestException)
+                when (httpRequestException.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.Locked)
+            {
+                var lockedSigningException =
+                    new LockedSigningException(
+                        message: "Signing was changed by another request.",
+                        innerException: httpRequestException,
+                        data: httpRequestException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    lockedSigningException);
+            }
+            catch (HttpRequestException httpRequestException)
+            {
+                var failedSigningDependencyException =
+                    new FailedSigningDependencyException(
+                        message: "Failed signing dependency error occurred, contact support.",
+                        innerException: httpRequestException,
+                        data: httpRequestException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedSigningDependencyException);
+            }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (OperationCanceledException operationCanceledException)
+            {
+                var failedSigningDependencyException =
+                    new FailedSigningDependencyException(
+                        message: "Failed signing dependency error occurred, contact support.",
+                        innerException: operationCanceledException,
+                        data: operationCanceledException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedSigningDependencyException);
             }
             catch (Exception exception)
             {
@@ -56,6 +128,32 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             await this.loggingBroker.LogErrorAsync(signingValidationException);
 
             return signingValidationException;
+        }
+
+        private async ValueTask<SigningDependencyValidationException> CreateAndLogDependencyValidationExceptionAsync(
+            Xeption exception)
+        {
+            var signingDependencyValidationException =
+                new SigningDependencyValidationException(
+                    message: "Signing dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingDependencyValidationException);
+
+            return signingDependencyValidationException;
+        }
+
+        private async ValueTask<SigningDependencyException> CreateAndLogDependencyExceptionAsync(
+            Xeption exception)
+        {
+            var signingDependencyException =
+                new SigningDependencyException(
+                    message: "Signing dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingDependencyException);
+
+            return signingDependencyException;
         }
 
         private async ValueTask<SigningServiceException> CreateAndLogServiceExceptionAsync(
