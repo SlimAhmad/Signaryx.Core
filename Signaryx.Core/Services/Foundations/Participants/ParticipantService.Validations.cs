@@ -67,7 +67,11 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             ValidateParticipantIsNotNull(participant);
 
-            if (participant.Status is ParticipantStatus.Pending)
+            if (IsReminder(participant))
+            {
+                ValidateReminder(participant);
+            }
+            else if (participant.Status is ParticipantStatus.Pending)
             {
                 await ValidateConfirmationAsync(participant);
             }
@@ -75,6 +79,24 @@ namespace Signaryx.Core.Services.Foundations.Participants
             {
                 await ValidateCompletionAsync(participant);
             }
+        }
+
+        // Only one of the dates changes at a time, so the newest one shows what happened.
+        private static bool IsReminder(Participant participant)
+        {
+            return participant.Status is ParticipantStatus.Pending
+                && participant.RemindedDate is not null
+                && (participant.ConfirmedDate is null
+                    || participant.RemindedDate > participant.ConfirmedDate);
+        }
+
+        private static void ValidateReminder(Participant participant)
+        {
+            Validate(
+                (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
+
+                (Rule: IsTooEarly(participant.CompletedDate),
+                Parameter: nameof(Participant.CompletedDate)));
         }
 
         private async ValueTask ValidateConfirmationAsync(Participant participant)
