@@ -125,6 +125,7 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                     tenantId, signingSessionId, cancellationToken);
 
             ValidateHasProvider(signingSession);
+            ValidateIsSent(signingSession);
 
             if (signingSession.Status is SigningSessionStatus.Expired or SigningSessionStatus.Cancelled)
             {
