@@ -30,16 +30,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<DateTimeOffset> SendSigningCodeAsync(
+        public ValueTask<DateTimeOffset> SendSigningCodeAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningActionIsNotNull(signingAction);
+
             Participant signer =
                 await this.signingSessionOrchestrationService.RetrieveSignerAsync(
                     signingAction, cancellationToken);
 
             return await this.signingCodeOrchestrationService.SendSigningCodeAsync(
                 signer, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
