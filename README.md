@@ -375,6 +375,29 @@ Each client throws three kinds of exception, such as `SigningSessionClientValida
 If another request changed the same session at the same moment, the later one is refused with a validation
 exception and can be repeated.
 
+## Samples
+
+`Signaryx.Samples.Blazor` is a small web application that uses the whole library: placing signatures, several signers,
+one-time codes, reminders, declines, the audit trail, the sealed PDF and its certificate check, approvals with a saved
+signature, and DocuSeal. Its pages are examples to copy from. They are not part of any package.
+
+It needs a database:
+
+```
+docker run -d --name signaryx-sample -p 5432:5432 -e POSTGRES_PASSWORD=<password> postgres:17
+export ConnectionStrings__Signaryx="Host=localhost;Database=signaryx;Username=postgres;Password=<password>"
+dotnet run --project Signaryx.Samples.Blazor
+```
+
+Then open http://localhost:5080. To use SQL Server, set `Signaryx__Database` to `SqlServer` and change the connection
+string.
+
+- It seals with a certificate made for the sample, without a timestamp. To use your own, set
+  `Signaryx__Seal__CertificatePath` (a PEM file with the certificate and its key), `Signaryx__Seal__IssuerPath` and
+  `Signaryx__Seal__TimestampServer`.
+- The DocuSeal page needs `Signaryx__DocuSeal__ApiKey`. DocuSeal then emails the signers you enter.
+- It has no sign-in, and it shows one-time codes on the page instead of emailing them. Never put it on the internet.
+
 ## Projects
 
 | Project | Purpose |
@@ -389,6 +412,8 @@ exception and can be repeated.
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
+| `Signaryx.Samples.Blazor` | Sample web application |
+| `Signaryx.Samples.Blazor.Tests.Unit` | Unit tests for the sample's view services and components |
 | `Signaryx.Infrastructure` | Generates the GitHub workflows |
 
 The architecture is described in
