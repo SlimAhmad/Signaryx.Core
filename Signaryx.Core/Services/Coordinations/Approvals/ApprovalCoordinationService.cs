@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,6 +54,12 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
                     approval.DocumentId, cancellationToken);
 
             ValidateApprovedDocument(document, approval);
+
+            List<Document> documentVersions =
+                await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.OriginalDocumentId, cancellationToken);
+
+            ValidateIsLatestVersion(document, documentVersions);
 
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(
