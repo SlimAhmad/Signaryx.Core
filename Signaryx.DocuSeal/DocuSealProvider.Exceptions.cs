@@ -25,6 +25,10 @@ namespace Signaryx.DocuSeal
             {
                 throw CreateValidationException(invalidDocuSealRequestException);
             }
+            catch (FailedDocuSealException failedDocuSealException)
+            {
+                throw CreateDependencyException(failedDocuSealException);
+            }
             catch (OperationCanceledException)
             {
                 throw;
@@ -35,6 +39,13 @@ namespace Signaryx.DocuSeal
         {
             return new SigningProviderValidationException(
                 message: "DocuSeal validation error occurred, fix the errors and try again.",
+                innerException: exception);
+        }
+
+        private static SigningProviderDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new SigningProviderDependencyException(
+                message: "DocuSeal dependency error occurred, contact support.",
                 innerException: exception);
         }
     }
