@@ -60,5 +60,13 @@ namespace Signaryx.DocuSeal
                 throw new InvalidDocuSealRequestException(message: "Reference is not a DocuSeal submission.");
             }
         }
+
+        private static void ValidateSubmissionIsNotCompleted(Submission submission)
+        {
+            if (submission.Status == CompletedStatus)
+            {
+                throw new InvalidDocuSealRequestException(message: "Everyone already signed this submission.");
+            }
+        }
     }
 }

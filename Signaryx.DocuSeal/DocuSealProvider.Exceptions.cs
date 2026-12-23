@@ -14,6 +14,7 @@ namespace Signaryx.DocuSeal
     public partial class DocuSealProvider
     {
         private delegate ValueTask<T> ReturningFunction<T>();
+        private delegate ValueTask ReturningNothingFunction();
 
         private static async ValueTask<T> TryCatch<T>(ReturningFunction<T> returningFunction)
         {
@@ -45,6 +46,16 @@ namespace Signaryx.DocuSeal
 
                 throw CreateDependencyException(failedDocuSealException);
             }
+        }
+
+        private static async ValueTask TryCatch(ReturningNothingFunction returningNothingFunction)
+        {
+            await TryCatch(async () =>
+            {
+                await returningNothingFunction();
+
+                return true;
+            });
         }
 
         private static SigningProviderValidationException CreateValidationException(Xeption exception)
