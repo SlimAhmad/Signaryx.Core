@@ -27,9 +27,9 @@ jobs:
       run: dotnet pack Signaryx.slnx --no-build --configuration Release --output packages
     - name: Check every package has the version in the tag
       run: >-
-        for package in packages/*.nupkg; do
+        for project in $(ls packages/*.nupkg | grep -oE 'Signaryx\.[A-Za-z]+'); do
 
-        [[ "$package" == *."${GITHUB_REF_NAME#v}".nupkg ]] || { echo "::error::$package does not match $GITHUB_REF_NAME"; exit 1; }
+        [ -f "packages/$project.${GITHUB_REF_NAME#v}.nupkg" ] || { echo "::error::$project does not match $GITHUB_REF_NAME"; exit 1; }
 
         done
       shell: bash

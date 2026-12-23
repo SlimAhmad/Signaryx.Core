@@ -158,9 +158,9 @@ namespace Signaryx.Infrastructure.Services
                         Shell = "bash",
 
                         Run =
-                            "for package in packages/*.nupkg; do\n" +
-                            "[[ \"$package\" == *.\"${GITHUB_REF_NAME#v}\".nupkg ]] || " +
-                            "{ echo \"::error::$package does not match $GITHUB_REF_NAME\"; exit 1; }\n" +
+                            "for project in $(ls packages/*.nupkg | grep -oE 'Signaryx\\.[A-Za-z]+'); do\n" +
+                            "[ -f \"packages/$project.${GITHUB_REF_NAME#v}.nupkg\" ] || " +
+                            "{ echo \"::error::$project does not match $GITHUB_REF_NAME\"; exit 1; }\n" +
                             "done"
                     },
 
