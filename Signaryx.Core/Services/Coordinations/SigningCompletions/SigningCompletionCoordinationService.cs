@@ -74,9 +74,9 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
 
-            // The signed document has the id of its session, so a repeated request finds it.
+            // A repeated request finds the signed document. Its id is no proof, because applications choose ids too.
             Document signedDocument =
-                documentVersions.Find(documentVersion => documentVersion.Id == signingSession.Id);
+                documentVersions.Find(documentVersion => documentVersion.SigningSessionId == signingSession.Id);
 
             if (signedDocument is not null)
             {
@@ -98,7 +98,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await CreateSignedContentAsync(content, signatureFields, canSealPdfs, cancellationToken);
 
             Document newDocument =
-                await CreateNextVersionAsync(document, documentVersions, signedDocumentId: signingSession.Id);
+                await CreateNextVersionAsync(document, documentVersions, signingSessionId: signingSession.Id);
 
             return await this.documentOrchestrationService.AddDocumentAsync(
                 newDocument, signedContent, cancellationToken);
@@ -126,16 +126,17 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
         private async ValueTask<Document> CreateNextVersionAsync(
             Document document,
             List<Document> documentVersions,
-            Guid signedDocumentId)
+            Guid signingSessionId)
         {
             return new Document
             {
-                Id = signedDocumentId,
+                Id = signingSessionId,
                 TenantId = document.TenantId,
                 OriginalDocumentId = document.OriginalDocumentId,
                 Version = documentVersions.Max(documentVersion => documentVersion.Version) + 1,
                 Name = document.Name,
                 ContentType = document.ContentType,
+                SigningSessionId = signingSessionId,
                 CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
             };
         }
