@@ -1,0 +1,68 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Coordinations.ProviderSignings.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
+{
+    public partial class ProviderSigningCoordinationServiceTests
+    {
+        [Theory]
+        [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyValidationExceptionOnSendIfDependencyIsInvalidAndLogItAsync(
+            Xeption dependencyValidationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someAction = new SigningAction();
+            someAction.TenantId = Guid.NewGuid();
+
+            var expectedException =
+                new ProviderSigningCoordinationDependencyValidationException(
+                    message: "Provider signing coordination dependency validation error occurred, fix the errors and try again.",
+                    innerException: dependencyValidationException.InnerException as Xeption);
+
+            this.signingSessionOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(dependencyValidationException);
+
+            // when
+            ValueTask<SigningSession> sendSigningSessionTask =
+                this.providerSigningCoordinationService.SendSigningSessionAsync(
+                    someAction, randomCancellationToken);
+
+            ProviderSigningCoordinationDependencyValidationException actualException =
+                await Assert.ThrowsAsync<ProviderSigningCoordinationDependencyValidationException>(
+                    sendSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}

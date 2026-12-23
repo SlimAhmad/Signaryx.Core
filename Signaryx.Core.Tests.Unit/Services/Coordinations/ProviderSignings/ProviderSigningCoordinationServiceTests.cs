@@ -15,7 +15,10 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
+using Signaryx.Core.Models.Services.Orchestrations.ProviderRequests.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Coordinations.ProviderSignings;
 using Signaryx.Core.Services.Orchestrations.Documents;
 using Signaryx.Core.Services.Orchestrations.ProviderRequests;
@@ -140,6 +143,38 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
                         SigningOrder = participant.SigningOrder
                     })
                         .ToList()
+            };
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new DocumentOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new DocumentOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ProviderRequestOrchestrationValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ProviderRequestOrchestrationDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
             };
         }
     }
