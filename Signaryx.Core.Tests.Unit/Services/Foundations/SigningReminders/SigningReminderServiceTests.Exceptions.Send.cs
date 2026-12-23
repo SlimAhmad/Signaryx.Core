@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -96,6 +97,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningReminders
             this.signingReminderSenderBrokerMock.Setup(broker =>
                 broker.SendSigningReminderAsync(someMessage, randomCancellationToken))
                     .ThrowsAsync(signingReminderSenderDependencyException);
+
+            // when
+            ValueTask<SigningReminder> sendSigningReminderTask =
+                this.signingReminderService.SendSigningReminderAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningReminderDependencyException actualException =
+                await Assert.ThrowsAsync<SigningReminderDependencyException>(
+                    sendSigningReminderTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingReminderSenderBrokerMock.Verify(broker =>
+                broker.SendSigningReminderAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningReminder someMessage = CreateRandomSigningReminder();
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutSigningReminderException =
+                new TimeoutSigningReminderException(
+                    message: "Failed signing reminder timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedException =
+                new SigningReminderDependencyException(
+                    message: "Signing reminder dependency error occurred, contact support.",
+                    innerException: timeoutSigningReminderException);
+
+            this.signingReminderSenderBrokerMock.Setup(broker =>
+                broker.SendSigningReminderAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
 
             // when
             ValueTask<SigningReminder> sendSigningReminderTask =
