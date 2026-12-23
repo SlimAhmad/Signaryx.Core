@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Buffers.Binary;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -41,6 +43,33 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfStampException>()
                 .Which.Message.Should().Be("PDF does not have the page to stamp.");
+        }
+
+        [Theory]
+        [InlineData(5001, 5000)]
+        [InlineData(int.MaxValue, int.MaxValue)]
+        public async Task ShouldThrowValidationExceptionOnStampIfImageHasTooManyPixelsAsync(int width, int height)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+            byte[] invalidImage = CreateImage();
+            BinaryPrimitives.WriteInt32BigEndian(invalidImage.AsSpan(start: 16), width);
+            BinaryPrimitives.WriteInt32BigEndian(invalidImage.AsSpan(start: 20), height);
+            PdfStamp stamp = CreateStamp(invalidImage);
+
+            // when
+            ValueTask<Stream> stampPdfTask =
+                this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+            PdfEngineValidationException actualPdfEngineValidationException =
+                await Assert.ThrowsAsync<PdfEngineValidationException>(stampPdfTask.AsTask);
+
+            // then
+            actualPdfEngineValidationException.InnerException.Should().BeOfType<InvalidPdfStampException>()
+                .Which.Message.Should().Be("Stamp image must be 25 megapixels or fewer.");
         }
 
         [Theory]
