@@ -39,10 +39,13 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<DateTimeOffset> SendSigningCodeAsync(
+        public ValueTask<DateTimeOffset> SendSigningCodeAsync(
             Participant participant,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateParticipantIsNotNull(participant);
+
             await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
                 participant.Id, cancellationToken);
 
@@ -61,7 +64,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
                 CreateSigningCodeMessage(participant, code, signingCode.ExpirationDate), cancellationToken);
 
             return signingCode.ExpirationDate;
-        }
+        }, cancellationToken);
 
         private static SigningCode CreateSigningCode(
             Participant participant,
