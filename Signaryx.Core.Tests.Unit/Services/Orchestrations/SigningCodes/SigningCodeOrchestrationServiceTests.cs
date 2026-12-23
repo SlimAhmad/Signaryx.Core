@@ -10,8 +10,11 @@ using Moq;
 using Signaryx.Abstractions.SigningCodes;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Codes.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningCodeMessages.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes;
+using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
 using Signaryx.Core.Services.Foundations.Codes;
 using Signaryx.Core.Services.Foundations.SigningCodeMessages;
 using Signaryx.Core.Services.Foundations.SigningCodes;
@@ -107,6 +110,34 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
                 AttemptedDate = null,
                 ExpirationDate = createdDate.AddMinutes(10),
                 CreatedDate = createdDate
+            };
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningCodeValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new CodeValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeMessageValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningCodeMessageDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
             };
         }
     }
