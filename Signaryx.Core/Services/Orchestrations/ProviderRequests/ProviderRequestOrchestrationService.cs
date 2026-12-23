@@ -50,6 +50,7 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningRequestIsNotNull(signingRequest);
             await ValidateProviderAsync(providerName, cancellationToken);
 
