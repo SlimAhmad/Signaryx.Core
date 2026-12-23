@@ -35,7 +35,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
                     signingSessionOrchestrationValidationException);
             }
             catch (
-                SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+                SigningSessionOrchestrationDependencyValidationException
+                    signingSessionOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signingSessionOrchestrationDependencyValidationException);
@@ -45,7 +46,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeOrchestrationValidationException);
             }
             catch (
-                SigningCodeOrchestrationDependencyValidationException signingCodeOrchestrationDependencyValidationException)
+                SigningCodeOrchestrationDependencyValidationException
+                    signingCodeOrchestrationDependencyValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     signingCodeOrchestrationDependencyValidationException);

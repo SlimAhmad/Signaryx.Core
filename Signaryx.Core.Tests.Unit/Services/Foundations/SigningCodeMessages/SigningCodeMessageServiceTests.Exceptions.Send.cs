@@ -28,7 +28,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
             var signingCodeSenderValidationException =
                 new SigningCodeSenderValidationException(message: GetRandomString());
 
-            signingCodeSenderValidationException.Data.Add("ErrorCode", new List<string> { "SigningCodeSenderValidationException" });
+            signingCodeSenderValidationException.Data.Add(
+                "ErrorCode",
+                new List<string> { "SigningCodeSenderValidationException" });
 
             var refusedSigningCodeMessageException =
                 new RefusedSigningCodeMessageException(
@@ -81,7 +83,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodeMessages
             var signingCodeSenderDependencyException =
                 new SigningCodeSenderDependencyException(message: GetRandomString());
 
-            signingCodeSenderDependencyException.Data.Add("ErrorCode", new List<string> { "SigningCodeSenderDependencyException" });
+            signingCodeSenderDependencyException.Data.Add(
+                "ErrorCode",
+                new List<string> { "SigningCodeSenderDependencyException" });
 
             var failedSigningCodeSenderException =
                 new FailedSigningCodeSenderException(
