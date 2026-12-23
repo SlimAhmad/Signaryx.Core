@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
-using Signaryx.Avalonia.Models.Views.SigningViews;
 using Signaryx.Core.Clients;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -17,10 +16,15 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 {
     public partial class SigningSessionTests
     {
+        private const string AvaloniaApp = "Avalonia";
+        private const string MauiApp = "MAUI";
+
         [Theory]
-        [InlineData(ClientBroker.SqlServer)]
-        [InlineData(ClientBroker.PostgreSql)]
-        public async Task ShouldSignOnAvaloniaScreenAsync(string databaseName)
+        [InlineData(ClientBroker.SqlServer, AvaloniaApp)]
+        [InlineData(ClientBroker.SqlServer, MauiApp)]
+        [InlineData(ClientBroker.PostgreSql, AvaloniaApp)]
+        [InlineData(ClientBroker.PostgreSql, MauiApp)]
+        public async Task ShouldSignOnScreenAsync(string databaseName, string appName)
         {
             // given
             CancellationToken cancellationToken =
@@ -53,12 +57,12 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             string secondToken =
                 await CreateSignerTokenAsync(apiBroker, signingSession, participants[1], cancellationToken);
 
-            var firstScreen = new ScreenBroker();
-            var secondScreen = new ScreenBroker();
+            IScreenBroker firstScreen = CreateScreenBroker(appName);
+            IScreenBroker secondScreen = CreateScreenBroker(appName);
 
             // when
             await firstScreen.OpenAsync(apiBroker.Address, firstToken, cancellationToken);
-            await firstScreen.WaitForStateAsync(SigningViewState.ConfirmingCode);
+            await firstScreen.WaitForStateAsync("ConfirmingCode");
             await firstScreen.ClickAsync("SendCodeButton", cancellationToken);
 
             // The box for the code only appears once the code was sent.
@@ -68,12 +72,12 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             await firstScreen.ClickAsync("ConfirmButton", cancellationToken);
             await firstScreen.TypeAsync("NameBox", participants[0].Name, cancellationToken);
             await firstScreen.ClickAsync("SignButton", cancellationToken);
-            await firstScreen.WaitForStateAsync(SigningViewState.Signed);
+            await firstScreen.WaitForStateAsync("Signed");
 
             await secondScreen.OpenAsync(apiBroker.Address, secondToken, cancellationToken);
             await secondScreen.TypeAsync("NameBox", participants[1].Name, cancellationToken);
             await secondScreen.ClickAsync("SignButton", cancellationToken);
-            await secondScreen.WaitForStateAsync(SigningViewState.Completed);
+            await secondScreen.WaitForStateAsync("Completed");
             await firstScreen.CloseAsync(cancellationToken);
             await secondScreen.CloseAsync(cancellationToken);
 
@@ -86,9 +90,11 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
         }
 
         [Theory]
-        [InlineData(ClientBroker.SqlServer)]
-        [InlineData(ClientBroker.PostgreSql)]
-        public async Task ShouldDeclineOnAvaloniaScreenAsync(string databaseName)
+        [InlineData(ClientBroker.SqlServer, AvaloniaApp)]
+        [InlineData(ClientBroker.SqlServer, MauiApp)]
+        [InlineData(ClientBroker.PostgreSql, AvaloniaApp)]
+        [InlineData(ClientBroker.PostgreSql, MauiApp)]
+        public async Task ShouldDeclineOnScreenAsync(string databaseName, string appName)
         {
             // given
             CancellationToken cancellationToken =
@@ -112,14 +118,14 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             string signerToken =
                 await CreateSignerTokenAsync(apiBroker, signingSession, participants[0], cancellationToken);
 
-            var screenBroker = new ScreenBroker();
+            IScreenBroker screenBroker = CreateScreenBroker(appName);
 
             // when
             await screenBroker.OpenAsync(apiBroker.Address, signerToken, cancellationToken);
             await screenBroker.ClickAsync("DeclineButton", cancellationToken);
             await screenBroker.TypeAsync("ReasonBox", "The salary is wrong", cancellationToken);
             await screenBroker.ClickAsync("ConfirmDeclineButton", cancellationToken);
-            await screenBroker.WaitForStateAsync(SigningViewState.Declined);
+            await screenBroker.WaitForStateAsync("Declined");
             await screenBroker.CloseAsync(cancellationToken);
 
             SigningSession storedSession =
@@ -129,5 +135,8 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             // then
             storedSession.Status.Should().Be(SigningSessionStatus.Declined);
         }
+
+        private static IScreenBroker CreateScreenBroker(string appName) =>
+            appName is MauiApp ? new MauiScreenBroker() : new AvaloniaScreenBroker();
     }
 }
