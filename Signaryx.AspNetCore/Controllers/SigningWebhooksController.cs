@@ -4,12 +4,18 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.IO;
+using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RESTFulSense.Controllers;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.AspNetCore.Models.Services.Orchestrations.Signings.Exceptions;
 using Signaryx.AspNetCore.Services.Orchestrations.Signings;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 
 namespace Signaryx.AspNetCore.Controllers
 {
@@ -30,9 +36,63 @@ namespace Signaryx.AspNetCore.Controllers
 
         [HttpPost]
         [RequestSizeLimit(MaximumRequestSize)]
-        public ValueTask<ActionResult> PostSigningWebhookAsync(
+        public async ValueTask<ActionResult> PostSigningWebhookAsync(
             Guid tenantId,
-            CancellationToken cancellationToken) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken)
+        {
+            return await TryCatch(async () =>
+            {
+                await this.signingOrchestrationService.ProcessSigningWebhookAsync(
+                    tenantId, await ReadSigningWebhookAsync(cancellationToken), cancellationToken);
+
+                return Ok();
+            });
+        }
+
+        // The signature covers the exact body, so the body is passed on unchanged.
+        private async ValueTask<SigningWebhook> ReadSigningWebhookAsync(CancellationToken cancellationToken)
+        {
+            using var reader = new StreamReader(Request.Body, Encoding.UTF8);
+
+            return new SigningWebhook
+            {
+                Body = await reader.ReadToEndAsync(cancellationToken),
+                Headers = Request.Headers.ToDictionary(header => header.Key, header => header.Value.ToString())
+            };
+        }
+
+        private async ValueTask<ActionResult> TryCatch(Func<ValueTask<ActionResult>> returningFunction)
+        {
+            try
+            {
+                return await returningFunction();
+            }
+            catch (SigningOrchestrationValidationException signingOrchestrationValidationException)
+            {
+                return MapToUserError(signingOrchestrationValidationException.InnerException);
+            }
+            catch (SigningOrchestrationDependencyValidationException signingOrchestrationDependencyValidationException)
+            {
+                return MapToUserError(signingOrchestrationDependencyValidationException.InnerException);
+            }
+            catch (SigningOrchestrationDependencyException signingOrchestrationDependencyException)
+            {
+                return InternalServerError(signingOrchestrationDependencyException);
+            }
+            catch (SigningOrchestrationServiceException signingOrchestrationServiceException)
+            {
+                return InternalServerError(signingOrchestrationServiceException);
+            }
+        }
+
+        private ActionResult MapToUserError(Exception exception)
+        {
+            return exception switch
+            {
+                NotFoundSigningOrchestrationException => NotFound(exception),
+                NotFoundSigningSessionException => NotFound(exception),
+                _ => BadRequest(exception)
+            };
+        }
     }
 }
