@@ -263,6 +263,15 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
 
+            // The signed document has the id of its session, so a repeated request finds it.
+            Document signedDocument =
+                documentVersions.Find(documentVersion => documentVersion.Id == signingSession.Id);
+
+            if (signedDocument is not null)
+            {
+                return signedDocument;
+            }
+
             // Stored as it came: the vendor sealed it, and any change would break that seal.
             await using Stream signedContent =
                 await this.providerRequestOrchestrationService.RetrieveSignedDocumentAsync(
