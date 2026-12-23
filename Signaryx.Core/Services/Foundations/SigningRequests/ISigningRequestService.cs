@@ -1,0 +1,20 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningProviders;
+
+namespace Signaryx.Core.Services.Foundations.SigningRequests
+{
+    internal interface ISigningRequestService
+    {
+        ValueTask<string> SendSigningRequestAsync(
+            SigningRequest signingRequest,
+            Stream content,
+            CancellationToken cancellationToken = default);
+    }
+}
