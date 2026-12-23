@@ -50,8 +50,11 @@ namespace Signaryx.Core.Clients.ProviderSignings
 
         public async ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.CancelSigningSessionAsync(signingAction, cancellationToken));
+        }
 
         public async ValueTask<Document> CreateSignedDocumentAsync(
             Guid tenantId,
