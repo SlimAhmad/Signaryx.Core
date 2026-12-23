@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -93,6 +95,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 
             ProviderRequestOrchestrationDependencyException actualException =
                 await Assert.ThrowsAsync<ProviderRequestOrchestrationDependencyException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnSendIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someProviderName = GetRandomString();
+            var someSigningRequest = new SigningRequest();
+            var someContent = new MemoryStream();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedProviderRequestOrchestrationServiceException =
+                new FailedProviderRequestOrchestrationServiceException(
+                    message: "Failed provider request orchestration service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new ProviderRequestOrchestrationServiceException(
+                    message: "Provider request orchestration service error occurred, contact support.",
+                    innerException: failedProviderRequestOrchestrationServiceException);
+
+            this.signingRequestServiceMock.Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<ProviderRequest> sendSigningRequestTask =
+                this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    someProviderName, someSigningRequest, someContent, randomCancellationToken);
+
+            ProviderRequestOrchestrationServiceException actualException =
+                await Assert.ThrowsAsync<ProviderRequestOrchestrationServiceException>(
                     sendSigningRequestTask.AsTask);
 
             // then
