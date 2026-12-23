@@ -198,6 +198,7 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 ProviderRequest providerRequest =
