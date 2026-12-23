@@ -50,5 +50,22 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             field["areas"][0].ToJsonString().Should().Be(
                 """{"x":0.1,"y":0.2,"w":0.3,"h":0.05,"page":2}""");
         }
+
+        [Fact]
+        public async Task ShouldReturnExistingRequestOnRepeatedSendAsync()
+        {
+            // given
+            SigningRequest signingRequest = CreateSigningRequest(signingOrders: [0, 1]);
+            string expectedReference = await SendAsync(signingRequest);
+
+            // when
+            string actualReference = await SendAsync(signingRequest);
+
+            // then
+            actualReference.Should().Be(expectedReference);
+
+            this.docuSealServerBroker.CountSubmissions(signingRequest.SigningSessionId)
+                .Should().Be(1);
+        }
     }
 }
