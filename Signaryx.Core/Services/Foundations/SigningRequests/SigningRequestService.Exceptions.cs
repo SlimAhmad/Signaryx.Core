@@ -5,6 +5,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningProviders.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningRequests.Exceptions;
 using Xeptions;
 
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningRequestException);
             }
+            catch (SigningProviderValidationException signingProviderValidationException)
+            {
+                var refusedSigningRequestException =
+                    new RefusedSigningRequestException(
+                        message: "Signing request was refused, fix the errors and try again.",
+                        innerException: signingProviderValidationException,
+                        data: signingProviderValidationException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    refusedSigningRequestException);
+            }
         }
 
         private async ValueTask<SigningRequestValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             await this.loggingBroker.LogErrorAsync(signingRequestValidationException);
 
             return signingRequestValidationException;
+        }
+
+        private async ValueTask<SigningRequestDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingRequestDependencyValidationException =
+                new SigningRequestDependencyValidationException(
+                    message: "Signing request dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingRequestDependencyValidationException);
+
+            return signingRequestDependencyValidationException;
         }
     }
 }
