@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningCodes;
@@ -107,10 +108,29 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             };
         }
 
-        public ValueTask<SigningCode> ConfirmSigningCodeAsync(
+        public async ValueTask<SigningCode> ConfirmSigningCodeAsync(
             Guid participantId,
             string code,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            List<SigningCode> signingCodes =
+                await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
+                    participantId, cancellationToken);
+
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            SigningCode signingCode =
+                signingCodes.MaxBy(sentSigningCode => sentSigningCode.CreatedDate);
+
+            await this.codeService.VerifyCodeAsync(
+                code, signingCode.Hash, cancellationToken);
+
+            signingCode.AttemptedDate = currentDate;
+            signingCode.Status = SigningCodeStatus.Used;
+
+            return await this.signingCodeService.ModifySigningCodeAsync(
+                signingCode, cancellationToken);
+        }
     }
 }
