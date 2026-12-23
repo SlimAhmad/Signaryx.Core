@@ -33,7 +33,7 @@ namespace Signaryx.Core.Tests.Acceptance.FileSystems
             // then
             actualFileReference.Should().Be(expectedFileReference);
             string savedFile = GetSavedFiles().Should().ContainSingle().Subject;
-            savedFile.Should().Be(Path.Combine(this.rootPath, inputFilePath));
+            savedFile.Should().Be(Path.GetFullPath(Path.Combine(this.rootPath, inputFilePath)));
             File.ReadAllBytes(savedFile).Should().Equal(expectedContent);
         }
 
