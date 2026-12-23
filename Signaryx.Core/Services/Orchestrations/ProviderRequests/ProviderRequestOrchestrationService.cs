@@ -159,8 +159,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
 
             ValidateIsNotBeingSent(providerRequest, currentDate);
+            providerRequest.UpdatedDate = currentDate;
 
-            return providerRequest;
+            return await this.providerRequestService.ModifyProviderRequestAsync(
+                providerRequest, cancellationToken);
         }
     }
 }
