@@ -22,13 +22,28 @@ namespace Signaryx.Core.Clients.SigningCodes
 
         public async ValueTask<DateTimeOffset> SendSigningCodeAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.SendSigningCodeAsync(signingAction, cancellationToken));
+        }
 
         public async ValueTask<Participant> ConfirmSigningCodeAsync(
             SigningAction signingAction,
             string code,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(Func<ISigningCodeCoordinationService, ValueTask<T>> operation)
+        {
+            await using AsyncServiceScope serviceScope =
+                this.serviceScopeFactory.CreateAsyncScope();
+
+            ISigningCodeCoordinationService signingCodeCoordinationService =
+                serviceScope.ServiceProvider.GetRequiredService<ISigningCodeCoordinationService>();
+
+            return await operation(signingCodeCoordinationService);
+        }
     }
 }
