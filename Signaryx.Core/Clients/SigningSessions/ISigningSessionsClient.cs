@@ -71,5 +71,12 @@ namespace Signaryx.Core.Clients.SigningSessions
             Guid tenantId,
             SigningSessionStatus status,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Closes an unfinished signing session whose expiration date has passed, and records it in the audit trail.
+        /// </summary>
+        ValueTask<SigningSession> ExpireSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }
