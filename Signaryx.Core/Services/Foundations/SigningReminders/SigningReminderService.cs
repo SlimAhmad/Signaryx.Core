@@ -29,6 +29,7 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningReminder(signingReminder);
 
             await this.signingReminderSenderBroker.SendSigningReminderAsync(
