@@ -12,5 +12,9 @@ namespace Signaryx.Core.Services.Foundations.Codes
     {
         ValueTask<string> GenerateCodeAsync(
             CancellationToken cancellationToken = default);
+
+        ValueTask<string> HashCodeAsync(
+            string code,
+            CancellationToken cancellationToken = default);
     }
 }
