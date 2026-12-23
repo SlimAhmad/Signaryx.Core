@@ -68,5 +68,13 @@ namespace Signaryx.DocuSeal
                 throw new InvalidDocuSealRequestException(message: "Everyone already signed this submission.");
             }
         }
+
+        private static void ValidateSubmissionIsCompleted(Submission submission)
+        {
+            if (submission.Status != CompletedStatus)
+            {
+                throw new InvalidDocuSealRequestException(message: "Submission is not completed yet.");
+            }
+        }
     }
 }

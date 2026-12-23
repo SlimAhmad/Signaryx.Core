@@ -123,6 +123,8 @@ namespace Signaryx.DocuSeal
             cancellationToken.ThrowIfCancellationRequested();
             ValidateReference(reference);
             DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
+            Submission submission = await RetrieveSubmissionAsync(account, reference, cancellationToken);
+            ValidateSubmissionIsCompleted(submission);
 
             SubmissionDocuments submissionDocuments = await SendAsync<SubmissionDocuments>(
                 account,
