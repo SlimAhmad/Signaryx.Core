@@ -32,6 +32,15 @@ namespace Signaryx.Avalonia.Services.Foundations.DocumentPages
         public ValueTask<List<DocumentPage>> RetrieveDocumentPagesAsync(
             byte[] document,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateDocument(document);
+
+            List<byte[]> images =
+                await this.pdfBroker.RenderPagesAsync(document, PageWidth, cancellationToken);
+
+            return images.Select((image, index) => new DocumentPage { Number = index + 1, Image = image }).ToList();
+        }, cancellationToken);
     }
 }
