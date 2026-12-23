@@ -1,0 +1,19 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+
+namespace Signaryx.Core.Services.Orchestrations.SigningCodes
+{
+    internal interface ISigningCodeOrchestrationService
+    {
+        ValueTask<DateTimeOffset> SendSigningCodeAsync(
+            Participant participant,
+            CancellationToken cancellationToken = default);
+    }
+}
