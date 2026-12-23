@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -31,5 +32,13 @@ namespace Signaryx.Core.Brokers.Storages
             SigningSession storageSigningSession,
             CancellationToken cancellationToken = default) =>
             await UpdateAsync(signingSession, storageSigningSession, cancellationToken);
+
+        public async ValueTask<List<SigningSession>> SelectSigningSessionsByStatusAsync(
+            Guid tenantId,
+            SigningSessionStatus status,
+            CancellationToken cancellationToken = default) =>
+            await SelectAllAsync<SigningSession>(
+                signingSession => signingSession.TenantId == tenantId && signingSession.Status == status,
+                cancellationToken);
     }
 }
