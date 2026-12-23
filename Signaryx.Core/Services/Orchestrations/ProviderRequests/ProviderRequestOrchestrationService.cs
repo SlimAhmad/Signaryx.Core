@@ -165,5 +165,32 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             return await this.providerRequestService.ModifyProviderRequestAsync(
                 providerRequest, cancellationToken);
         }
+
+        public ValueTask<SigningReport> RetrieveSigningReportAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ProviderRequest providerRequest =
+                await RetrieveSentProviderRequestAsync(signingSessionId, cancellationToken);
+
+            return await this.signingRequestService.RetrieveSigningReportAsync(
+                providerRequest.TenantId, providerRequest.Reference, cancellationToken);
+        }, cancellationToken);
+
+        private async ValueTask<ProviderRequest> RetrieveSentProviderRequestAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken)
+        {
+            ProviderRequest providerRequest =
+                await this.providerRequestService.RetrieveProviderRequestByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            await ValidateProviderAsync(providerRequest.ProviderName, cancellationToken);
+            ValidateIsSent(providerRequest);
+
+            return providerRequest;
+        }
     }
 }

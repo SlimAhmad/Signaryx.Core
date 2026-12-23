@@ -52,6 +52,19 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             Message = "Is being sent, try again in 2 minutes"
         };
 
+        private static void ValidateIsSent(ProviderRequest providerRequest)
+        {
+            Validate(
+                (Rule: IsNotSent(providerRequest.Reference),
+                Parameter: nameof(ProviderRequest.Reference)));
+        }
+
+        private static dynamic IsNotSent(string reference) => new
+        {
+            Condition = reference is null,
+            Message = "Sending did not finish, send the request again"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidProviderRequestOrchestrationException =

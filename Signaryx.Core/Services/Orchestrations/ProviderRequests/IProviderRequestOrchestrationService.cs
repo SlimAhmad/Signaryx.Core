@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +18,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             string providerName,
             SigningRequest signingRequest,
             Stream content,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<SigningReport> RetrieveSigningReportAsync(
+            Guid signingSessionId,
             CancellationToken cancellationToken = default);
     }
 }
