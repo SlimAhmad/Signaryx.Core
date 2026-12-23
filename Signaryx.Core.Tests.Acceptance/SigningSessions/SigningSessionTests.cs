@@ -77,10 +77,20 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 await signaryxClient.SigningSessions.RetrieveAuditTrailAsync(
                     signingSession.TenantId, signingSession.Id, cancellationToken);
 
+            List<Participant> signedParticipants =
+                await signaryxClient.SigningSessions.RetrieveParticipantsAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken);
+
             // then
             partlySignedSession.Status.Should().Be(SigningSessionStatus.InProgress);
             completedSession.Status.Should().Be(SigningSessionStatus.Completed);
             repeatedSession.Status.Should().Be(SigningSessionStatus.Completed);
+
+            signedParticipants.Select(participant => (participant.Id, participant.Status)).Should().BeEquivalentTo(
+                [
+                    (participants[0].Id, ParticipantStatus.Signed),
+                    (participants[1].Id, ParticipantStatus.Signed)
+                ]);
 
             auditTrail.Select(auditEvent => (auditEvent.Type, auditEvent.ParticipantId)).Should().Equal(
                 (AuditEventType.SessionCreated, null),
