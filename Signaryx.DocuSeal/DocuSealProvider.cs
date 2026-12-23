@@ -232,7 +232,8 @@ namespace Signaryx.DocuSeal
                 "declined" => SigningReportStatus.Declined,
                 _ when submission.ArchivedAt is not null => SigningReportStatus.Cancelled,
                 "expired" => SigningReportStatus.Expired,
-                _ => SigningReportStatus.InProgress
+                "pending" => SigningReportStatus.InProgress,
+                _ => throw new FailedDocuSealException(message: "DocuSeal returned an unknown status.")
             };
         }
 
