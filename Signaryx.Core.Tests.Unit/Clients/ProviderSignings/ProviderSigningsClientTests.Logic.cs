@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
+using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -73,6 +74,38 @@ namespace Signaryx.Core.Tests.Unit.Clients.ProviderSignings
             this.providerSigningCoordinationServiceMock.Verify(service =>
                 service.RefreshSigningSessionAsync(
                     inputTenantId, inputSigningSessionId, randomCancellationToken),
+                        Times.Once);
+
+            this.providerSigningCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldProcessSigningWebhookAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            var inputSigningWebhook = new SigningWebhook();
+            var expectedSigningSession = new SigningSession();
+
+            this.providerSigningCoordinationServiceMock.Setup(service =>
+                service.ProcessSigningWebhookAsync(
+                    inputTenantId, inputSigningWebhook, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.providerSigningsClient.ProcessSigningWebhookAsync(
+                    inputTenantId, inputSigningWebhook, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.providerSigningCoordinationServiceMock.Verify(service =>
+                service.ProcessSigningWebhookAsync(
+                    inputTenantId, inputSigningWebhook, randomCancellationToken),
                         Times.Once);
 
             this.providerSigningCoordinationServiceMock.VerifyNoOtherCalls();
