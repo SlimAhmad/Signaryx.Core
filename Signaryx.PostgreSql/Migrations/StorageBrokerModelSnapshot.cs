@@ -241,6 +241,39 @@ namespace Signaryx.PostgreSql.Migrations
                     b.ToTable("Participants", (string)null);
                 });
 
+            modelBuilder.Entity("Signaryx.Core.Models.Services.Foundations.ProviderRequests.ProviderRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("ProviderName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedDate")
+                        .IsConcurrencyToken()
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ProviderRequests", (string)null);
+                });
+
             modelBuilder.Entity("Signaryx.Core.Models.Services.Foundations.SignatureFields.SignatureField", b =>
                 {
                     b.Property<Guid>("Id")
