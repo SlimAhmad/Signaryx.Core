@@ -40,8 +40,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
         public ProviderSigningCoordinationServiceTests()
         {
             this.documentOrchestrationServiceMock = new Mock<IDocumentOrchestrationService>(MockBehavior.Strict);
-            this.signingSessionOrchestrationServiceMock = new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
-            this.providerRequestOrchestrationServiceMock = new Mock<IProviderRequestOrchestrationService>(MockBehavior.Strict);
+            this.signingSessionOrchestrationServiceMock =
+                new Mock<ISigningSessionOrchestrationService>(MockBehavior.Strict);
+            this.providerRequestOrchestrationServiceMock =
+                new Mock<IProviderRequestOrchestrationService>(MockBehavior.Strict);
             this.dateTimeBrokerMock = new Mock<IDateTimeBroker>();
             this.loggingBrokerMock = new Mock<ILoggingBroker>();
 
