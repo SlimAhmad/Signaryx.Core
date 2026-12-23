@@ -1,0 +1,39 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Signaryx.Abstractions.SigningProviders;
+
+namespace Signaryx.Core.Tests.Acceptance.DocuSeals
+{
+    public partial class DocuSealProviderTests
+    {
+        [Fact]
+        public async Task ShouldReadSigningWebhookAsync()
+        {
+            // given
+            SigningRequest signingRequest = CreateSigningRequest(signingOrders: 1);
+            string reference = await SendAsync(signingRequest);
+
+            SigningWebhook formWebhook = this.docuSealServerBroker.CreateFormWebhook(
+                reference, signingRequest.Signers[0].ParticipantId);
+
+            SigningWebhook submissionWebhook = this.docuSealServerBroker.CreateSubmissionWebhook(reference);
+
+            // when
+            Guid? formSessionId = await this.signingProvider.ReadSigningWebhookAsync(
+                signingRequest.TenantId, formWebhook, TestToken);
+
+            Guid? submissionSessionId = await this.signingProvider.ReadSigningWebhookAsync(
+                signingRequest.TenantId, submissionWebhook, TestToken);
+
+            // then
+            formSessionId.Should().Be(signingRequest.SigningSessionId);
+            submissionSessionId.Should().Be(signingRequest.SigningSessionId);
+        }
+    }
+}
