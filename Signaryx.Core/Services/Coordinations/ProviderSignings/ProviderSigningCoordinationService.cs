@@ -233,6 +233,8 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
 
+            ValidateHasProvider(signingSession);
+
             // The vendor goes first: it refuses when everyone already answered.
             await this.providerRequestOrchestrationService.CancelSigningRequestAsync(
                 signingSession.Id, cancellationToken);
