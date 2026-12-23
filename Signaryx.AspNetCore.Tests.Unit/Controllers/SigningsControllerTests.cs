@@ -22,6 +22,7 @@ using Signaryx.AspNetCore.Services.Orchestrations.Signings;
 using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
 using Xeptions;
 
 namespace Signaryx.AspNetCore.Tests.Unit.Controllers
@@ -69,6 +70,14 @@ namespace Signaryx.AspNetCore.Tests.Unit.Controllers
                 {
                     new SigningOrchestrationDependencyValidationException(
                         "Invalid.", new NotFoundSigningSessionException("Not found.")), 404
+                },
+                {
+                    new SigningOrchestrationDependencyValidationException(
+                        "Invalid.", new NotFoundDocumentException("Not found.")), 404
+                },
+                {
+                    new SigningOrchestrationDependencyValidationException(
+                        "Invalid.", new NotFoundParticipantProcessingException("Not found.")), 404
                 },
                 {
                     new SigningOrchestrationDependencyValidationException(
