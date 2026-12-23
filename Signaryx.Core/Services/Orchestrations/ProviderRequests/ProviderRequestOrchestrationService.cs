@@ -192,5 +192,29 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
 
             return providerRequest;
         }
+
+        public ValueTask<ProviderRequest> CancelSigningRequestAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                ProviderRequest providerRequest =
+                    await RetrieveSentProviderRequestAsync(signingSessionId, cancellationToken);
+
+                await this.signingRequestService.CancelSigningRequestAsync(
+                    providerRequest.TenantId, providerRequest.Reference, cancellationToken);
+
+                return providerRequest;
+            }
+            catch (ProviderRequestValidationException providerRequestValidationException)
+                when (providerRequestValidationException.InnerException is NotFoundProviderRequestException)
+            {
+                // The session was never sent, so the vendor has nothing to cancel.
+                return null;
+            }
+        }, cancellationToken);
     }
 }
