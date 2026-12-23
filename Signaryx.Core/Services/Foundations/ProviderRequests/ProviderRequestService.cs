@@ -41,12 +41,15 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 providerRequest, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<ProviderRequest> RetrieveProviderRequestByIdAsync(
+        public ValueTask<ProviderRequest> RetrieveProviderRequestByIdAsync(
             Guid providerRequestId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateProviderRequestId(providerRequestId);
+
             return await this.storageBroker.SelectProviderRequestByIdAsync(
                 providerRequestId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
