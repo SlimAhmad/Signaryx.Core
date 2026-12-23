@@ -101,6 +101,32 @@ namespace Signaryx.Maui.Tests.Unit.Views.Components
         }
 
         [Fact]
+        public void ShouldBlockSignPanelWithoutDisablingNameBoxWhileSigning()
+        {
+            // given
+            var signingSource = new TaskCompletionSource<SigningView>();
+            RenderState(SigningViewState.Signing, requiresCode: true);
+            bool isBlockedBefore = Find<VerticalStackLayout>("SignPanel").InputTransparent;
+
+            this.serviceMock.Setup(service =>
+                service.SignDocumentAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
+                    .Returns(new ValueTask<SigningView>(signingSource.Task));
+
+            Find<Entry>("NameBox").Text = "Ada Obi";
+
+            // when
+            Click("SignButton");
+
+            // then
+            isBlockedBefore.Should().BeFalse();
+            Find<VerticalStackLayout>("SignPanel").InputTransparent.Should().BeTrue();
+            Find<Entry>("NameBox").IsEnabled.Should().BeTrue();
+            Find<Button>("ClearButton").IsEnabled.Should().BeFalse();
+            Find<Button>("DeclineButton").IsEnabled.Should().BeFalse();
+            Find<Button>("NewCodeButton").IsEnabled.Should().BeFalse();
+        }
+
+        [Fact]
         public void ShouldConfirmCodeBeforeSigning()
         {
             // given
