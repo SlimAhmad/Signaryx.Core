@@ -6,6 +6,7 @@
 using System;
 using System.Data.Common;
 using System.Linq.Expressions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
@@ -66,6 +67,24 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
                 .OnProperty(providerRequest => providerRequest.Reference).IgnoreIt();
 
             return filler;
+        }
+
+        private static ProviderRequest CreateRandomModifiedProviderRequest(DateTimeOffset modifiedDate)
+        {
+            ProviderRequest providerRequest = CreateRandomProviderRequest(modifiedDate.AddDays(-1));
+            providerRequest.Reference = "42";
+            providerRequest.UpdatedDate = modifiedDate;
+
+            return providerRequest;
+        }
+
+        private static ProviderRequest CreateStorageProviderRequest(ProviderRequest modifiedProviderRequest)
+        {
+            ProviderRequest storageProviderRequest = modifiedProviderRequest.DeepClone();
+            storageProviderRequest.Reference = null;
+            storageProviderRequest.UpdatedDate = storageProviderRequest.CreatedDate;
+
+            return storageProviderRequest;
         }
     }
 }

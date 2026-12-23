@@ -57,5 +57,10 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
 
             return maybeProviderRequest;
         }, cancellationToken);
+
+        public ValueTask<ProviderRequest> ModifyProviderRequestAsync(
+            ProviderRequest providerRequest,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

@@ -19,5 +19,9 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         ValueTask<ProviderRequest> RetrieveProviderRequestByIdAsync(
             Guid providerRequestId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<ProviderRequest> ModifyProviderRequestAsync(
+            ProviderRequest providerRequest,
+            CancellationToken cancellationToken = default);
     }
 }
