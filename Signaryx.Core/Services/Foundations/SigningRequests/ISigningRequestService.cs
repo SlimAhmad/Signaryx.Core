@@ -16,5 +16,8 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             SigningRequest signingRequest,
             Stream content,
             CancellationToken cancellationToken = default);
+
+        ValueTask<string> RetrieveProviderNameAsync(
+            CancellationToken cancellationToken = default);
     }
 }
