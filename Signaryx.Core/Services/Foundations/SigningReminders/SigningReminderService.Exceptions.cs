@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSigningReminderException);
             }
+            catch (InvalidSigningReminderException invalidSigningReminderException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSigningReminderException);
+            }
         }
 
         private async ValueTask<SigningReminderValidationException>
