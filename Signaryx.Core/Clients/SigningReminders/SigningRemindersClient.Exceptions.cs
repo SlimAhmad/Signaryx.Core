@@ -30,12 +30,27 @@ namespace Signaryx.Core.Clients.SigningReminders
             {
                 throw CreateValidationException(signingReminderOrchestrationDependencyValidationException);
             }
+            catch (SigningReminderOrchestrationDependencyException signingReminderOrchestrationDependencyException)
+            {
+                throw CreateDependencyException(signingReminderOrchestrationDependencyException);
+            }
+            catch (SigningReminderOrchestrationServiceException signingReminderOrchestrationServiceException)
+            {
+                throw CreateDependencyException(signingReminderOrchestrationServiceException);
+            }
         }
 
         private static SigningReminderClientValidationException CreateValidationException(Xeption exception)
         {
             return new SigningReminderClientValidationException(
                 message: "Signing reminder client validation error occurred, fix the errors and try again.",
+                innerException: exception.InnerException as Xeption);
+        }
+
+        private static SigningReminderClientDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new SigningReminderClientDependencyException(
+                message: "Signing reminder client dependency error occurred, contact support.",
                 innerException: exception.InnerException as Xeption);
         }
     }
