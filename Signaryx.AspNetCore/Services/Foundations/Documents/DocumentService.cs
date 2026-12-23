@@ -26,38 +26,58 @@ namespace Signaryx.AspNetCore.Services.Foundations.Documents
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Document> RetrieveDocumentByIdAsync(
+        public ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate((Rule: IsInvalid(documentId), Parameter: nameof(documentId)));
+
             return await this.signaryxBroker.RetrieveDocumentByIdAsync(
                 documentId, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Stream> RetrieveDocumentContentAsync(
+        public ValueTask<Stream> RetrieveDocumentContentAsync(
             Document document,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateDocumentIsNotNull(document);
+
             return await this.signaryxBroker.RetrieveDocumentContentAsync(
                 document, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Document> AddSignedDocumentAsync(
+        public ValueTask<Document> AddSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)));
+
             return await this.signaryxBroker.CreateSignedDocumentAsync(
                 tenantId, signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Document> AddProviderSignedDocumentAsync(
+        public ValueTask<Document> AddProviderSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)));
+
             return await this.signaryxBroker.CreateProviderSignedDocumentAsync(
                 tenantId, signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
