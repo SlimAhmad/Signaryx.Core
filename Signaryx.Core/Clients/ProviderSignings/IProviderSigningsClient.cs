@@ -54,5 +54,15 @@ namespace Signaryx.Core.Clients.ProviderSignings
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Finds the vendor's page on which one participant signs, so that an app can open it. Give the address only
+        /// to that participant, because whoever has it can sign for them.
+        /// </summary>
+        ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default);
     }
 }
