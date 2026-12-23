@@ -179,7 +179,8 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - A `SignatureField` is a place where one participant's signature is drawn: a page, and a position and size as
   fractions of the page. A participant can have several, or none.
 - Creating a session tries every field on the real PDF with a blank image. A missing page, or a file that can't be
-  stamped, is found before anyone is asked to sign.
+  stamped, is found before anyone is asked to sign. This also protects sessions that a vendor handles: DocuSeal itself
+  accepts a field on a missing page, and then completes without a visible signature.
 - Fields are saved after the session, and only while it is Created. If creating a session fails, repeat the request
   before starting the session, because its fields may be missing.
 - Signing tries the participant's image on the real PDF, records the signature, then saves the image in the

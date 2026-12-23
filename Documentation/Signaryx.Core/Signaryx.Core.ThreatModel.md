@@ -67,8 +67,6 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - A one-time code proves access to a mailbox or a phone, not the identity of a person.
 - For a signing vendor, the dates in the audit trail say when Signaryx learned of a signature. The vendor's own audit
   trail is not stored.
-- DocuSeal accepts a signature field on a page that the document doesn't have. The session then completes without a
-  visible signature.
 - A download from the signing vendor has no size limit.
 - `Signaryx.Pdf` relies on PDFsharp and SimpleSign to read untrusted PDFs. SimpleSign is new, so follow its updates.
 - Never tried: webhooks from a real DocuSeal account, a public timestamp server, and a certificate from a public issuer.
