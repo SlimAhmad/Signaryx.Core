@@ -352,5 +352,72 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnConfirmIfCodeHasTooManyAttemptsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Guid someParticipantId = Guid.NewGuid();
+            string someCode = GetRandomString();
+            SigningCode invalidSigningCode = CreateSigningCode(randomDateTimeOffset.AddMinutes(-5));
+            invalidSigningCode.FailedAttempts = 5;
+            SigningCode olderSigningCode = CreateSigningCode(randomDateTimeOffset.AddMinutes(-9));
+            List<SigningCode> retrievedSigningCodes = [olderSigningCode, invalidSigningCode];
+
+            var invalidSigningCodeOrchestrationException =
+                new InvalidSigningCodeOrchestrationException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            invalidSigningCodeOrchestrationException.AddData(
+                key: "code",
+                values: "Ask for a new code");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SigningCodeOrchestrationValidationException(
+                    message: "Signing code orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeOrchestrationException);
+
+            this.signingCodeServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningCodesByParticipantIdAsync(someParticipantId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningCodes);
+
+            this.dateTimeBrokerMock.InSequence(sequence).Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            // when
+            ValueTask<SigningCode> confirmSigningCodeTask =
+                this.signingCodeOrchestrationService.ConfirmSigningCodeAsync(
+                    someParticipantId, someCode, randomCancellationToken);
+
+            SigningCodeOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningCodeOrchestrationValidationException>(
+                    confirmSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingCodeServiceMock.Verify(service =>
+                service.RetrieveSigningCodesByParticipantIdAsync(someParticipantId, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
