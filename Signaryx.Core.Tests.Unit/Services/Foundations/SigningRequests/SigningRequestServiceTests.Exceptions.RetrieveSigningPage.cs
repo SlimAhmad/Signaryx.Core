@@ -77,7 +77,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
         }
 
         [Fact]
-        public async Task ShouldThrowDependencyExceptionOnRetrieveSigningPageIfProviderDependencyErrorOccursAndLogItAsync()
+        public async Task
+            ShouldThrowDependencyExceptionOnRetrieveSigningPageIfProviderDependencyErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
