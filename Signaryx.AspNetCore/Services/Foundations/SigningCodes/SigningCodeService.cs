@@ -26,21 +26,30 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningCodes
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<DateTimeOffset> AddSigningCodeAsync(
+        public ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             return await this.signaryxBroker.SendSigningCodeAsync(
                 signingAction, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Participant> ConfirmSigningCodeAsync(
+        public ValueTask<Participant> ConfirmSigningCodeAsync(
             SigningAction signingAction,
             string code,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+            Validate((Rule: IsInvalid(code), Parameter: nameof(code)));
+
             return await this.signaryxBroker.ConfirmSigningCodeAsync(
                 signingAction, code, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
