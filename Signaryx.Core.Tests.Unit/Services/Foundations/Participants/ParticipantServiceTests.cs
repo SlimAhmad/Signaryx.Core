@@ -101,5 +101,14 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Participants
 
             return participant;
         }
+
+        private static Participant CreateRandomRemindedParticipant(DateTimeOffset remindedDate)
+        {
+            Participant participant = CreateRandomParticipant(remindedDate.AddDays(-9));
+            participant.ConfirmedDate = remindedDate.AddDays(-5);
+            participant.RemindedDate = remindedDate;
+
+            return participant;
+        }
     }
 }
