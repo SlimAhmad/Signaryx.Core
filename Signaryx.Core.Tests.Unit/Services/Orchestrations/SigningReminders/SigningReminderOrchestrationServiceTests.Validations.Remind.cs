@@ -191,5 +191,68 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnRemindIfSigningSessionIsExpiredAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningSession retrievedSigningSession = CreateSigningSession(randomDateTimeOffset.AddDays(-2));
+            retrievedSigningSession.ExpirationDate = randomDateTimeOffset;
+            Guid someTenantId = retrievedSigningSession.TenantId;
+            Guid someSigningSessionId = retrievedSigningSession.Id;
+
+            var invalidSigningReminderOrchestrationException =
+                new InvalidSigningReminderOrchestrationException(
+                    message: "Signing reminder is invalid, fix the errors and try again.");
+
+            invalidSigningReminderOrchestrationException.AddData(
+                key: nameof(SigningSession.ExpirationDate),
+                values: "Signing session is expired");
+
+            var expectedException =
+                new SigningReminderOrchestrationValidationException(
+                    message: "Signing reminder orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningReminderOrchestrationException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.signingSessionServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingReminderOrchestrationService.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SigningReminderOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningReminderOrchestrationValidationException>(
+                    remindSignersTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
