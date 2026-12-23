@@ -47,5 +47,29 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             actualSignersException.SameExceptionAs(expectedSignersException).Should().BeTrue();
             actualFieldsException.SameExceptionAs(expectedSignersException).Should().BeTrue();
         }
+
+        [Theory]
+        [InlineData(HttpStatusCode.BadRequest)]
+        [InlineData(HttpStatusCode.NotFound)]
+        [InlineData(HttpStatusCode.UnprocessableEntity)]
+        public async Task ShouldThrowValidationExceptionOnSendIfDocuSealRefusesRequestAsync(
+            HttpStatusCode statusCode)
+        {
+            // given
+            string longError = "email is invalid" + new string('.', count: 1000);
+            string expectedError = longError[..300];
+            this.docuSealServerBroker.NextFailure = (statusCode, longError);
+
+            var expectedException = CreateValidationException(
+                new InvalidDocuSealRequestException(
+                    message: $"DocuSeal refused the request: {expectedError}"));
+
+            // when
+            var actualException = await Assert.ThrowsAsync<SigningProviderValidationException>(
+                () => SendAsync(CreateSigningRequest(signingOrders: 1)));
+
+            // then
+            actualException.SameExceptionAs(expectedException).Should().BeTrue();
+        }
     }
 }
