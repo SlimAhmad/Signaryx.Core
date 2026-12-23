@@ -30,6 +30,7 @@ namespace Signaryx.DocuSeal
         /// </exception>
         public DocuSealProvider(DocuSealAccount docuSealAccount)
         {
+            ValidateAccount(docuSealAccount);
             this.retrieveAccountAsync = (_, _) => ValueTask.FromResult(docuSealAccount);
         }
 
