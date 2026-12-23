@@ -34,17 +34,31 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         private readonly ConcurrentBag<byte[]> revokedSerialNumbers = new();
 
         public CertificateAuthorityBroker()
+            : this(timestampLifetime: TimeSpan.FromDays(20))
+        { }
+
+        private CertificateAuthorityBroker(TimeSpan timestampLifetime)
         {
             (this.httpListener, this.address) = StartListener();
             this.RootCertificate = CreateRootCertificate();
-            this.timestampCertificate = IssueCertificate("Test Timestamp Server", TimeStamping);
+
+            this.timestampCertificate = IssueCertificate(
+                "Test Timestamp Server",
+                TimeStamping,
+                expiryDate: DateTimeOffset.UtcNow + timestampLifetime);
+
             _ = AnswerRequestsAsync();
         }
+
+        // A test fixture may have only one public constructor.
+        public static CertificateAuthorityBroker CreateWithTimestampLifetime(TimeSpan timestampLifetime) =>
+            new CertificateAuthorityBroker(timestampLifetime);
 
         public X509Certificate2 RootCertificate { get; }
         public int RequestCount { get; private set; }
         public Uri Address => new Uri(this.address);
         public Uri TimestampServer => new Uri(this.address + "timestamps");
+        public DateTimeOffset TimestampExpiryDate => this.timestampCertificate.NotAfter;
 
         public X509Certificate2 IssueCertificate(string name) =>
             IssueCertificate(name, DigitalSignature);
