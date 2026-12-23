@@ -3,7 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-namespace Signaryx.Pdf.Models.Seals
+namespace Signaryx.Abstractions.Pdfs
 {
     public enum PdfSealLevel
     {

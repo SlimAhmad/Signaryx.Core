@@ -11,12 +11,11 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.Pdfs.Exceptions;
-using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Fact]
         public async Task ShouldThrowDependencyExceptionOnSealIfThereIsNoCertificateAsync()
@@ -26,7 +25,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 TestContext.Current.CancellationToken;
 
             using var content = new MemoryStream(CreatePdf());
-            var sealingPdfEngine = new PdfEngine();
+            IPdfEngine sealingPdfEngine = CreatePdfEngine();
 
             // when
             ValueTask<Stream> sealPdfTask =
@@ -53,7 +52,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             using X509Certificate2 expiredCertificate =
                 this.certificateAuthorityBroker.IssueExpiredCertificate("Acme");
 
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine(certificate: expiredCertificate);
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine(certificate: expiredCertificate);
 
             // when
             ValueTask<Stream> sealPdfTask =
@@ -78,7 +77,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             using var content = new MemoryStream(CreatePdf());
 
             // Nothing listens on this port, and a seal without its timestamp must not be returned.
-            PdfEngine sealingPdfEngine =
+            IPdfEngine sealingPdfEngine =
                 CreateSealingPdfEngine(timestampServer: new Uri("http://127.0.0.1:1/timestamps"));
 
             // when
@@ -108,7 +107,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             using X509Certificate2 otherCertificate =
                 this.certificateAuthorityBroker.IssueCertificate("Someone Else");
 
-            PdfEngine sealingPdfEngine =
+            IPdfEngine sealingPdfEngine =
                 CreateSealingPdfEngine(certificate: certificate, key: new VaultKey(otherCertificate));
 
             // when
@@ -129,7 +128,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             // given
             var cancelledToken = new CancellationToken(canceled: true);
             using var content = new MemoryStream(CreatePdf());
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine();
 
             // when
             ValueTask<Stream> sealPdfTask =

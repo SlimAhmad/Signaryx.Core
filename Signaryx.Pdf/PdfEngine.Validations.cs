@@ -10,8 +10,7 @@ using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
-using Signaryx.Pdf.Models.Exceptions;
-using Signaryx.Pdf.Models.Seals;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 using SimpleSign.PAdES.Inspection;
 using SimpleSign.PAdES.Signing;
 

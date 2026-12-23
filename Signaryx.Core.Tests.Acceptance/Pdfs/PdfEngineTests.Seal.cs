@@ -10,13 +10,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Signaryx.Abstractions.Pdfs;
+using Signaryx.Core.Tests.Acceptance.Brokers;
 using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Seals;
 using SimpleSign.PAdES.Signing;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Theory]
         [InlineData(PdfSealLevel.Basic, false)]
@@ -30,7 +30,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             byte[] pdf = CreatePdf();
             using var content = new MemoryStream(pdf);
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine(level);
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine(level);
 
             // when
             await using Stream sealedPdf =
@@ -58,7 +58,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine();
 
             // when
             bool actualAnswerWithCertificate =
@@ -87,7 +87,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             using X509Certificate2 certificateWithoutKey =
                 X509CertificateLoader.LoadCertificate(certificate.RawData);
 
-            PdfEngine sealingPdfEngine =
+            IPdfEngine sealingPdfEngine =
                 CreateSealingPdfEngine(certificate: certificateWithoutKey, key: new VaultKey(certificate));
 
             // when
@@ -111,9 +111,10 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             CancellationToken cancellationToken =
                 TestContext.Current.CancellationToken;
 
-            byte[] signedPdf = await SignPdfAsync(CreatePdf(), earlierLevel, cancellationToken);
+            Assert.SkipUnless(CanSealSignedPdfs, "This engine can't seal a signed PDF without a license key.");
+            byte[] signedPdf = await SignPdfAsync(CreatePdf(), earlierLevel, cancellationToken: cancellationToken);
             using var content = new MemoryStream(signedPdf);
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine();
 
             // when
             await using Stream sealedPdf =
@@ -125,6 +126,109 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             actualPdfSignatures.Should().HaveCount(2)
                 .And.OnlyContain(pdfSignature => pdfSignature.Status == PdfSignatureStatus.Valid);
+        }
+
+        [Fact]
+        public async Task ShouldSealPdfForLongTermWithTimestampFromOtherAuthorityAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+            using var otherAuthorityBroker = new CertificateAuthorityBroker();
+
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine(
+                PdfSealLevel.LongTerm,
+                timestampServer: otherAuthorityBroker.TimestampServer,
+                timestampRootCertificate: otherAuthorityBroker.RootCertificate);
+
+            IPdfEngine checkingPdfEngine = CreatePdfEngine(
+                checkOptions: new PdfCheckOptions
+                {
+                    TrustedRoots =
+                    [
+                        this.certificateAuthorityBroker.RootCertificate,
+                        otherAuthorityBroker.RootCertificate
+                    ],
+                    PrivateAddresses =
+                    [
+                        this.certificateAuthorityBroker.Address,
+                        otherAuthorityBroker.Address
+                    ]
+                });
+
+            // when
+            await using Stream sealedPdf =
+                await sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            // then
+            List<PdfSignature> actualPdfSignatures =
+                await checkingPdfEngine.CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
+
+            PdfSignature actualPdfSignature =
+                actualPdfSignatures.Should().ContainSingle().Subject;
+
+            actualPdfSignature.Status.Should().Be(PdfSignatureStatus.Valid);
+            actualPdfSignature.HasTrustedTimestamp.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ShouldSealPdfWithEllipticCurveKeyAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+
+            using X509Certificate2 certificate =
+                this.certificateAuthorityBroker.IssueEllipticCurveCertificate("Acme");
+
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine(certificate: certificate);
+
+            // when
+            await using Stream sealedPdf =
+                await sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            // then
+            List<PdfSignature> actualPdfSignatures =
+                await CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
+
+            actualPdfSignatures.Should().ContainSingle()
+                .Which.Status.Should().Be(PdfSignatureStatus.Valid);
+        }
+
+        [Fact]
+        public async Task ShouldSealPdfThatOtherLibrariesAcceptAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine(PdfSealLevel.LongTerm);
+
+            var otherPdfEngine = new PdfEngine(
+                checkOptions: new PdfCheckOptions
+                {
+                    TrustedRoots = [this.certificateAuthorityBroker.RootCertificate],
+                    PrivateAddresses = [this.certificateAuthorityBroker.Address]
+                });
+
+            // when
+            await using Stream sealedPdf =
+                await sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            // then
+            List<PdfSignature> actualPdfSignatures =
+                await otherPdfEngine.CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
+
+            PdfSignature actualPdfSignature =
+                actualPdfSignatures.Should().ContainSingle().Subject;
+
+            actualPdfSignature.Status.Should().Be(PdfSignatureStatus.Valid);
+            actualPdfSignature.HasTrustedTimestamp.Should().BeTrue();
         }
     }
 }

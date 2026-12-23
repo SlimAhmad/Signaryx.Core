@@ -9,13 +9,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Signaryx.Abstractions.Pdfs;
-using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Exceptions;
-using Signaryx.Pdf.Models.Seals;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Fact]
         public void ShouldThrowInvalidPdfSealOptionsExceptionIfSealOptionsAreInvalid()
@@ -32,7 +30,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             // when
             InvalidPdfSealOptionsException actualException =
-                Assert.Throws<InvalidPdfSealOptionsException>(() => new PdfEngine(invalidSealOptions));
+                Assert.Throws<InvalidPdfSealOptionsException>(() => CreatePdfEngine(invalidSealOptions));
 
             // then
             actualException.Message.Should()
@@ -69,7 +67,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
 
             // when
             InvalidPdfSealOptionsException actualException =
-                Assert.Throws<InvalidPdfSealOptionsException>(() => new PdfEngine(invalidSealOptions));
+                Assert.Throws<InvalidPdfSealOptionsException>(() => CreatePdfEngine(invalidSealOptions));
 
             // then
             actualException.Data.Keys.Should().BeEquivalentTo(

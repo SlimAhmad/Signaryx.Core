@@ -6,7 +6,7 @@
 using System;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.Pdfs.Exceptions;
-using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 using Xeptions;
 
 namespace Signaryx.Pdf

@@ -5,7 +5,7 @@
 
 using Xeptions;
 
-namespace Signaryx.Pdf.Models.Exceptions
+namespace Signaryx.Abstractions.Pdfs.Exceptions.Engines
 {
     public class InvalidPdfSealOptionsException : Xeption
     {

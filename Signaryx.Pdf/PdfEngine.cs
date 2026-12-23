@@ -14,9 +14,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Signaryx.Abstractions.Pdfs;
-using Signaryx.Pdf.Models.Checks;
-using Signaryx.Pdf.Models.Exceptions;
-using Signaryx.Pdf.Models.Seals;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 using SimpleSign.Core.Http;
 
 namespace Signaryx.Pdf

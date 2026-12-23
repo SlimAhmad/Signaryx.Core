@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Concurrent;
 using System.Formats.Asn1;
 using System.IO;
 using System.Net;
@@ -30,6 +31,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         private readonly HttpListener httpListener;
         private readonly X509Certificate2 timestampCertificate;
         private readonly string address;
+        private readonly ConcurrentBag<byte[]> revokedSerialNumbers = new();
 
         public CertificateAuthorityBroker()
         {
@@ -40,6 +42,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         }
 
         public X509Certificate2 RootCertificate { get; }
+        public int RequestCount { get; private set; }
         public Uri Address => new Uri(this.address);
         public Uri TimestampServer => new Uri(this.address + "timestamps");
 
@@ -48,6 +51,28 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         public X509Certificate2 IssueExpiredCertificate(string name) =>
             IssueCertificate(name, DigitalSignature, expiryDate: DateTimeOffset.UtcNow.AddDays(-1));
+
+        public X509Certificate2 IssueCertificate(string name, TimeSpan lifetime) =>
+            IssueCertificate(name, DigitalSignature, expiryDate: DateTimeOffset.UtcNow + lifetime);
+
+        public X509Certificate2 IssueEllipticCurveCertificate(string name)
+        {
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            var request = new CertificateRequest($"CN={name}", key, HashAlgorithmName.SHA256);
+
+            using X509Certificate2 certificate =
+                IssueCertificate(request, DigitalSignature, expiryDate: null);
+
+            return certificate.CopyWithPrivateKey(key);
+        }
+
+        public X509Certificate2 IssueRevokedCertificate(string name)
+        {
+            X509Certificate2 certificate = IssueCertificate(name);
+            this.revokedSerialNumbers.Add(certificate.SerialNumberBytes.ToArray());
+
+            return certificate;
+        }
 
         public void Dispose()
         {
@@ -59,7 +84,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         private static X509Certificate2 CreateRootCertificate()
         {
             using var key = RSA.Create(keySizeInBits: 2048);
-            CertificateRequest request = CreateRequest("Test Root", key);
+            CertificateRequest request = CreateRequest($"Test Root {Guid.NewGuid():N}", key);
 
             request.CertificateExtensions.Add(
                 new X509BasicConstraintsExtension(
@@ -84,8 +109,18 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             DateTimeOffset? expiryDate = null)
         {
             using var key = RSA.Create(keySizeInBits: 2048);
-            CertificateRequest request = CreateRequest(name, key);
 
+            using X509Certificate2 certificate =
+                IssueCertificate(CreateRequest(name, key), purpose, expiryDate);
+
+            return certificate.CopyWithPrivateKey(key);
+        }
+
+        private X509Certificate2 IssueCertificate(
+            CertificateRequest request,
+            string purpose,
+            DateTimeOffset? expiryDate)
+        {
             request.CertificateExtensions.Add(
                 new X509KeyUsageExtension(
                     purpose == TimeStamping
@@ -108,13 +143,14 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 CertificateRevocationListBuilder.BuildCrlDistributionPointExtension(
                     [this.address + "revoked.crl"]));
 
-            using X509Certificate2 certificate = request.Create(
-                this.RootCertificate,
+            return request.Create(
+                this.RootCertificate.SubjectName,
+                X509SignatureGenerator.CreateForRSA(
+                    this.RootCertificate.GetRSAPrivateKey(),
+                    RSASignaturePadding.Pkcs1),
                 notBefore: DateTimeOffset.UtcNow.AddDays(-20),
                 notAfter: expiryDate ?? DateTimeOffset.UtcNow.AddDays(20),
                 serialNumber: RandomNumberGenerator.GetBytes(count: 8));
-
-            return certificate.CopyWithPrivateKey(key);
         }
 
         private static CertificateRequest CreateRequest(string name, RSA key)
@@ -135,6 +171,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 try
                 {
                     HttpListenerContext context = await this.httpListener.GetContextAsync();
+                    RequestCount++;
 
                     byte[] answer = context.Request.HttpMethod == HttpMethod.Post.Method
                         ? await CreateTimestampAsync(context.Request.InputStream)
@@ -156,7 +193,16 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         private byte[] CreateRevocationList()
         {
-            return new CertificateRevocationListBuilder().Build(
+            var revocationListBuilder = new CertificateRevocationListBuilder();
+
+            foreach (byte[] revokedSerialNumber in this.revokedSerialNumbers)
+            {
+                revocationListBuilder.AddEntry(
+                    revokedSerialNumber,
+                    revocationTime: DateTimeOffset.UtcNow.AddDays(-1));
+            }
+
+            return revocationListBuilder.Build(
                 this.RootCertificate,
                 crlNumber: BigInteger.One,
                 nextUpdate: DateTimeOffset.UtcNow.AddDays(7),

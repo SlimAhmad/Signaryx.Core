@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Signaryx.Pdf.Models.Seals
+namespace Signaryx.Abstractions.Pdfs
 {
     /// <summary>How the engine seals finished PDFs. The certificate and key stay with the app.</summary>
     public class PdfSealOptions

@@ -9,40 +9,44 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using PDFtoImage;
 using PdfSharp.Pdf;
+using PDFtoImage;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Core.Tests.Acceptance.Brokers;
-using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Checks;
-using Signaryx.Pdf.Models.Seals;
 using SimpleSign.PAdES;
 using SimpleSign.PAdES.Signing;
 using SkiaSharp;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests : IClassFixture<CertificateAuthorityBroker>
+    public abstract partial class PdfEngineTests : IClassFixture<CertificateAuthorityBroker>
     {
         private readonly CertificateAuthorityBroker certificateAuthorityBroker;
         private readonly IPdfEngine pdfEngine;
 
-        public PdfEngineTests(CertificateAuthorityBroker certificateAuthorityBroker)
+        protected PdfEngineTests(CertificateAuthorityBroker certificateAuthorityBroker)
         {
             this.certificateAuthorityBroker = certificateAuthorityBroker;
 
-            this.pdfEngine = new PdfEngine(
+            this.pdfEngine = CreatePdfEngine(
                 checkOptions: new PdfCheckOptions
                 {
                     TrustedRoots = [certificateAuthorityBroker.RootCertificate],
                     PrivateAddresses = [certificateAuthorityBroker.Address]
                 });
         }
+
+        protected abstract IPdfEngine CreatePdfEngine(
+            PdfSealOptions sealOptions = null,
+            PdfCheckOptions checkOptions = null);
+
+        protected virtual bool CanSealSignedPdfs => true;
 
         private static PdfStamp CreateStamp(byte[] image)
         {
@@ -63,7 +67,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             SKEncodedImageFormat format = SKEncodedImageFormat.Png)
         {
             using var bitmap = new SKBitmap(width, height);
-            bitmap.Erase(SKColors.Red);
+            bitmap.Erase(SKColors.Lime);
             using SKData data = bitmap.Encode(format, quality: 100);
 
             return data.ToArray();
@@ -137,15 +141,16 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 && int.Abs(first.Blue - second.Blue) < 60;
         }
 
-        private PdfEngine CreateSealingPdfEngine(
+        private IPdfEngine CreateSealingPdfEngine(
             PdfSealLevel level = PdfSealLevel.Timestamped,
             X509Certificate2 certificate = null,
             IPdfSealKey key = null,
-            Uri timestampServer = null)
+            Uri timestampServer = null,
+            X509Certificate2 timestampRootCertificate = null)
         {
             X509Certificate2 rootCertificate = this.certificateAuthorityBroker.RootCertificate;
 
-            return new PdfEngine(
+            return CreatePdfEngine(
                 new PdfSealOptions
                 {
                     Certificate = certificate ?? this.certificateAuthorityBroker.IssueCertificate("Acme"),
@@ -153,7 +158,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                     Key = key,
                     Level = level,
                     TimestampServer = timestampServer ?? this.certificateAuthorityBroker.TimestampServer,
-                    TimestampIssuerCertificates = [rootCertificate]
+                    TimestampIssuerCertificates = [timestampRootCertificate ?? rootCertificate]
                 },
                 new PdfCheckOptions
                 {
@@ -189,10 +194,10 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
         private async Task<byte[]> SignPdfAsync(
             byte[] pdf,
             CertificationLevel? certificationLevel = null,
+            X509Certificate2 certificate = null,
             CancellationToken cancellationToken = default)
         {
-            using X509Certificate2 certificate =
-                this.certificateAuthorityBroker.IssueCertificate("Someone Else");
+            certificate ??= this.certificateAuthorityBroker.IssueCertificate("Someone Else");
 
             PadesSignerBuilder signer = PadesSigner.Document(pdf)
                 .WithCertificate(certificate, [this.certificateAuthorityBroker.RootCertificate]);
@@ -202,6 +207,54 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 : signer.AsCertification(certificationLevel.Value);
 
             return await signer.SignAsync(cancellationToken);
+        }
+
+        // Some producers group signature fields under a parent field.
+        private byte[] CreatePdfWithNestedSignature()
+        {
+            const int SignatureBytes = 8192;
+            const string EmptyRange = "[0 0000000000 0000000000 0000000000]";
+            string emptyContents = $"<{new string('0', SignatureBytes * 2)}>";
+
+            byte[] pdf = CreatePdf(
+                pageEntries: "/MediaBox [0 0 400 600] /Annots [6 0 R]",
+                catalogEntries: "/AcroForm << /Fields [5 0 R] /SigFlags 3 >>",
+                extraObjects:
+                [
+                    "<< /T (Company) /Kids [6 0 R] >>",
+                    "<< /Type /Annot /Subtype /Widget /FT /Sig /T (First) /Parent 5 0 R " +
+                        "/P 3 0 R /F 132 /Rect [0 0 0 0] /V 7 0 R >>",
+                    "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached " +
+                        $"/M (D:20261201120000Z) /ByteRange {EmptyRange} /Contents {emptyContents} >>"
+                ]);
+
+            int start = pdf.AsSpan().IndexOf(Encoding.ASCII.GetBytes(emptyContents));
+            int end = start + emptyContents.Length;
+            string range = $"[0 {start} {end} {pdf.Length - end}]".PadRight(EmptyRange.Length);
+
+            Encoding.ASCII.GetBytes(range)
+                .CopyTo(pdf, pdf.AsSpan().IndexOf(Encoding.ASCII.GetBytes(EmptyRange)));
+
+            var signedCms = new SignedCms(
+                new ContentInfo([.. pdf.AsSpan(0, start), .. pdf.AsSpan(end)]),
+                detached: true);
+
+            using X509Certificate2 certificate =
+                this.certificateAuthorityBroker.IssueCertificate("Someone Else");
+
+            var signer = new CmsSigner(certificate)
+            {
+                DigestAlgorithm = new Oid("2.16.840.1.101.3.4.2.1"),
+                IncludeOption = X509IncludeOption.EndCertOnly
+            };
+
+            signer.SignedAttributes.Add(new Pkcs9SigningTime());
+            signedCms.ComputeSignature(signer);
+
+            Encoding.ASCII.GetBytes(Convert.ToHexString(signedCms.Encode()))
+                .CopyTo(pdf, start + 1);
+
+            return pdf;
         }
 
         // Changes a byte that the signature covers.

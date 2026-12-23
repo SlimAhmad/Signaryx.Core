@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Signaryx.Pdf.Models.Seals
+namespace Signaryx.Abstractions.Pdfs
 {
     /// <summary>
     /// A private key that never leaves the place it is kept, such as a key vault or a hardware module.
