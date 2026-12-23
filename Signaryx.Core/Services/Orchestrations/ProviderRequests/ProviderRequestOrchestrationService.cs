@@ -4,13 +4,16 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Foundations.SigningRequests;
@@ -39,11 +42,75 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<ProviderRequest> SendSigningRequestAsync(
+        public async ValueTask<ProviderRequest> SendSigningRequestAsync(
             string providerName,
             SigningRequest signingRequest,
             Stream content,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            ProviderRequest providerRequest =
+                await AddProviderRequestAsync(providerName, signingRequest, cancellationToken);
+
+            List<SignatureField> signatureFields =
+                await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
+                    signingRequest.SigningSessionId, cancellationToken);
+
+            AddFields(signingRequest, signatureFields);
+
+            providerRequest.Reference =
+                await this.signingRequestService.SendSigningRequestAsync(
+                    signingRequest, content, cancellationToken);
+
+            providerRequest.UpdatedDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            // The vendor has the request now, so this is saved even when the caller stopped waiting.
+            return await this.providerRequestService.ModifyProviderRequestAsync(
+                providerRequest, CancellationToken.None);
+        }
+
+        private async ValueTask<ProviderRequest> AddProviderRequestAsync(
+            string providerName,
+            SigningRequest signingRequest,
+            CancellationToken cancellationToken)
+        {
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            var providerRequest = new ProviderRequest
+            {
+                Id = signingRequest.SigningSessionId,
+                TenantId = signingRequest.TenantId,
+                ProviderName = providerName,
+                CreatedDate = currentDate,
+                UpdatedDate = currentDate
+            };
+
+            return await this.providerRequestService.AddProviderRequestAsync(
+                providerRequest, cancellationToken);
+        }
+
+        private static void AddFields(SigningRequest signingRequest, List<SignatureField> signatureFields)
+        {
+            foreach (SigningRequestSigner signer in signingRequest.Signers)
+            {
+                signer.Fields =
+                    signatureFields.Where(signatureField => signatureField.ParticipantId == signer.ParticipantId)
+                        .Select(CreateField)
+                            .ToList();
+            }
+        }
+
+        private static SigningRequestField CreateField(SignatureField signatureField)
+        {
+            return new SigningRequestField
+            {
+                PageNumber = signatureField.PageNumber,
+                Left = signatureField.Left,
+                Top = signatureField.Top,
+                Width = signatureField.Width,
+                Height = signatureField.Height
+            };
+        }
     }
 }
