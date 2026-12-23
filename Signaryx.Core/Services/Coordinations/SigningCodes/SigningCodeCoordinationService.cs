@@ -46,11 +46,14 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
                 signer, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Participant> ConfirmSigningCodeAsync(
+        public ValueTask<Participant> ConfirmSigningCodeAsync(
             SigningAction signingAction,
             string code,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningActionIsNotNull(signingAction);
+
             Participant signer =
                 await this.signingSessionOrchestrationService.RetrieveSignerAsync(
                     signingAction, cancellationToken);
@@ -60,6 +63,6 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
 
             return await this.signingSessionOrchestrationService.ConfirmSignerAsync(
                 signingAction, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
