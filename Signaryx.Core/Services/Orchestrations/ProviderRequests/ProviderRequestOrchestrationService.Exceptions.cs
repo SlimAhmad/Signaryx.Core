@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
@@ -81,6 +82,17 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingRequestServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedProviderRequestOrchestrationServiceException =
+                    new FailedProviderRequestOrchestrationServiceException(
+                        message: "Failed provider request orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedProviderRequestOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<ProviderRequestOrchestrationValidationException>
@@ -120,6 +132,19 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationDependencyException);
 
             return providerRequestOrchestrationDependencyException;
+        }
+
+        private async ValueTask<ProviderRequestOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var providerRequestOrchestrationServiceException =
+                new ProviderRequestOrchestrationServiceException(
+                    message: "Provider request orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationServiceException);
+
+            return providerRequestOrchestrationServiceException;
         }
     }
 }
