@@ -11,6 +11,7 @@ namespace Signaryx.DocuSeal.Models.Submissions
     {
         public long SubmissionId { get; set; }
         public string ExternalId { get; set; }
+        public string Slug { get; set; }
         public DateTimeOffset? CompletedAt { get; set; }
         public DateTimeOffset? DeclinedAt { get; set; }
     }

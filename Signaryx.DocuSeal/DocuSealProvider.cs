@@ -320,9 +320,39 @@ namespace Signaryx.DocuSeal
             string reference,
             Guid participantId,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateReference(reference);
+            DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
+            Submission submission = await RetrieveSubmissionAsync(account, reference, cancellationToken);
 
-        internal static Uri CreateSigningPage(DocuSealAccount account, string slug) =>
-            throw new NotImplementedException();
+            Submitter submitter = submission.Submitters.Find(submitter =>
+                TryReadExternalId(submitter.ExternalId, out _, out Guid submitterId)
+                    && submitterId == participantId);
+
+            return CreateSigningPage(account, submitter.Slug);
+        });
+
+        internal static Uri CreateSigningPage(DocuSealAccount account, string slug)
+        {
+            string signingAddress = account.SigningAddress ?? FindSigningAddress(account.ApiAddress);
+
+            return new Uri($"{signingAddress.TrimEnd('/')}/s/{slug}");
+        }
+
+        // DocuSeal's own service has the API on a host of its own. Other servers have it in the folder api.
+        private static string FindSigningAddress(string apiAddress)
+        {
+            string address = apiAddress.TrimEnd('/');
+
+            return address switch
+            {
+                "https://api.docuseal.com" => "https://docuseal.com",
+                "https://api.docuseal.eu" => "https://docuseal.eu",
+                _ when address.EndsWith("/api") => address[..^"/api".Length],
+                _ => address
+            };
+        }
     }
 }
