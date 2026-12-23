@@ -26,19 +26,24 @@ namespace Signaryx.Core.Clients.SigningReminders
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RemindSignersAsync(tenantId, signingSessionId, cancellationToken));
+                service.RemindSignersAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
-        private async ValueTask<T> ExecuteAsync<T>(Func<ISigningReminderOrchestrationService, ValueTask<T>> operation)
+        private async ValueTask<T> ExecuteAsync<T>(
+            Func<ISigningReminderOrchestrationService, ValueTask<T>> operation,
+            CancellationToken cancellationToken)
         {
-            await using AsyncServiceScope serviceScope =
-                this.serviceScopeFactory.CreateAsyncScope();
+            return await TryCatch(async () =>
+            {
+                await using AsyncServiceScope serviceScope =
+                    this.serviceScopeFactory.CreateAsyncScope();
 
-            ISigningReminderOrchestrationService signingReminderOrchestrationService =
-                serviceScope.ServiceProvider.GetRequiredService<ISigningReminderOrchestrationService>();
+                ISigningReminderOrchestrationService signingReminderOrchestrationService =
+                    serviceScope.ServiceProvider.GetRequiredService<ISigningReminderOrchestrationService>();
 
-            return await operation(signingReminderOrchestrationService);
+                return await operation(signingReminderOrchestrationService);
+            }, cancellationToken);
         }
     }
 }
