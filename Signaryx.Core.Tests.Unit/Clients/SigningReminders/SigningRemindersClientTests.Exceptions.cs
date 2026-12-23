@@ -126,5 +126,32 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningReminders
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnRemindIfCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+            var expectedException = new OperationCanceledException();
+
+            this.signingReminderOrchestrationServiceMock.Setup(service =>
+                service.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, canceledToken))
+                        .ThrowsAsync(expectedException);
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingRemindersClient.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, canceledToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    remindSignersTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+        }
     }
 }
