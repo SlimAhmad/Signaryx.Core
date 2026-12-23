@@ -362,5 +362,56 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfProviderNameIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession invalidSigningSession = CreateRandomSigningSession(GetRandomDateTimeOffset());
+            invalidSigningSession.ProviderName = GetRandomStringWithLengthOf(101);
+
+            var invalidSigningSessionException =
+                new InvalidSigningSessionException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.ProviderName),
+                values: "Must be 100 characters or fewer");
+
+            var expectedSigningSessionValidationException =
+                new SigningSessionValidationException(
+                    message: "Signing session validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionException);
+
+            // when
+            ValueTask<SigningSession> addSigningSessionTask =
+                this.signingSessionService.AddSigningSessionAsync(
+                    invalidSigningSession, randomCancellationToken);
+
+            SigningSessionValidationException actualSigningSessionValidationException =
+                await Assert.ThrowsAsync<SigningSessionValidationException>(
+                    addSigningSessionTask.AsTask);
+
+            // then
+            actualSigningSessionValidationException.Should()
+                .BeEquivalentTo(expectedSigningSessionValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningSessionAsync(
+                    It.IsAny<SigningSession>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningSessionValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
