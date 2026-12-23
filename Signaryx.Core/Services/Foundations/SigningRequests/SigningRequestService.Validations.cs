@@ -93,6 +93,15 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 (Rule: IsInvalid(reference), Parameter: nameof(reference)));
         }
 
+        private static void ValidateSigningWebhookIsNotNull(SigningWebhook signingWebhook)
+        {
+            if (signingWebhook is null)
+            {
+                throw new NullSigningRequestException(
+                    message: "Signing webhook is null.");
+            }
+        }
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningRequestException =

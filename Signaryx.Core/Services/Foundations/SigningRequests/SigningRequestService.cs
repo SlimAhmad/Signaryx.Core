@@ -90,13 +90,16 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 tenantId, reference, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Guid?> ReadSigningWebhookAsync(
+        public ValueTask<Guid?> ReadSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningWebhookIsNotNull(signingWebhook);
+
             return await this.signingProviderBroker.ReadSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
