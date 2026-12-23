@@ -39,6 +39,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsInvalid(signingSession.UpdatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)),
 
+                (Rule: IsLongerThan(signingSession.ProviderName, maxLength: 100),
+                Parameter: nameof(SigningSession.ProviderName)),
+
                 (Rule: IsLongerThan(signingSession.CreatedBy, maxLength: 255),
                 Parameter: nameof(SigningSession.CreatedBy)),
 
