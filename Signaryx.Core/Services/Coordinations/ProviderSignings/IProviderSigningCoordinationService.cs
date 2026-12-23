@@ -6,6 +6,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -20,6 +21,11 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
         ValueTask<SigningSession> RefreshSigningSessionAsync(
             Guid tenantId,
             Guid signingSessionId,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> ProcessSigningWebhookAsync(
+            Guid tenantId,
+            SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default);
     }
 }

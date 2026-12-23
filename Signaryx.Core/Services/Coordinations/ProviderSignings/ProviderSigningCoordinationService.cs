@@ -121,6 +121,47 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            return await RefreshAsync(tenantId, signingSessionId, cancellationToken);
+        }, cancellationToken);
+
+        // Signed people come in the order in which they signed, because the session checks whose turn it is.
+        private static IEnumerable<SignerReport> FindSigned(
+            SigningReport signingReport,
+            SigningSession signingSession)
+        {
+            // A declined session takes no more signatures.
+            if (signingSession.Status is SigningSessionStatus.Declined)
+            {
+                return [];
+            }
+
+            return signingReport.Signers.Where(signerReport => signerReport.SignedDate is not null)
+                .OrderBy(signerReport => signerReport.SignedDate);
+        }
+
+        private static SigningAction CreateProviderAction(SigningSession signingSession, Guid? participantId = null)
+        {
+            return new SigningAction
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participantId,
+                ActorId = signingSession.ProviderName,
+                ProviderName = signingSession.ProviderName
+            };
+        }
+
+        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
+            Guid tenantId,
+            SigningWebhook signingWebhook,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        private async ValueTask<SigningSession> RefreshAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken)
+        {
             SigningSession signingSession =
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     tenantId, signingSessionId, cancellationToken);
@@ -164,33 +205,6 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                         CreateProviderAction(signingSession), cancellationToken),
 
                 _ => signingSession
-            };
-        }, cancellationToken);
-
-        // Signed people come in the order in which they signed, because the session checks whose turn it is.
-        private static IEnumerable<SignerReport> FindSigned(
-            SigningReport signingReport,
-            SigningSession signingSession)
-        {
-            // A declined session takes no more signatures.
-            if (signingSession.Status is SigningSessionStatus.Declined)
-            {
-                return [];
-            }
-
-            return signingReport.Signers.Where(signerReport => signerReport.SignedDate is not null)
-                .OrderBy(signerReport => signerReport.SignedDate);
-        }
-
-        private static SigningAction CreateProviderAction(SigningSession signingSession, Guid? participantId = null)
-        {
-            return new SigningAction
-            {
-                TenantId = signingSession.TenantId,
-                SigningSessionId = signingSession.Id,
-                ParticipantId = participantId,
-                ActorId = signingSession.ProviderName,
-                ProviderName = signingSession.ProviderName
             };
         }
     }
