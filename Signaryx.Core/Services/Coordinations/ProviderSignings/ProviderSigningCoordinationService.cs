@@ -149,6 +149,10 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                     await this.signingSessionOrchestrationService.ExpireSigningSessionAsync(
                         CreateProviderAction(signingSession), cancellationToken),
 
+                (SigningSessionStatus.InProgress, SigningReportStatus.Cancelled) =>
+                    await this.signingSessionOrchestrationService.CancelSigningSessionAsync(
+                        CreateProviderAction(signingSession), cancellationToken),
+
                 _ => signingSession
             };
         }
