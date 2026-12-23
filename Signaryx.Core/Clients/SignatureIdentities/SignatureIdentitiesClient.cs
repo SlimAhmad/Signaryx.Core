@@ -28,11 +28,13 @@ namespace Signaryx.Core.Clients.SignatureIdentities
         }
 
         public async ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
+            Guid tenantId,
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RevokeSignatureIdentityAsync(signatureIdentityId, cancellationToken), cancellationToken);
+                service.RevokeSignatureIdentityAsync(
+                    tenantId, signatureIdentityId, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.

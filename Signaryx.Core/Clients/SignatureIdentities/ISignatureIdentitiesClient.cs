@@ -19,6 +19,7 @@ namespace Signaryx.Core.Clients.SignatureIdentities
 
         /// <summary>Revokes a saved signature for good. Earlier approvals keep it.</summary>
         ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
+            Guid tenantId,
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default);
     }

@@ -96,7 +96,7 @@ namespace Signaryx.Core.Tests.Acceptance.Stampings
             SignatureIdentity signatureIdentity = await AddSignatureIdentityAsync(databaseName, cancellationToken);
 
             await this.clientBroker.GetClient(databaseName).SignatureIdentities.RevokeSignatureIdentityAsync(
-                signatureIdentity.Id, cancellationToken);
+                signatureIdentity.TenantId, signatureIdentity.Id, cancellationToken);
 
             Approval inputApproval = CreateApproval(signatureIdentity);
 

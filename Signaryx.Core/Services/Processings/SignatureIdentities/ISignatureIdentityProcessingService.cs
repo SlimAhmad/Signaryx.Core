@@ -13,6 +13,7 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
     internal interface ISignatureIdentityProcessingService
     {
         ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
+            Guid tenantId,
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default);
 

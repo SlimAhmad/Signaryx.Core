@@ -52,25 +52,26 @@ namespace Signaryx.Core.Tests.Unit.Clients.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
+            Guid inputTenantId = Guid.NewGuid();
             Guid inputSignatureIdentityId = Guid.NewGuid();
             var expectedSignatureIdentity = new SignatureIdentity();
 
             this.signatureIdentityProcessingServiceMock.Setup(service =>
                 service.RevokeSignatureIdentityAsync(
-                    inputSignatureIdentityId, randomCancellationToken))
+                    inputTenantId, inputSignatureIdentityId, randomCancellationToken))
                         .ReturnsAsync(expectedSignatureIdentity);
 
             // when
             SignatureIdentity actualSignatureIdentity =
                 await this.signatureIdentitiesClient.RevokeSignatureIdentityAsync(
-                    inputSignatureIdentityId, randomCancellationToken);
+                    inputTenantId, inputSignatureIdentityId, randomCancellationToken);
 
             // then
             actualSignatureIdentity.Should().BeSameAs(expectedSignatureIdentity);
 
             this.signatureIdentityProcessingServiceMock.Verify(service =>
                 service.RevokeSignatureIdentityAsync(
-                    inputSignatureIdentityId, randomCancellationToken),
+                    inputTenantId, inputSignatureIdentityId, randomCancellationToken),
                         Times.Once);
 
             this.signatureIdentityProcessingServiceMock.VerifyNoOtherCalls();
