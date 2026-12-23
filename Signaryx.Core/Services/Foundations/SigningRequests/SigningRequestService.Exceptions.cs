@@ -69,6 +69,17 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSigningRequestException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningRequestServiceException =
+                    new FailedSigningRequestServiceException(
+                        message: "Failed signing request service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningRequestServiceException);
+            }
         }
 
         private async ValueTask<SigningRequestValidationException>
@@ -108,6 +119,19 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             await this.loggingBroker.LogErrorAsync(signingRequestDependencyException);
 
             return signingRequestDependencyException;
+        }
+
+        private async ValueTask<SigningRequestServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingRequestServiceException =
+                new SigningRequestServiceException(
+                    message: "Signing request service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingRequestServiceException);
+
+            return signingRequestServiceException;
         }
     }
 }
