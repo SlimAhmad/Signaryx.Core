@@ -1,0 +1,72 @@
+name: Release
+on:
+  push:
+    tags:
+    - v*
+jobs:
+  build:
+    name: Build, Test & Pack
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+    - name: Check the tag is on the main branch
+      run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+      shell: bash
+    - name: Setup Dot Net Version
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.100
+    - name: Restore
+      run: dotnet restore
+    - name: Build
+      run: dotnet build --no-restore --configuration Release -p:ContinuousIntegrationBuild=true
+    - name: Pack
+      run: dotnet pack Signaryx.slnx --no-build --configuration Release --output packages
+    - name: Check every package has the version in the tag
+      run: >-
+        for package in packages/*.nupkg; do
+
+        [[ "$package" == *."${GITHUB_REF_NAME#v}".nupkg ]] || { echo "::error::$package does not match $GITHUB_REF_NAME"; exit 1; }
+
+        done
+      shell: bash
+    - name: Test - Core Unit
+      run: dotnet test Signaryx.Core.Tests.Unit --no-build --configuration Release --verbosity normal
+    - name: Test - Core Acceptance
+      run: dotnet test Signaryx.Core.Tests.Acceptance --no-build --configuration Release --verbosity normal
+    - name: Keep the packages
+      uses: actions/upload-artifact@v7
+      with:
+        name: packages
+        path: packages
+        if-no-files-found: error
+    permissions:
+      contents: read
+  publish:
+    name: Publish to NuGet
+    runs-on: ubuntu-latest
+    needs:
+    - build
+    environment: nuget
+    steps:
+    - name: Get the tested packages
+      uses: actions/download-artifact@v8
+      with:
+        name: packages
+        path: packages
+    - name: Setup Dot Net Version
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.100
+    - name: Sign in to NuGet
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: ${{ secrets.NUGET_USER }}
+    - name: Push
+      run: dotnet nuget push "packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+    permissions:
+      id-token: write
