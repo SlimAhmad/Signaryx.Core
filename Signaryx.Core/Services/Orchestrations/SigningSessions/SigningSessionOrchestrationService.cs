@@ -343,6 +343,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateTenantId(tenantId);
 
             return await this.signingSessionProcessingService.RetrieveSigningSessionsByStatusAsync(
