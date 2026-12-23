@@ -40,6 +40,11 @@ namespace Signaryx.Pdf
             return new MemoryStream(signingResult.SignedArtifact);
         });
 
+        public ValueTask<Stream> RenewPdfSealAsync(
+            Stream content,
+            CancellationToken cancellationToken = default) =>
+            throw new System.NotImplementedException();
+
         private PadesSignerBuilder CreateSigner(byte[] pdf, PdfInspectionResult inspection)
         {
             // For a long-term seal the library only finds the timestamp server's issuers among the signer's.

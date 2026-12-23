@@ -153,6 +153,26 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 });
         }
 
+        // Renews with the timestamp server of the first authority, and trusts them all.
+        private IPdfEngine CreateRenewingPdfEngine(params CertificateAuthorityBroker[] certificateAuthorityBrokers)
+        {
+            CertificateAuthorityBroker renewingAuthorityBroker = certificateAuthorityBrokers[0];
+
+            return CreatePdfEngine(
+                new PdfSealOptions
+                {
+                    Certificate = renewingAuthorityBroker.IssueCertificate("Acme"),
+                    IssuerCertificates = [renewingAuthorityBroker.RootCertificate],
+                    TimestampServer = renewingAuthorityBroker.TimestampServer,
+                    TimestampIssuerCertificates = [renewingAuthorityBroker.RootCertificate]
+                },
+                new PdfCheckOptions
+                {
+                    TrustedRoots = certificateAuthorityBrokers.Select(broker => broker.RootCertificate).ToList(),
+                    PrivateAddresses = certificateAuthorityBrokers.Select(broker => broker.Address).ToList()
+                });
+        }
+
         private IPdfEngine CreateSealingPdfEngine(
             PdfSealLevel level = PdfSealLevel.Timestamped,
             X509Certificate2 certificate = null,
