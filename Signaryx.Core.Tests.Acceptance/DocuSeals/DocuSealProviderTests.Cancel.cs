@@ -29,5 +29,25 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
 
             signingReport.Status.Should().Be(SigningReportStatus.Cancelled);
         }
+
+        [Fact]
+        public async Task ShouldDoNothingOnRepeatedCancelAsync()
+        {
+            // given
+            SigningRequest signingRequest = CreateSigningRequest(signingOrders: 1);
+            string reference = await SendAsync(signingRequest);
+
+            await this.signingProvider.CancelSigningRequestAsync(
+                signingRequest.TenantId, reference, TestToken);
+
+            string expectedArchiveDate = this.docuSealServerBroker.RetrieveArchiveDate(reference);
+
+            // when
+            await this.signingProvider.CancelSigningRequestAsync(
+                signingRequest.TenantId, reference, TestToken);
+
+            // then
+            this.docuSealServerBroker.RetrieveArchiveDate(reference).Should().Be(expectedArchiveDate);
+        }
     }
 }
