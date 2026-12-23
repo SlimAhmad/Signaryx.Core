@@ -267,6 +267,20 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   extended is reported as invalid.
 - `CheckDocumentSignaturesAsync` refuses a document of another tenant.
 
+### Renewing a seal
+
+- `IPdfEngine.RenewPdfSealAsync` only adds to the end of the PDF: the evidence for the newest timestamp, then a new
+  timestamp over everything (PAdES B-LTA). The signatures inside stay valid, and a seal of any level can be renewed.
+- The engine first checks every signature, and refuses a PDF with one that is invalid or unconfirmed. A new timestamp
+  would otherwise make it look better proven than it is.
+- `PdfSignature.RenewBeforeDate` is the day when the certificate behind the newest trusted timestamp expires. Without
+  evidence in the PDF, an earlier expiry of the signer's certificate counts.
+- `RenewSignedDocumentAsync` stores the renewed PDF as the next version with an id of its own and the same
+  `SigningSessionId`. The newest version for a session is its signed document.
+- Renewing an old version again returns the newest one. If two requests renew at the same moment, one is refused,
+  because a version number can be used only once. Repeating it returns the renewed document.
+- The application decides when to renew. As with reminders, there is no background worker.
+
 ### One-time codes
 
 - A participant with `RequiresCode` can sign or decline only within 30 minutes of confirming a code.
