@@ -37,7 +37,7 @@ namespace Signaryx.Avalonia.Views.Pages
 
             if (change.Property == ConfigurationProperty)
             {
-
+                Content = Configuration is null ? null : CreateSigningComponent(Configuration);
             }
         }
 
