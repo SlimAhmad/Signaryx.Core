@@ -35,14 +35,13 @@ supports review and does not replace it.
 | `SignatureIdentityService` | `IStorageBroker` |
 | `ApprovalService` | `IStorageBroker` |
 | `AuditEventService` | `IStorageBroker` |
-| `ProviderAccountService` | `IStorageBroker` |
-| `ProviderEventService` | `IStorageBroker` |
+| `ProviderRequestService` | `IStorageBroker` |
 | `FileService` | `IFileBroker` |
 | `HashService` | `IHashBroker` |
 | `CodeService` | `ICodeBroker` |
 | `SigningCodeMessageService` | `ISigningCodeSenderBroker` |
 | `SigningReminderService` | `ISigningReminderSenderBroker` |
-| `SigningProviderService` | `ISigningProviderBroker` |
+| `SigningRequestService` | `ISigningProviderBroker` |
 | `PdfService` | `IPdfEngineBroker` |
 
 ### Processings
@@ -60,8 +59,7 @@ supports review and does not replace it.
 |---|---|---|
 | `DocumentOrchestrationService` | Document, File, Hash foundations | Stores each document version with its hash |
 | `SigningSessionOrchestrationService` | SigningSession, Participant, AuditEvent processings | Moves a session forward and records it |
-| `SigningProviderOrchestrationService` | ProviderAccount, SigningProvider foundations | Calls a provider with the right tenant account |
-| `ProviderEventOrchestrationService` | ProviderAccount, SigningProvider, ProviderEvent foundations | Verifies and stores a webhook |
+| `ProviderRequestOrchestrationService` | ProviderRequest, SignatureField, SigningRequest foundations | Sends a session to a signing vendor once, and follows it |
 | `StampingOrchestrationService` | Approval, SignatureIdentity, Pdf foundations | Applies an approved company signature |
 | `SignatureFieldOrchestrationService` | SignatureField, Pdf foundations | Saves where participants sign and draws their signatures |
 | `SigningCodeOrchestrationService` | SigningCode, Code, SigningCodeMessage foundations | Issues, sends and checks one-time codes |
@@ -75,16 +73,15 @@ supports review and does not replace it.
 | `SigningCompletionCoordinationService` | Document, SigningSession, SignatureField | Creates and stores the signed document |
 | `SigningCodeCoordinationService` | SigningSession, SigningCode | Confirms a participant with a one-time code |
 | `ApprovalCoordinationService` | Document, Stamping, later SigningSession | Records an approval and stores the stamped version |
-| `ProviderEventCoordinationService` | ProviderEvent, SigningSession | Applies a stored webhook to its session |
+| `ProviderSigningCoordinationService` | Document, SigningSession, ProviderRequest | Runs a session whose signatures a vendor collects |
 
-Both signing coordinations have three dependencies, so signing providers need a coordination of their own.
+Both signing coordinations have three dependencies, so signing vendors have a coordination of their own.
 
 ### Managements
 
 | Service | Coordinations | Purpose |
 |---|---|---|
 | `ApprovedSigningManagementService` | Approval, SigningRequest | Approves, stamps, then sends to the customer |
-| `ProviderEventManagementService` | ProviderEvent, SigningCompletion | Processes webhooks through to the final document |
 
 ### Clients
 
@@ -99,11 +96,11 @@ Both signing coordinations have three dependencies, so signing providers need a 
 | `SigningCodes` | `SigningCodeCoordinationService` |
 | `SigningReminders` | `SigningReminderOrchestrationService` |
 | `SignedDocuments` | `SigningCompletionCoordinationService` |
+| `ProviderSignings` | `ProviderSigningCoordinationService` |
 | `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
-| `ProviderEvents` (not built) | `ProviderEventManagementService` |
 
 - The application creates one `SignaryxClient` with its database, file storage, PDF engine and, if it uses
-  codes or reminders, their senders, and shares it.
+  codes, reminders or a signing vendor, their senders and provider, and shares it.
 - Every call opens its own dependency injection scope, so two calls never share a database context.
 - The constructor applies missing migrations, as EventHighway does.
 - A client maps errors to three public exceptions: validation, dependency and service. The services below it have
@@ -245,6 +242,28 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - `RemindedDate` is a concurrency token. Of two requests at the same moment, one sends the reminder and the other is
   refused. A person who signs at that exact moment can be refused too, and can repeat the request.
 - Reminders are not in the audit trail. A participant holds only the date of the latest one.
+
+### Signing vendors
+
+- `SigningSession.ProviderName` names the vendor and never changes. Signing, declining, reminding, expiring or
+  stamping such a session inside Signaryx is refused, so only the vendor's report moves it forward.
+- A participant of such a session needs a signature field and can't require a one-time code.
+- The session starts in Signaryx before its document is sent. If sending fails, repeat the request.
+- A `ProviderRequest` row, with the session's id, is stored before the vendor is called and gets the vendor's reference
+  afterwards. A repeated request returns that reference. If the first attempt never finished, a repeat takes over after
+  two minutes, and the provider looks for a request that the vendor already accepted before it sends a new one.
+- A webhook is never trusted for its content. The provider checks its signature, and Signaryx then asks the vendor for
+  the current state. Late, repeated or reordered messages therefore do no harm.
+- Refreshing records signatures in the order in which people signed. The session's own rules about turns still apply.
+- Cancelling happens at the vendor first. If the vendor refuses because everyone signed, the session stays open and
+  refreshing completes it.
+- The vendor's signed PDF is stored unchanged, with the session's id as document id. It is not sealed again, because
+  that could break the vendor's own signature.
+- Credentials never reach the database. The application gives the provider an account, or a function that finds the
+  account of a tenant.
+- The completion date of a participant is when Signaryx learned of the signature. The reason for a decline and the
+  vendor's audit log are not stored.
+- Without a signing provider everything else works, and sending to a vendor reports a dependency error.
 
 ### Audit trail
 

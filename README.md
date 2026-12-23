@@ -17,8 +17,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Draw each person's signature in its place on the PDF, and store the signed PDF as a new version.
 - Seal the signed PDF with your certificate and a trusted timestamp, so that any later change is detected, and
   check the certificate signatures in a PDF.
-
-Signing vendors are not built yet.
+- Let DocuSeal collect the signatures instead, with your own DocuSeal account.
 
 ## Use it
 
@@ -246,7 +245,12 @@ List<SigningSession> openSessions =
 
 foreach (SigningSession openSession in openSessions)
 {
-    if (openSession.ExpirationDate <= DateTimeOffset.UtcNow)
+    if (openSession.ProviderName is not null)
+    {
+        await signaryxClient.ProviderSignings.RefreshSigningSessionAsync(
+            tenantId, openSession.Id, cancellationToken);
+    }
+    else if (openSession.ExpirationDate <= DateTimeOffset.UtcNow)
     {
         await signaryxClient.SigningSessions.ExpireSigningSessionAsync(
             new SigningAction
@@ -265,13 +269,86 @@ foreach (SigningSession openSession in openSessions)
 }
 ```
 
+- The first case is only for sessions that [DocuSeal](#sign-through-docuseal) handles.
 - An expired session can't be signed or declined, even before the job closes it.
 - A session that was created but never started has the status `Created`. Run the same check for that status to close
-  those too.
+  those too. If DocuSeal was to handle the session, call `ProviderSignings.CancelSigningSessionAsync` instead.
 - A person is reminded only when it is their turn, and at most once every 23 hours. The first reminder comes 23 hours
   or more after their turn began, so running the job more often sends nothing extra.
 - A reminder that fails to send is not repeated until the next one is due. Handle errors for each session, so that one
   failure doesn't stop the job.
+
+### Sign through DocuSeal
+
+DocuSeal can email the signers and collect their signatures on its own pages. You need a DocuSeal account, or your own
+DocuSeal server. DocuSeal charges for its production API, so check
+[its prices](https://www.docuseal.com/pricing) first.
+
+> This was built from DocuSeal's documentation and tested against a stand-in server. It has not been tried with a real
+> DocuSeal account yet, so test it with yours before relying on it.
+
+Reference `Signaryx.DocuSeal` and give your API key to the client:
+
+```csharp
+var docuSealProvider = new DocuSealProvider(
+    new DocuSealAccount
+    {
+        ApiKey = docuSealApiKey,
+        ApiAddress = "https://api.docuseal.com",
+        WebhookSecret = docuSealWebhookSecret
+    });
+
+ISignaryxClient signaryxClient = new SignaryxClient(
+    storageBrokerProvider,
+    fileStorageProvider,
+    pdfEngine,
+    signingProvider: docuSealProvider);
+```
+
+Keep the key and the secret in a vault or in environment variables. Signaryx never stores them. If each tenant has its
+own DocuSeal account, pass a function that finds it:
+
+```csharp
+var docuSealProvider = new DocuSealProvider(
+    (tenantId, cancellationToken) => FindDocuSealAccountAsync(tenantId, cancellationToken));
+```
+
+Set `ProviderName = "DocuSeal"` on the `SigningSession` and create it as usual, with a signature field for every
+participant. Then send it. `signingAction` is the same as for starting a session:
+
+```csharp
+await signaryxClient.ProviderSignings.SendSigningSessionAsync(signingAction, cancellationToken);
+```
+
+Add a webhook in DocuSeal that calls an address of your application, and pass each message on unchanged:
+
+```csharp
+SigningSession updatedSession = await signaryxClient.ProviderSignings.ProcessSigningWebhookAsync(
+    tenantId,
+    new SigningWebhook
+    {
+        Body = requestBody,
+        Headers = requestHeaders
+    },
+    cancellationToken);
+```
+
+Once `updatedSession.Status` is `Completed`, store the signed PDF as the document's next version:
+
+```csharp
+Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocumentAsync(
+    tenantId, updatedSession.Id, cancellationToken);
+```
+
+- `updatedSession` is null when the message is about something that Signaryx did not send.
+- `RefreshSigningSessionAsync` asks DocuSeal for the latest state. Call it from your daily job, in case a message
+  is lost.
+- `CancelSigningSessionAsync` on `ProviderSignings` cancels the request at DocuSeal too.
+- DocuSeal checks who the signer is and sends its own reminders. One-time codes and reminders from Signaryx don't apply
+  to these sessions, and nobody can sign them inside Signaryx.
+- Signaryx stores DocuSeal's PDF as it is. It does not store DocuSeal's own audit log.
+- Use separate DocuSeal accounts for testing and production. A message about a session that the database doesn't have
+  is refused, and DocuSeal keeps repeating it.
 
 ### What your application must do
 
@@ -287,7 +364,7 @@ Each client throws three kinds of exception, such as `SigningSessionClientValida
 | Exception | Meaning |
 |---|---|
 | `...ClientValidationException` | The request is refused. `InnerException.Data` says which values are wrong, if any. |
-| `...ClientDependencyException` | The database, file storage, PDF engine, code sender or reminder sender failed. |
+| `...ClientDependencyException` | The database, file storage, PDF engine, signing vendor, code sender or reminder sender failed. |
 | `...ClientServiceException` | Something unexpected failed. |
 
 If another request changed the same session at the same moment, the later one is refused with a validation
@@ -299,6 +376,7 @@ exception and can be repeated.
 |---|---|
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers, code senders and reminder senders |
 | `Signaryx.Core` | Brokers, services and clients |
+| `Signaryx.DocuSeal` | Collects signatures through DocuSeal |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
 | `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
