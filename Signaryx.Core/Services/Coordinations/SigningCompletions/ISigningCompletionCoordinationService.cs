@@ -23,5 +23,10 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             Guid tenantId,
             Guid documentId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Document> RenewSignedDocumentAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default);
     }
 }

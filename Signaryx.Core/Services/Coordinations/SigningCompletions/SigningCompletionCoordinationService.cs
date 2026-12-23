@@ -123,6 +123,12 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             return await this.signatureFieldOrchestrationService.CheckPdfSignaturesAsync(content, cancellationToken);
         }, cancellationToken);
 
+        public ValueTask<Document> RenewSignedDocumentAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         // Renewing the seal of a signed document adds another version for the same session.
         private static Document FindNewestSignedDocument(List<Document> documentVersions, Guid signingSessionId)
         {
