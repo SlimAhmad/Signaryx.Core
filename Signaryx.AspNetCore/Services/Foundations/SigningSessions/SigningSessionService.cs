@@ -29,48 +29,73 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+        public ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)));
+
             return await this.signaryxBroker.RetrieveSigningSessionByIdAsync(
                 tenantId, signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<List<Participant>> RetrieveParticipantsAsync(
+        public ValueTask<List<Participant>> RetrieveParticipantsAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)));
+
             return await this.signaryxBroker.RetrieveParticipantsAsync(
                 tenantId, signingSessionId, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<SigningSession> SignDocumentAsync(
+        public ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
             byte[] signatureImage,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             return await this.signaryxBroker.SignDocumentAsync(
                 signingAction, signatureImage, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<SigningSession> DeclineDocumentAsync(
+        public ValueTask<SigningSession> DeclineDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             return await this.signaryxBroker.DeclineDocumentAsync(
                 signingAction, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
+        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningWebhookIsNotNull(signingWebhook);
+            Validate((Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)));
+
             return await this.signaryxBroker.ProcessSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
