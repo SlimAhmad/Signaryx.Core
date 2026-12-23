@@ -42,6 +42,17 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 Parameter: nameof(ProviderRequest.CreatedDate)));
         }
 
+        private static void ValidateProviderRequestOnModify(ProviderRequest providerRequest)
+        {
+            ValidateProviderRequestIsNotNull(providerRequest);
+
+            Validate(
+                (Rule: IsInvalid(providerRequest.Id), Parameter: nameof(ProviderRequest.Id)),
+
+                (Rule: IsInvalid(providerRequest.UpdatedDate),
+                Parameter: nameof(ProviderRequest.UpdatedDate)));
+        }
+
         private static void ValidateProviderRequestId(Guid providerRequestId) =>
             Validate((Rule: IsInvalid(providerRequestId), Parameter: nameof(ProviderRequest.Id)));
 
