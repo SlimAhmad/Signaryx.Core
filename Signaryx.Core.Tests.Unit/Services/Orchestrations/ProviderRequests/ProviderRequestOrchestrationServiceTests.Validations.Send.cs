@@ -3,13 +3,16 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Force.DeepCloner;
 using Moq;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.ProviderRequests.Exceptions;
 
 namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
@@ -102,6 +105,102 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
             this.signingRequestServiceMock.Verify(service =>
                 service.RetrieveProviderNameAsync(randomCancellationToken),
                     Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnSendIfSigningRequestIsBeingSentAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            ProviderRequest newProviderRequest = CreateProviderRequest(randomDateTimeOffset);
+            string someProviderName = newProviderRequest.ProviderName;
+            SigningRequest someSigningRequest = CreateSigningRequest(newProviderRequest);
+            var someContent = new MemoryStream();
+            ProviderRequest existingProviderRequest = newProviderRequest.DeepClone();
+            existingProviderRequest.UpdatedDate = randomDateTimeOffset.AddSeconds(-119);
+
+            var alreadyExistsProviderRequestException =
+                new AlreadyExistsProviderRequestException(
+                    message: GetRandomString(),
+                    innerException: new Exception(),
+                    data: null);
+
+            var providerRequestDependencyValidationException =
+                new ProviderRequestDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException: alreadyExistsProviderRequestException);
+
+            var invalidProviderRequestOrchestrationException =
+                new InvalidProviderRequestOrchestrationException(
+                    message: "Provider request is invalid, fix the errors and try again.");
+
+            invalidProviderRequestOrchestrationException.AddData(
+                key: nameof(ProviderRequest.Reference),
+                values: "Is being sent, try again in 2 minutes");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new ProviderRequestOrchestrationValidationException(
+                    message: "Provider request orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidProviderRequestOrchestrationException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.signingRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ReturnsAsync(someProviderName);
+
+            this.providerRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.AddProviderRequestAsync(
+                    It.Is(SameProviderRequestAs(newProviderRequest)), randomCancellationToken))
+                    .ThrowsAsync(providerRequestDependencyValidationException);
+
+            this.providerRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveProviderRequestByIdAsync(newProviderRequest.Id, randomCancellationToken))
+                    .ReturnsAsync(existingProviderRequest);
+
+            // when
+            ValueTask<ProviderRequest> sendSigningRequestTask =
+                this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    someProviderName, someSigningRequest, someContent, randomCancellationToken);
+
+            ProviderRequestOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<ProviderRequestOrchestrationValidationException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.providerRequestServiceMock.Verify(service =>
+                service.AddProviderRequestAsync(
+                    It.Is(SameProviderRequestAs(newProviderRequest)), randomCancellationToken),
+                    Times.Once);
+
+            this.providerRequestServiceMock.Verify(service =>
+                service.RetrieveProviderRequestByIdAsync(newProviderRequest.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.AtLeastOnce);
 
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
