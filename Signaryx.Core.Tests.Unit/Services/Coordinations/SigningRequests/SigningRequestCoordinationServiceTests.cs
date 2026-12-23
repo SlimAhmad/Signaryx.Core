@@ -76,7 +76,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningRequests
             filler.Setup()
                 .OnType<Guid>().Use(Guid.NewGuid)
                 .OnType<DateTimeOffset>().Use(GetRandomDateTimeOffset())
-                .OnType<DateTimeOffset?>().IgnoreIt();
+                .OnType<DateTimeOffset?>().IgnoreIt()
+                .OnProperty(signingSession => signingSession.ProviderName).IgnoreIt();
 
             return filler.Create();
         }
