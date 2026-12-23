@@ -12,11 +12,12 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Save a person's signature, approve a document with it, and get back a stamped version of the PDF.
 - Run a signing session for several people, in order or at the same time, with declines, cancelling and an
   audit trail.
+- Ask a signer to confirm a one-time code before signing or declining.
 - Draw each person's signature in its place on the PDF, and store the signed PDF as a new version.
 - Seal the signed PDF with your certificate and a trusted timestamp, so that any later change is detected, and
   check the certificate signatures in a PDF.
 
-One-time codes, reminders and signing vendors are not built yet.
+Reminders and signing vendors are not built yet.
 
 ## Use it
 
@@ -162,11 +163,57 @@ A signature is `Valid`, `Invalid`, or `Unconfirmed` when its certificate can't b
 revocation can't be checked. `StatusReason` says why. The operating system's roots are trusted. Add your own with
 `PdfCheckOptions.TrustedRoots`.
 
+### Ask a signer for a one-time code
+
+Implement `ISigningCodeSender` with your own email or text message service, and give it to the client:
+
+```csharp
+public class EmailSigningCodeSender : ISigningCodeSender
+{
+    public async ValueTask SendSigningCodeAsync(
+        SigningCodeMessage signingCodeMessage,
+        CancellationToken cancellationToken = default)
+    {
+        await SendEmailAsync(
+            signingCodeMessage.Email,
+            $"Your signing code is {signingCodeMessage.Code}.",
+            cancellationToken);
+    }
+}
+```
+
+```csharp
+ISignaryxClient signaryxClient = new SignaryxClient(
+    storageBrokerProvider,
+    fileStorageProvider,
+    pdfEngine,
+    signingCodeSender: new EmailSigningCodeSender());
+```
+
+Set `RequiresCode = true` on a `Participant` when you create the session. That person can then sign or decline only
+after confirming a code. `signingAction` is the same as for signing:
+
+```csharp
+DateTimeOffset expirationDate = await signaryxClient.SigningCodes.SendSigningCodeAsync(
+    signingAction, cancellationToken);
+
+await signaryxClient.SigningCodes.ConfirmSigningCodeAsync(
+    signingAction, enteredCode, cancellationToken);
+```
+
+- A code has six digits, works once, and expires after 10 minutes. Sending a new one replaces it.
+- After five wrong attempts the code stops working, and the person needs a new one.
+- A new code can be sent after one minute, at most 10 times in 24 hours for each participant.
+- After confirming a code, the person has 30 minutes to sign or decline.
+- Signaryx stores only a salted hash of the code. Don't log the message your sender receives.
+- A code shows that the signer can read messages sent to that address. It does not prove who they are.
+
 ### What your application must do
 
 Before calling Signaryx, your application must:
 
 - **Confirm who the person is.** Signaryx records the signer or approver it is given.
+- **Decide who may ask for a code.** Signaryx sends a code to whichever participant the request names.
 - **Check the tenant of a document it retrieves.** `RetrieveDocumentByIdAsync` returns the document whatever its
   `TenantId` is.
 
@@ -175,7 +222,7 @@ Each client throws three kinds of exception, such as `SigningSessionClientValida
 | Exception | Meaning |
 |---|---|
 | `...ClientValidationException` | The request is refused. `InnerException.Data` says which values are wrong, if any. |
-| `...ClientDependencyException` | The database, file storage or PDF engine failed. |
+| `...ClientDependencyException` | The database, file storage, PDF engine or code sender failed. |
 | `...ClientServiceException` | Something unexpected failed. |
 
 If another request changed the same session at the same moment, the later one is refused with a validation
@@ -185,7 +232,7 @@ exception and can be repeated.
 
 | Project | Purpose |
 |---|---|
-| `Signaryx.Abstractions` | Contracts for signing providers, PDF engines and storage providers |
+| `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers and code senders |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
 | `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |
