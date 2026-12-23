@@ -27,5 +27,9 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             Guid tenantId,
             SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> CancelSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }

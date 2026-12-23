@@ -221,5 +221,10 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 _ => signingSession
             };
         }
+
+        public ValueTask<SigningSession> CancelSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
