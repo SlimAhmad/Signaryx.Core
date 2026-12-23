@@ -101,6 +101,9 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             };
         }
 
+        private static void ValidateTenantId(Guid tenantId) =>
+            Validate((Rule: IsInvalid(tenantId), Parameter: nameof(SigningSession.TenantId)));
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionProcessingException =

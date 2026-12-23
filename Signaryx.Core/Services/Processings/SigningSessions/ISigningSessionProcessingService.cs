@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -22,6 +23,11 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
 
         ValueTask<SigningSession> ChangeSigningSessionStatusAsync(
             Guid signingSessionId,
+            SigningSessionStatus status,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
+            Guid tenantId,
             SigningSessionStatus status,
             CancellationToken cancellationToken = default);
     }
