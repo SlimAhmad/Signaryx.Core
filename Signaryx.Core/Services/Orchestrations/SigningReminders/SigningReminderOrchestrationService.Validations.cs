@@ -38,13 +38,22 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
         {
             Validate(
                 (Rule: IsNotInProgress(signingSession.Status),
-                Parameter: nameof(SigningSession.Status)));
+                Parameter: nameof(SigningSession.Status)),
+
+                (Rule: IsExpired(signingSession.ExpirationDate, currentDate),
+                Parameter: nameof(SigningSession.ExpirationDate)));
         }
 
         private static dynamic IsNotInProgress(SigningSessionStatus status) => new
         {
             Condition = status != SigningSessionStatus.InProgress,
             Message = $"Signing session is {status}"
+        };
+
+        private static dynamic IsExpired(DateTimeOffset? expirationDate, DateTimeOffset currentDate) => new
+        {
+            Condition = expirationDate <= currentDate,
+            Message = "Signing session is expired"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
