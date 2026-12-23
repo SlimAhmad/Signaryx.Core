@@ -123,5 +123,31 @@ namespace Signaryx.Core.Tests.Unit.Clients.ProviderSignings
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnSendIfCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            var someSigningAction = new SigningAction();
+            var expectedException = new OperationCanceledException();
+
+            this.providerSigningCoordinationServiceMock.Setup(service =>
+                service.SendSigningSessionAsync(
+                    someSigningAction, canceledToken))
+                        .ThrowsAsync(expectedException);
+
+            // when
+            ValueTask<SigningSession> sendSigningSessionTask =
+                this.providerSigningsClient.SendSigningSessionAsync(
+                    someSigningAction, canceledToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    sendSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+        }
     }
 }
