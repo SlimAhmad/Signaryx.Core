@@ -446,7 +446,7 @@ request as `Authorization: Bearer <signer token>`.
 
 | Request | Purpose | Body |
 |---|---|---|
-| `GET api/signaryx/v1/signings/current` | What the signer sees: the document's name, whose turn it is and the status | |
+| `GET api/signaryx/v1/signings/current` | What the signer sees: the document's name, whose turn it is, the status, and in `fields` where the signature goes on each page | |
 | `GET api/signaryx/v1/signings/current/document` | The PDF. Once everyone has signed, the signed PDF | |
 | `GET api/signaryx/v1/signings/current/page` | The address of the signing vendor's page for this signer | |
 | `POST api/signaryx/v1/signings/current/codes` | Sends a one-time code | |
@@ -490,7 +490,8 @@ SigningPage.Configuration = new SigningConfiguration
 ![A person signs an offer letter inside an Avalonia app](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/avalonia-sign.png)
 
 The person reads the document, confirms a one-time code if you ask for one, and then draws or types a signature, or
-declines with a reason. To draw a signature on a screen of your own, use `SignaturePad` and its `ToPng` method.
+declines with a reason. A "Sign here" box on the page shows where the signature goes. To draw a signature on a screen
+of your own, use `SignaturePad` and its `ToPng` method.
 
 - **For DocuSeal sessions** it shows DocuSeal's page inside the app, with a link to open it in the browser. Set
   `UsesBrowser` to always use the browser.
@@ -499,7 +500,7 @@ declines with a reason. To draw a signature on a screen of your own, use `Signat
 - **The address must start with `https`**, except on the same device.
 - **Keep the token out of logs and settings files.** Whoever has it can read the document and sign.
 - **Its texts are in English only** for now. It follows your app's theme.
-- **Tried on Linux only**, not yet on Windows, macOS, Android or iOS.
+- **Tried on Linux, Windows and an Android phone**, not yet on macOS or iOS.
 
 ### Let people sign inside a .NET MAUI app
 
@@ -538,8 +539,8 @@ The points above about DocuSeal, `https`, the token and English texts apply here
   </queries>
   ```
 
-- **Tried on an Android emulator only**, not yet on a real phone, iOS, macOS or Windows. DocuSeal's page inside the app
-  hasn't been tried, because the emulator's web view crashed.
+- **Tried on an Android phone and emulator**, not yet on iOS, macOS or Windows. DocuSeal's page inside the app hasn't
+  been tried yet.
 
 ### What your application must do
 
