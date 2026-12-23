@@ -16,10 +16,11 @@ namespace Signaryx.Avalonia.Views.Bases
         private NativeWebView webView;
         private Uri address;
 
-        /// <summary>Raised when this device turns out to have a web view, or not to have one.</summary>
+        /// <summary>Raised when this device turns out to have a web view, or to have none.</summary>
         public event EventHandler AvailabilityChanged;
 
-        public bool IsAvailable { get; private set; }
+        /// <summary>Whether this device turned out to have no web view.</summary>
+        public bool IsUnavailable { get; private set; }
 
         public Uri Address
         {
@@ -62,17 +63,18 @@ namespace Signaryx.Avalonia.Views.Bases
             this.webView.NavigationStarted -= OnNavigationStarted;
             this.webView = null;
             Child = null;
-            SetAvailability(isAvailable: false);
         }
 
         private void OnWebViewPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
         {
             if (e.Property == NativeWebView.AdapterInfoProperty)
             {
-                SetAvailability(
-                    this.webView.AdapterInfo is not null
-                    and not DetailedWebViewAdapterInfo { IsSupported: false }
-                    and not DetailedWebViewAdapterInfo { IsInstalled: false });
+                IsUnavailable = this.webView.AdapterInfo
+                    is null
+                    or DetailedWebViewAdapterInfo { IsSupported: false }
+                    or DetailedWebViewAdapterInfo { IsInstalled: false };
+
+                AvailabilityChanged?.Invoke(this, EventArgs.Empty);
             }
         }
 
@@ -87,17 +89,6 @@ namespace Signaryx.Avalonia.Views.Bases
             {
                 e.Cancel = true;
             }
-        }
-
-        private void SetAvailability(bool isAvailable)
-        {
-            if (IsAvailable == isAvailable && Child is not null && isAvailable)
-            {
-                return;
-            }
-
-            IsAvailable = isAvailable;
-            AvailabilityChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }
