@@ -1,0 +1,35 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Brokers.Codes;
+using Signaryx.Core.Brokers.Loggings;
+
+namespace Signaryx.Core.Services.Foundations.Codes
+{
+    internal partial class CodeService : ICodeService
+    {
+        private readonly ICodeBroker codeBroker;
+        private readonly ILoggingBroker loggingBroker;
+
+        public CodeService(
+            ICodeBroker codeBroker,
+            ILoggingBroker loggingBroker)
+        {
+            this.codeBroker = codeBroker;
+            this.loggingBroker = loggingBroker;
+        }
+
+        public ValueTask<string> GenerateCodeAsync(
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.codeBroker.GenerateCodeAsync(cancellationToken);
+        }, cancellationToken);
+    }
+}
