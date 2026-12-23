@@ -1,0 +1,97 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Microsoft.Maui.Controls;
+using Signaryx.Maui.Models.Configurations;
+using Signaryx.Maui.Models.Configurations.Exceptions;
+using Signaryx.Maui.Models.Views.SigningViews;
+using Signaryx.Maui.Views.Pages;
+
+namespace Signaryx.Maui.Tests.Unit.Views.Pages
+{
+    public class SigningPageTests
+    {
+        [Fact]
+        public async Task ShouldShowSigningOfConfiguredSignerAsync()
+        {
+            // given
+            var signingSource = new TaskCompletionSource<SigningView>();
+            var signingPage = new SigningPage();
+            signingPage.SigningChanged += (_, signingView) => signingSource.TrySetResult(signingView);
+            var window = new Window(signingPage);
+
+            // when
+            signingPage.Configuration = new SigningConfiguration
+            {
+                ApiAddress = new Uri("https://api.example.com"),
+                SignerToken = "some-token",
+                HttpClient = new HttpClient(new FakeHandler())
+            };
+
+            SigningView actualSigningView =
+                await signingSource.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            // then
+            actualSigningView.DocumentName.Should().Be("Offer letter.pdf");
+            window.Page.Should().BeSameAs(signingPage);
+            actualSigningView.State.Should().Be(SigningViewState.Expired);
+        }
+
+        [Fact]
+        public void ShouldShowNothingWithoutConfiguration()
+        {
+            // given
+            var signingPage = new SigningPage();
+            signingPage.Configuration = CreateConfiguration("https://api.example.com");
+
+            // when
+            signingPage.Configuration = null;
+
+            // then
+            signingPage.Content.Should().BeNull();
+        }
+
+        [Fact]
+        public void ShouldRefuseUnsafeConfiguration()
+        {
+            // given
+            var signingPage = new SigningPage();
+
+            // when . then
+            Assert.Throws<InvalidSigningConfigurationException>(() =>
+                signingPage.Configuration = CreateConfiguration("http://api.example.com"));
+        }
+
+        private static SigningConfiguration CreateConfiguration(string apiAddress)
+        {
+            return new SigningConfiguration
+            {
+                ApiAddress = new Uri(apiAddress),
+                SignerToken = "some-token"
+            };
+        }
+
+        private class FakeHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request,
+                CancellationToken cancellationToken)
+            {
+                const string json = """{ "documentName": "Offer letter.pdf", "status": "Expired" }""";
+                var response = new HttpResponseMessage(HttpStatusCode.OK);
+                response.Content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                return Task.FromResult(response);
+            }
+        }
+    }
+}

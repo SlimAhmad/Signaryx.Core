@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:bases="clr-namespace:Signaryx.Maui.Views.Bases"
+             x:Class="Signaryx.Maui.Views.Components.SigningComponent"
+             x:ClassModifier="internal">
+
+    <ContentView.Resources>
+        <ResourceDictionary Source="SigningComponent.Styles.xaml" />
+    </ContentView.Resources>
+
+    <!-- The keyboard of a phone pushes the panels up, so that people see what they type. -->
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="All">
+        <VerticalStackLayout Margin="16,16,16,12" MaximumWidthRequest="900" Spacing="4">
+            <Label x:Name="DocumentNameText"
+                   FontAttributes="Bold"
+                   FontSize="20"
+                   SemanticProperties.HeadingLevel="Level1" />
+
+            <Label x:Name="StatusText" />
+            <Label x:Name="ExpirationText" Style="{StaticResource QuietText}" />
+
+            <ActivityIndicator x:Name="LoadingProgress"
+                               HeightRequest="24"
+                               HorizontalOptions="Start"
+                               SemanticProperties.Description="Loading" />
+
+            <Label x:Name="ErrorText" IsVisible="False" Style="{StaticResource ErrorText}" />
+            <bases:ButtonBase x:Name="RetryButton" IsVisible="False" Text="Try again" />
+        </VerticalStackLayout>
+
+        <bases:DocumentPagesBase x:Name="DocumentPages"
+                                 Grid.Row="1"
+                                 Margin="12,0"
+                                 IsVisible="False"
+                                 MaximumWidthRequest="900" />
+
+        <bases:WebPageBase x:Name="ProviderPage" Grid.Row="1" IsVisible="False" />
+
+        <Grid Grid.Row="2" Margin="16" MaximumWidthRequest="900">
+            <VerticalStackLayout x:Name="CodePanel" IsVisible="False" Spacing="8">
+                <Label x:Name="CodeText" />
+
+                <bases:TextBoxBase x:Name="CodeBox"
+                                   Keyboard="Numeric"
+                                   MaxLength="12"
+                                   Placeholder="Code" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <bases:ButtonBase x:Name="ConfirmButton" Text="Confirm" />
+
+                    <bases:ButtonBase x:Name="SendCodeButton"
+                                      Grid.Column="1"
+                                      Style="{StaticResource QuietButton}"
+                                      Text="Send me a code" />
+                </Grid>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="SignPanel" IsVisible="False" Spacing="8">
+                <Border Padding="1" Stroke="Gray" StrokeThickness="1">
+                    <bases:SignaturePad x:Name="Pad"
+                                        HeightRequest="140"
+                                        SemanticProperties.Description="Draw your signature here" />
+                </Border>
+
+                <bases:TextBoxBase x:Name="NameBox" MaxLength="100" Placeholder="Draw above, or type your name here" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="8">
+                    <bases:ButtonBase x:Name="SignButton" Text="Sign the document" />
+
+                    <bases:ButtonBase x:Name="ClearButton"
+                                      Grid.Column="1"
+                                      Style="{StaticResource QuietButton}"
+                                      Text="Clear" />
+
+                    <bases:ButtonBase x:Name="DeclineButton"
+                                      Grid.Row="1"
+                                      Style="{StaticResource QuietButton}"
+                                      Text="Decline to sign" />
+
+                    <bases:ButtonBase x:Name="NewCodeButton"
+                                      Grid.Row="1"
+                                      Grid.Column="1"
+                                      Style="{StaticResource QuietButton}"
+                                      Text="Send me a new code" />
+                </Grid>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="DeclinePanel" IsVisible="False" Spacing="8">
+                <Label Text="If you decline, nobody can sign this document any more. The sender sees your reason." />
+                <bases:TextBoxBase x:Name="ReasonBox" MaxLength="500" Placeholder="Why do you decline?" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <bases:ButtonBase x:Name="ConfirmDeclineButton" Text="Decline" />
+
+                    <bases:ButtonBase x:Name="CancelDeclineButton"
+                                      Grid.Column="1"
+                                      Style="{StaticResource QuietButton}"
+                                      Text="Go back" />
+                </Grid>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="ProviderPanel" IsVisible="False" Spacing="8">
+                <Label x:Name="ProviderText" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <bases:ButtonBase x:Name="RefreshButton" Text="I have signed" />
+
+                    <bases:LinkBase x:Name="BrowserLink"
+                                    Grid.Column="1"
+                                    Style="{StaticResource QuietButton}"
+                                    Text="Open in the browser" />
+                </Grid>
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentView>
