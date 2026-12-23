@@ -49,10 +49,13 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             return await this.signingProviderBroker.GetProviderNameAsync(cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<SigningReport> RetrieveSigningReportAsync(
+        public async ValueTask<SigningReport> RetrieveSigningReportAsync(
             Guid tenantId,
             string reference,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingProviderBroker.RetrieveSigningReportAsync(
+                tenantId, reference, cancellationToken);
+        }
     }
 }
