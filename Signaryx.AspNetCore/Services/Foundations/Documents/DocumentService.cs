@@ -26,26 +26,38 @@ namespace Signaryx.AspNetCore.Services.Foundations.Documents
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Document> RetrieveDocumentByIdAsync(
+        public async ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.RetrieveDocumentByIdAsync(
+                documentId, cancellationToken);
+        }
 
-        public ValueTask<Stream> RetrieveDocumentContentAsync(
+        public async ValueTask<Stream> RetrieveDocumentContentAsync(
             Document document,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.RetrieveDocumentContentAsync(
+                document, cancellationToken);
+        }
 
-        public ValueTask<Document> AddSignedDocumentAsync(
+        public async ValueTask<Document> AddSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.CreateSignedDocumentAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }
 
-        public ValueTask<Document> AddProviderSignedDocumentAsync(
+        public async ValueTask<Document> AddProviderSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.CreateProviderSignedDocumentAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }
     }
 }
