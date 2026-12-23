@@ -1,0 +1,66 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Orchestrations.SigningReminders.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
+{
+    public partial class SigningReminderOrchestrationServiceTests
+    {
+        [Theory]
+        [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyValidationExceptionOnRemindIfDependencyIsInvalidAndLogItAsync(
+            Xeption dependencyValidationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            var expectedException =
+                new SigningReminderOrchestrationDependencyValidationException(
+                    message: "Signing reminder orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: dependencyValidationException.InnerException as Xeption);
+
+            this.signingSessionServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(dependencyValidationException);
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingReminderOrchestrationService.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SigningReminderOrchestrationDependencyValidationException actualException =
+                await Assert.ThrowsAsync<SigningReminderOrchestrationDependencyValidationException>(
+                    remindSignersTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}

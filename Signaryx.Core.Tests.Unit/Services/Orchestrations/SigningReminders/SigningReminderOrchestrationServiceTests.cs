@@ -12,7 +12,10 @@ using Signaryx.Abstractions.SigningReminders;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningReminders.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
 using Signaryx.Core.Services.Foundations.Participants;
 using Signaryx.Core.Services.Foundations.SigningReminders;
 using Signaryx.Core.Services.Foundations.SigningSessions;
@@ -118,6 +121,38 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
                 Name = participant.Name,
                 Email = participant.Email,
                 ExpirationDate = signingSession.ExpirationDate
+            };
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new SigningSessionValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningSessionDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ParticipantValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ParticipantDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningReminderValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningReminderDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
             };
         }
     }
