@@ -192,5 +192,10 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
 
             return providerRequest;
         }
+
+        public ValueTask<ProviderRequest> CancelSigningRequestAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
