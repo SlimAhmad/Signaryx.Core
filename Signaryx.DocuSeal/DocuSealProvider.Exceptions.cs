@@ -21,10 +21,21 @@ namespace Signaryx.DocuSeal
             {
                 return await returningFunction();
             }
+            catch (InvalidDocuSealRequestException invalidDocuSealRequestException)
+            {
+                throw CreateValidationException(invalidDocuSealRequestException);
+            }
             catch (OperationCanceledException)
             {
                 throw;
             }
+        }
+
+        private static SigningProviderValidationException CreateValidationException(Xeption exception)
+        {
+            return new SigningProviderValidationException(
+                message: "DocuSeal validation error occurred, fix the errors and try again.",
+                innerException: exception);
         }
     }
 }

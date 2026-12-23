@@ -36,5 +36,21 @@ namespace Signaryx.DocuSeal
             return address.Scheme == Uri.UriSchemeHttps
                 || (address.Scheme == Uri.UriSchemeHttp && address.IsLoopback);
         }
+
+        private static void ValidateSigningRequest(SigningRequest signingRequest, Stream content)
+        {
+            if (signingRequest is null || content is null)
+            {
+                throw new InvalidDocuSealRequestException(message: "Signing request and document are required.");
+            }
+
+            bool hasSigners = signingRequest.Signers?.Count > 0;
+
+            if (hasSigners is false || signingRequest.Signers.Any(signer => signer?.Fields is not { Count: > 0 }))
+            {
+                throw new InvalidDocuSealRequestException(
+                    message: "Signers are required, and each needs a place to sign.");
+            }
+        }
     }
 }
