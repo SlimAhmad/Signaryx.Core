@@ -720,7 +720,7 @@ The architecture is described in
 
 ## Build and test
 
-You need the .NET 10 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server,
+You need the .NET 11 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server,
 PostgreSQL and Azurite, the Azure Storage emulator, in containers for them.
 
 ```
@@ -733,7 +733,7 @@ project from its output folder:
 
 ```
 dotnet build Signaryx.Infrastructure
-cd Signaryx.Infrastructure/bin/Debug/net10.0
+cd Signaryx.Infrastructure/bin/Debug/net11.0
 dotnet Signaryx.Infrastructure.dll
 ```
 

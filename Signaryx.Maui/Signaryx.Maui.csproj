@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Without platform code of its own, it needs no MAUI workload to build, and works in apps for every platform. -->
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <!-- CA1416: PDFtoImage supports every platform that this package is for. -->
@@ -47,8 +47,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <!-- The version that Signaryx.Avalonia uses, so that both can be tested together. -->
     <PackageReference Include="PDFtoImage" Version="[5.2.1]" />
     <PackageReference Include="Xeption" Version="2.9.0" />
