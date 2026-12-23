@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.SigningReminders
             {
                 throw CreateDependencyException(signingReminderOrchestrationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedSigningReminderClientServiceException =
+                    new FailedSigningReminderClientServiceException(
+                        message: "Failed signing reminder client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new SigningReminderClientServiceException(
+                    message: "Signing reminder client service error occurred, contact support.",
+                    innerException: failedSigningReminderClientServiceException);
+            }
         }
 
         private static SigningReminderClientValidationException CreateValidationException(Xeption exception)
