@@ -114,10 +114,46 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             };
         }
 
-        public ValueTask<SigningSession> RefreshSigningSessionAsync(
+        public async ValueTask<SigningSession> RefreshSigningSessionAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            SigningReport signingReport =
+                await this.providerRequestOrchestrationService.RetrieveSigningReportAsync(
+                    signingSession.Id, cancellationToken);
+
+            foreach (SignerReport signerReport in FindSigned(signingReport))
+            {
+                signingSession =
+                    await this.signingSessionOrchestrationService.SignDocumentAsync(
+                        CreateProviderAction(signingSession, signerReport.ParticipantId), cancellationToken);
+            }
+
+            return signingSession;
+        }
+
+        // Signed people come in the order in which they signed, because the session checks whose turn it is.
+        private static IEnumerable<SignerReport> FindSigned(SigningReport signingReport)
+        {
+            return signingReport.Signers.Where(signerReport => signerReport.SignedDate is not null)
+                .OrderBy(signerReport => signerReport.SignedDate);
+        }
+
+        private static SigningAction CreateProviderAction(SigningSession signingSession, Guid? participantId = null)
+        {
+            return new SigningAction
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participantId,
+                ActorId = signingSession.ProviderName,
+                ProviderName = signingSession.ProviderName
+            };
+        }
     }
 }
