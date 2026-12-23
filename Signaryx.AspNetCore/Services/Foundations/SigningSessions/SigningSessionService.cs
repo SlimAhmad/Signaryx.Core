@@ -29,33 +29,48 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
+        public async ValueTask<SigningSession> RetrieveSigningSessionByIdAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.RetrieveSigningSessionByIdAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }
 
-        public ValueTask<List<Participant>> RetrieveParticipantsAsync(
+        public async ValueTask<List<Participant>> RetrieveParticipantsAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.RetrieveParticipantsAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }
 
-        public ValueTask<SigningSession> SignDocumentAsync(
+        public async ValueTask<SigningSession> SignDocumentAsync(
             SigningAction signingAction,
             byte[] signatureImage,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.SignDocumentAsync(
+                signingAction, signatureImage, cancellationToken);
+        }
 
-        public ValueTask<SigningSession> DeclineDocumentAsync(
+        public async ValueTask<SigningSession> DeclineDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.DeclineDocumentAsync(
+                signingAction, cancellationToken);
+        }
 
-        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
+        public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxBroker.ProcessSigningWebhookAsync(
+                tenantId, signingWebhook, cancellationToken);
+        }
     }
 }
