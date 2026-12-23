@@ -103,6 +103,20 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             Message = "Does not match the signing session"
         };
 
+        // Nobody can sign in Signaryx while a provider collects the signatures.
+        private static void ValidateProvider(string providerName, SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsOtherProvider(providerName, signingSession.ProviderName),
+                Parameter: nameof(SigningAction.ProviderName)));
+        }
+
+        private static dynamic IsOtherProvider(string providerName, string sessionProviderName) => new
+        {
+            Condition = providerName != sessionProviderName,
+            Message = $"Signing session is handled by {sessionProviderName ?? "Signaryx"}"
+        };
+
         private static void ValidateCreationIsComplete(List<AuditEvent> auditTrail) =>
             Validate((Rule: IsNotComplete(auditTrail), Parameter: nameof(SigningSession.Status)));
 

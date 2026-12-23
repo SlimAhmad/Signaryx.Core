@@ -117,6 +117,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                     signingAction.SigningSessionId, cancellationToken);
 
             ValidateTenant(signingAction.TenantId, signingSession);
+            ValidateProvider(signingAction.ProviderName, signingSession);
 
             return signingSession;
         }
