@@ -143,7 +143,14 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                     CreateProviderAction(signingSession, declined.ParticipantId), cancellationToken);
             }
 
-            return signingSession;
+            return (signingSession.Status, signingReport.Status) switch
+            {
+                (SigningSessionStatus.InProgress, SigningReportStatus.Expired) =>
+                    await this.signingSessionOrchestrationService.ExpireSigningSessionAsync(
+                        CreateProviderAction(signingSession), cancellationToken),
+
+                _ => signingSession
+            };
         }
 
         // Signed people come in the order in which they signed, because the session checks whose turn it is.
