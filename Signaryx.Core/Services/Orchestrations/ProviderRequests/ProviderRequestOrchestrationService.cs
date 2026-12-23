@@ -230,13 +230,14 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
                 providerRequest.TenantId, providerRequest.Reference, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<Guid?> ReadSigningWebhookAsync(
+        public ValueTask<Guid?> ReadSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             return await this.signingRequestService.ReadSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
