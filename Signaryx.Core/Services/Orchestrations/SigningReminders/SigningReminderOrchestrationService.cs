@@ -53,6 +53,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
                 await this.signingSessionService.RetrieveSigningSessionByIdAsync(
                     signingSessionId, cancellationToken);
 
+            ValidateTenant(tenantId, signingSession);
+
             DateTimeOffset currentDate =
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
 

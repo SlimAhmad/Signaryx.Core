@@ -5,6 +5,7 @@
 
 using System;
 using Signaryx.Abstractions.SigningReminders;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningReminders.Exceptions;
 
 namespace Signaryx.Core.Services.Orchestrations.SigningReminders
@@ -22,6 +23,15 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
         {
             Condition = id == Guid.Empty,
             Message = "Required"
+        };
+
+        private static void ValidateTenant(Guid tenantId, SigningSession signingSession) =>
+            Validate((Rule: IsOtherTenant(tenantId, signingSession.TenantId), Parameter: nameof(SigningSession.TenantId)));
+
+        private static dynamic IsOtherTenant(Guid tenantId, Guid sessionTenantId) => new
+        {
+            Condition = tenantId != sessionTenantId,
+            Message = "Does not match the signing session"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
