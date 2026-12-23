@@ -59,7 +59,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             ValidateCanSend(signingCodes, currentDate);
             string code = await this.codeService.GenerateCodeAsync(cancellationToken);
             string hash = await this.codeService.HashCodeAsync(code, cancellationToken);
-            SigningCode signingCode = CreateSigningCode(participant, hash, currentDate);
+            SigningCode signingCode = CreateSigningCode(participant, signingCodes, hash, currentDate);
 
             // Stored first, so every code that reaches a signer can be checked.
             await this.signingCodeService.AddSigningCodeAsync(
@@ -73,6 +73,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
 
         private static SigningCode CreateSigningCode(
             Participant participant,
+            List<SigningCode> signingCodes,
             string hash,
             DateTimeOffset currentDate)
         {
@@ -82,6 +83,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
                 TenantId = participant.TenantId,
                 SigningSessionId = participant.SigningSessionId,
                 ParticipantId = participant.Id,
+                SendNumber = signingCodes.Count + 1,
                 Hash = hash,
                 FailedAttempts = 0,
                 Status = SigningCodeStatus.Pending,

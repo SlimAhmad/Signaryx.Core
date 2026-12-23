@@ -388,6 +388,9 @@ namespace Signaryx.SqlServer.Migrations
                     b.Property<Guid>("ParticipantId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("SendNumber")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("SigningSessionId")
                         .HasColumnType("uniqueidentifier");
 
@@ -402,9 +405,10 @@ namespace Signaryx.SqlServer.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ParticipantId");
-
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("ParticipantId", "SendNumber")
+                        .IsUnique();
 
                     b.ToTable("SigningCodes", (string)null);
                 });

@@ -21,7 +21,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
     {
         [Fact]
         public async Task ShouldThrowCriticalDependencyExceptionOnAddIfDatabaseErrorOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -84,7 +83,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyValidationExceptionOnAddIfSigningCodeAlreadyExistsAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -146,8 +144,73 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
         }
 
         [Fact]
-        public async Task ShouldThrowDependencyExceptionOnAddIfDatabaseUpdateErrorOccursAndLogItAsync()
+        public async Task ShouldThrowDependencyValidationExceptionOnAddIfSendNumberAlreadyExistsAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
 
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            SigningCode someSigningCode = CreateRandomSigningCode(randomDateTimeOffset);
+
+            var duplicateKeyWithUniqueIndexException =
+                new DuplicateKeyWithUniqueIndexException(GetRandomString());
+
+            duplicateKeyWithUniqueIndexException.Data.Add(
+                "ErrorCode", new List<string> { "DuplicateKeyWithUniqueIndexException" });
+
+            var alreadyExistsSigningCodeException =
+                new AlreadyExistsSigningCodeException(
+                    message: "Another signing code was sent at the same moment.",
+                    innerException: duplicateKeyWithUniqueIndexException,
+                    data: duplicateKeyWithUniqueIndexException.Data);
+
+            var expectedSigningCodeDependencyValidationException =
+                new SigningCodeDependencyValidationException(
+                    message: "Signing code dependency validation error occurred, fix the errors and try again.",
+                    innerException: alreadyExistsSigningCodeException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertSigningCodeAsync(someSigningCode, randomCancellationToken))
+                    .ThrowsAsync(duplicateKeyWithUniqueIndexException);
+
+            // when
+            ValueTask<SigningCode> addSigningCodeTask =
+                this.signingCodeService.AddSigningCodeAsync(
+                    someSigningCode, randomCancellationToken);
+
+            SigningCodeDependencyValidationException actualSigningCodeDependencyValidationException =
+                await Assert.ThrowsAsync<SigningCodeDependencyValidationException>(
+                    addSigningCodeTask.AsTask);
+
+            // then
+            actualSigningCodeDependencyValidationException.Should()
+                .BeEquivalentTo(expectedSigningCodeDependencyValidationException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertSigningCodeAsync(someSigningCode, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedSigningCodeDependencyValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnAddIfDatabaseUpdateErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -210,7 +273,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyExceptionOnAddIfTimeoutOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -275,7 +337,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =

@@ -66,6 +66,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
                 .OnType<Guid>().Use(Guid.NewGuid)
                 .OnType<SigningCodeStatus>().Use(SigningCodeStatus.Pending)
                 .OnProperty(signingCode => signingCode.FailedAttempts).Use(0)
+                .OnProperty(signingCode => signingCode.SendNumber).Use(1)
                 .OnProperty(signingCode => signingCode.ExpirationDate).Use(createdDate.AddMinutes(10));
 
             return filler;

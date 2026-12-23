@@ -96,6 +96,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
                 values: "Required");
 
             invalidSigningCodeException.AddData(
+                key: nameof(SigningCode.SendNumber),
+                values: "Must be 1 or more");
+
+            invalidSigningCodeException.AddData(
                 key: nameof(SigningCode.Hash),
                 values: "Required");
 
