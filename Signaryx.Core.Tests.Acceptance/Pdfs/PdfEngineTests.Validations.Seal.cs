@@ -9,13 +9,12 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.Pdfs.Exceptions;
-using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 using SimpleSign.PAdES.Signing;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Fact]
         public async Task ShouldThrowValidationExceptionOnSealIfPdfIsLockedAsync()
@@ -25,10 +24,10 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 TestContext.Current.CancellationToken;
 
             byte[] lockedPdf =
-                await SignPdfAsync(CreatePdf(), CertificationLevel.NoChanges, cancellationToken);
+                await SignPdfAsync(CreatePdf(), CertificationLevel.NoChanges, cancellationToken: cancellationToken);
 
             using var content = new MemoryStream(lockedPdf);
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine();
 
             // when
             ValueTask<Stream> sealPdfTask =
@@ -51,7 +50,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 TestContext.Current.CancellationToken;
 
             using var content = new MemoryStream(invalidPdf);
-            PdfEngine sealingPdfEngine = CreateSealingPdfEngine();
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine();
 
             // when
             ValueTask<Stream> sealPdfTask =

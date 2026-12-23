@@ -12,7 +12,7 @@ using SkiaSharp;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Theory]
         [InlineData(SKEncodedImageFormat.Png)]
@@ -36,7 +36,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             stampedPdf.Position.Should().Be(0);
             pdf.Should().Equal(originalPdf);
             FindColour(stampedPdf, SKColors.Blue).Should().NotBe(SKRect.Empty);
-            SKRect area = FindColour(stampedPdf, SKColors.Red);
+            SKRect area = FindColour(stampedPdf, SKColors.Lime);
             area.Left.Should().BeApproximately(0.6f, 0.01f);
             area.Top.Should().BeApproximately(0.15f, 0.01f);
             area.Right.Should().BeApproximately(0.9f, 0.01f);
@@ -56,6 +56,12 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
         [InlineData("/MediaBox [0 0 700 600] /CropBox [50 150 450 550] /Rotate 180")]
         [InlineData("/MediaBox [0 0 700 600] /CropBox [50 150 450 550] /Rotate 270")]
         [InlineData("/MediaBox [50 150 450 550] /CropBox [0 0 700 600]")]
+        [InlineData("/MediaBox [50 150 450 550] /CropBox [0 0 700 600] /Rotate 90")]
+        [InlineData("/MediaBox [450 500 50 100] /CropBox [0 0 700 600]")]
+        [InlineData("/MediaBox [450 500 50 100] /CropBox [0 0 700 600] /Rotate 270")]
+        [InlineData("/MediaBox [-50 -100 450 500] /CropBox [0 0 400 400]")]
+        [InlineData("/MediaBox [-50 -100 450 500] /CropBox [0 0 400 400] /Rotate 180")]
+        [InlineData("/MediaBox [0 0 600 700] /CropBox [450 550 50 150] /Rotate 90")]
         public async Task ShouldStampPdfWhereReaderSeesItAsync(string pageEntries)
         {
             // given
@@ -70,11 +76,36 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
 
             // then
-            SKRect area = FindColour(stampedPdf, SKColors.Red);
+            SKRect area = FindColour(stampedPdf, SKColors.Lime);
             area.Left.Should().BeApproximately(0.6f, 0.01f);
             area.Top.Should().BeApproximately(0.125f, 0.01f);
             area.Right.Should().BeApproximately(0.9f, 0.01f);
             area.Bottom.Should().BeApproximately(0.275f, 0.01f);
+        }
+
+        [Fact]
+        public async Task ShouldKeepPageVisibleThroughTransparentImageAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+            using var bitmap = new SKBitmap(width: 40, height: 60);
+            bitmap.Erase(SKColors.Transparent);
+            using SKData transparentImage = bitmap.Encode(SKEncodedImageFormat.Png, quality: 100);
+            PdfStamp stamp = CreateStamp(transparentImage.ToArray());
+            stamp.Left = 0;
+            stamp.Top = 0;
+            stamp.Width = 1;
+            stamp.Height = 1;
+
+            // when
+            Stream stampedPdf =
+                await this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+            // then
+            FindColour(stampedPdf, SKColors.Blue).Should().NotBe(SKRect.Empty);
         }
     }
 }

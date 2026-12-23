@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.SigningCodes;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Abstractions.SigningReminders;
@@ -18,8 +19,6 @@ using Signaryx.DocuSeal;
 using Signaryx.DocuSeal.Models.Accounts;
 using Signaryx.FileSystem;
 using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Checks;
-using Signaryx.Pdf.Models.Seals;
 using Signaryx.PostgreSql;
 using Signaryx.SqlServer;
 

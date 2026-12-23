@@ -154,6 +154,8 @@ var pdfEngine = new PdfEngine(
 - `PdfSealLevel.LongTerm` also puts the proof that the certificate was not revoked into the PDF.
 - A signed document that is already stored stays as it is. Adding a certificate later does not seal it.
 
+These settings are in `Signaryx.Abstractions.Pdfs`, so they work with every PDF engine.
+
 List the certificate signatures in a stored PDF, and whether each one is valid:
 
 ```csharp

@@ -7,15 +7,15 @@ using System;
 using System.Collections;
 using Xeptions;
 
-namespace Signaryx.Pdf.Models.Exceptions
+namespace Signaryx.Abstractions.Pdfs.Exceptions.Engines
 {
-    public class InvalidPdfStampException : Xeption
+    public class InvalidPdfException : Xeption
     {
-        public InvalidPdfStampException(string message)
+        public InvalidPdfException(string message)
             : base(message)
         { }
 
-        public InvalidPdfStampException(string message, Exception innerException, IDictionary data)
+        public InvalidPdfException(string message, Exception innerException, IDictionary data)
             : base(message, innerException, data)
         { }
     }

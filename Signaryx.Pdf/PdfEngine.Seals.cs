@@ -3,10 +3,12 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
-using Signaryx.Pdf.Models.Seals;
+using Signaryx.Abstractions.Pdfs;
 using SimpleSign.Core.Signing;
 using SimpleSign.PAdES;
 using SimpleSign.PAdES.Inspection;
@@ -40,18 +42,21 @@ namespace Signaryx.Pdf
 
         private PadesSignerBuilder CreateSigner(byte[] pdf, PdfInspectionResult inspection)
         {
+            // For a long-term seal the library only finds the timestamp server's issuers among the signer's.
+            List<X509Certificate2> issuerCertificates =
+                [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates];
+
             PadesSignerBuilder signer = PadesSigner.Document(pdf)
                 .WithHttpClientProvider(this.httpClientProvider)
                 .WithLevel(CreateLevel())
-                .WithTrustAnchors(new PdfTrustAnchorProvider(
-                    [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates]));
+                .WithTrustAnchors(new PdfTrustAnchorProvider(issuerCertificates));
 
             signer = this.sealOptions.Key is null
-                ? signer.WithCertificate(this.sealOptions.Certificate, this.sealOptions.IssuerCertificates)
+                ? signer.WithCertificate(this.sealOptions.Certificate, issuerCertificates)
                 : signer.WithExternalSigner(
                     this.sealOptions.Certificate,
                     new PdfSealKeySigner(this.sealOptions.Key),
-                    this.sealOptions.IssuerCertificates);
+                    issuerCertificates);
 
             // Only the first signature in a PDF can forbid every later change.
             return inspection.HasSignatures

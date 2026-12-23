@@ -11,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
-using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 using SimpleSign.Core.Policies;
 using SimpleSign.Core.Validation;
 using SimpleSign.PAdES.Inspection;

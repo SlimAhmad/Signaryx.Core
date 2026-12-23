@@ -14,12 +14,11 @@ using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Brokers.Pdfs;
 using Signaryx.Core.Models.Services.Foundations.Pdfs.Exceptions;
 using Signaryx.Core.Services.Foundations.Pdfs;
-using Signaryx.Pdf;
 using SkiaSharp;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Fact]
         public async Task ShouldStampPdfAtPageEdgeThroughServiceAsync()
@@ -40,7 +39,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 await CreatePdfService().StampPdfAsync(content, stamp, cancellationToken);
 
             // then
-            SKRect area = FindColour(stampedPdf, SKColors.Red);
+            SKRect area = FindColour(stampedPdf, SKColors.Lime);
             area.Left.Should().BeApproximately(0.667f, 0.01f);
             area.Top.Should().BeApproximately(0.667f, 0.01f);
             area.Right.Should().BeApproximately(1f, 0.01f);
@@ -73,10 +72,10 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                         .Be("PDF is already signed. Stamping it would break its signatures.");
         }
 
-        private static IPdfService CreatePdfService()
+        private IPdfService CreatePdfService()
         {
             return new PdfService(
-                pdfEngineBroker: new PdfEngineBroker(new PdfEngine()),
+                pdfEngineBroker: new PdfEngineBroker(CreatePdfEngine()),
                 loggingBroker: new LoggingBroker(NullLogger<LoggingBroker>.Instance));
         }
     }

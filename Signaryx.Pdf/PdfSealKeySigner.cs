@@ -7,7 +7,7 @@ using System;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using Signaryx.Pdf.Models.Seals;
+using Signaryx.Abstractions.Pdfs;
 using SimpleSign.Core.Signing;
 
 namespace Signaryx.Pdf

@@ -21,8 +21,6 @@ using Signaryx.Core.Clients;
 using Signaryx.DocuSeal;
 using Signaryx.FileSystem;
 using Signaryx.Pdf;
-using Signaryx.Pdf.Models.Checks;
-using Signaryx.Pdf.Models.Seals;
 using Signaryx.PostgreSql;
 using Signaryx.SqlServer;
 

@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Signaryx.Pdf.Models.Checks
+namespace Signaryx.Abstractions.Pdfs
 {
     /// <summary>How the engine checks the digital signatures in a PDF.</summary>
     public class PdfCheckOptions

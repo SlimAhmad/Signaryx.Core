@@ -10,11 +10,11 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.Pdfs.Exceptions;
-using Signaryx.Pdf.Models.Exceptions;
+using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
 
 namespace Signaryx.Core.Tests.Acceptance.Pdfs
 {
-    public partial class PdfEngineTests
+    public abstract partial class PdfEngineTests
     {
         [Theory]
         [MemberData(nameof(InvalidPdfs))]
