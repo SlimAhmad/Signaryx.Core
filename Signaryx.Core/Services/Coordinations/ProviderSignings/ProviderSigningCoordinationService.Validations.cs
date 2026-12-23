@@ -3,7 +3,9 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using Signaryx.Core.Models.Services.Coordinations.ProviderSignings.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -31,6 +33,38 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
         {
             Condition = providerName is null,
             Message = "Signing session has no provider"
+        };
+
+        // The signatures belong to exactly the file that the session was created for.
+        private static void ValidateDocument(Document document, SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(document.TenantId, signingSession.TenantId),
+                Parameter: nameof(SigningSession.TenantId)),
+
+                (Rule: IsNotSameHash(document.Hash, signingSession.DocumentHash),
+                Parameter: nameof(SigningSession.DocumentHash)),
+
+                (Rule: IsNotPdf(document.ContentType),
+                Parameter: nameof(SigningSession.DocumentId)));
+        }
+
+        private static dynamic IsNotSameTenant(Guid documentTenantId, Guid tenantId) => new
+        {
+            Condition = documentTenantId != tenantId,
+            Message = "Document belongs to another tenant"
+        };
+
+        private static dynamic IsNotSameHash(string documentHash, string signedHash) => new
+        {
+            Condition = documentHash != signedHash,
+            Message = "Does not match the document"
+        };
+
+        private static dynamic IsNotPdf(string contentType) => new
+        {
+            Condition = string.Equals(contentType, "application/pdf", StringComparison.OrdinalIgnoreCase) is false,
+            Message = "Must be a PDF"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)

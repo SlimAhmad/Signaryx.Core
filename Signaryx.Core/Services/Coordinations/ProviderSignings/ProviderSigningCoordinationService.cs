@@ -60,6 +60,8 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     signingSession.DocumentId, cancellationToken);
 
+            ValidateDocument(document, signingSession);
+
             List<Participant> participants =
                 await this.signingSessionOrchestrationService.RetrieveParticipantsAsync(
                     signingSession.TenantId, signingSession.Id, cancellationToken);
