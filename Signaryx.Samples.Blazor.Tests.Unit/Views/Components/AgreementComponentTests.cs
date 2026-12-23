@@ -81,6 +81,46 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
         }
 
         [Fact]
+        public async Task ShouldMoveAndResizeSignatureAsync()
+        {
+            // given
+            IRenderedComponent<AgreementComponent> component = Render<AgreementComponent>(parameters => parameters
+                .Add(agreement => agreement.DocumentName, "Offer letter.pdf")
+                .Add(agreement => agreement.Content, ReadSamplePdf()));
+
+            await component.Find(".page").ClickAsync(new MouseEventArgs { OffsetX = 308, OffsetY = 0 });
+            await FindButton(component, "Place signature").ClickAsync();
+
+            // when
+            await ChangeMarkAsync(component, index: 0, left: 0.1, top: 0.2, width: 0.4, height: 0.1);
+
+            // then
+            component.FindAll(".mark").Should().ContainSingle()
+                .Which.GetAttribute("style").Should().StartWith("left:10%;top:20%;width:40%;height:10%;");
+
+            component.FindAll(".signer")[0].ClassList.Should().Contain("selected");
+        }
+
+        [Fact]
+        public async Task ShouldKeepSizeIfSignatureIsPlacedAgainAsync()
+        {
+            // given
+            IRenderedComponent<AgreementComponent> component = Render<AgreementComponent>(parameters => parameters
+                .Add(agreement => agreement.DocumentName, "Offer letter.pdf")
+                .Add(agreement => agreement.Content, ReadSamplePdf()));
+
+            await component.Find(".page").ClickAsync(new MouseEventArgs { OffsetX = 308, OffsetY = 0 });
+            await ChangeMarkAsync(component, index: 0, left: 0.1, top: 0.2, width: 0.4, height: 0.1);
+
+            // when
+            await component.Find(".page").ClickAsync(new MouseEventArgs { OffsetX = 616, OffsetY = 0 });
+
+            // then
+            component.Find(".mark").GetAttribute("style")
+                .Should().StartWith("left:60%;top:0%;width:40%;height:10%;");
+        }
+
+        [Fact]
         public async Task ShouldSendAgreementAsync()
         {
             // given
