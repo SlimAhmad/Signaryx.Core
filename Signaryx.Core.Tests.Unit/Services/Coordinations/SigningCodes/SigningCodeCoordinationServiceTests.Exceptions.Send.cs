@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -88,6 +89,57 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCodes
 
             SigningCodeCoordinationDependencyException actualException =
                 await Assert.ThrowsAsync<SigningCodeCoordinationDependencyException>(
+                    sendSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignerAsync(someAction, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnSendIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningAction someAction = CreateRandomSigningAction();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedSigningCodeCoordinationServiceException =
+                new FailedSigningCodeCoordinationServiceException(
+                    message: "Failed signing code coordination service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SigningCodeCoordinationServiceException(
+                    message: "Signing code coordination service error occurred, contact support.",
+                    innerException: failedSigningCodeCoordinationServiceException);
+
+            this.signingSessionOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSignerAsync(someAction, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<DateTimeOffset> sendSigningCodeTask =
+                this.signingCodeCoordinationService.SendSigningCodeAsync(
+                    someAction, randomCancellationToken);
+
+            SigningCodeCoordinationServiceException actualException =
+                await Assert.ThrowsAsync<SigningCodeCoordinationServiceException>(
                     sendSigningCodeTask.AsTask);
 
             // then
