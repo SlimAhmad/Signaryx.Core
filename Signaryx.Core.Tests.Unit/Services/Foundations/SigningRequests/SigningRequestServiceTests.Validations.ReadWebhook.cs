@@ -59,7 +59,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task ShouldThrowValidationExceptionOnReadWebhookIfSigningWebhookIsInvalidAndLogItAsync(string invalidText)
+        public async Task ShouldThrowValidationExceptionOnReadWebhookIfSigningWebhookIsInvalidAndLogItAsync(
+            string invalidText)
         {
             // given
             CancellationToken randomCancellationToken =

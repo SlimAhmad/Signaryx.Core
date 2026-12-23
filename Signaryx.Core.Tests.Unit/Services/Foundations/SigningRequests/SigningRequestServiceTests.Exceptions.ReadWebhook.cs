@@ -18,7 +18,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
     public partial class SigningRequestServiceTests
     {
         [Fact]
-        public async Task ShouldThrowDependencyValidationExceptionOnReadWebhookIfProviderValidationErrorOccursAndLogItAsync()
+        public async Task
+            ShouldThrowDependencyValidationExceptionOnReadWebhookIfProviderValidationErrorOccursAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
