@@ -54,5 +54,45 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnSendIfContentIsNullAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningRequest someSigningRequest = CreateRandomSigningRequest();
+            Stream nullContent = null;
+
+            var nullSigningRequestException =
+                new NullSigningRequestException(
+                    message: "Content is null.");
+
+            var expectedException =
+                new SigningRequestValidationException(
+                    message: "Signing request validation error occurred, fix the errors and try again.",
+                    innerException: nullSigningRequestException);
+
+            // when
+            ValueTask<string> sendSigningRequestTask =
+                this.signingRequestService.SendSigningRequestAsync(
+                    someSigningRequest, nullContent, randomCancellationToken);
+
+            SigningRequestValidationException actualException =
+                await Assert.ThrowsAsync<SigningRequestValidationException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
