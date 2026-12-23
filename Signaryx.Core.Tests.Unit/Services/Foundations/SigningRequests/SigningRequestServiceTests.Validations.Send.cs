@@ -154,5 +154,72 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnSendIfSignerIsInvalidAndLogItAsync(string invalidText)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningRequest invalidSigningRequest = CreateRandomSigningRequest();
+
+            invalidSigningRequest.Signers.Add(new SigningRequestSigner
+            {
+                Name = invalidText,
+                Email = invalidText,
+                Fields = []
+            });
+
+            var someContent = new MemoryStream();
+
+            var invalidSigningRequestException =
+                new InvalidSigningRequestException(
+                    message: "Signing request is invalid, fix the errors and try again.");
+
+            invalidSigningRequestException.AddData(
+                key: nameof(SigningRequestSigner.ParticipantId),
+                values: "Required");
+
+            invalidSigningRequestException.AddData(
+                key: nameof(SigningRequestSigner.Name),
+                values: "Required");
+
+            invalidSigningRequestException.AddData(
+                key: nameof(SigningRequestSigner.Email),
+                values: "Required");
+
+            invalidSigningRequestException.AddData(
+                key: nameof(SigningRequestSigner.Fields),
+                values: "At least one is required");
+
+            var expectedException =
+                new SigningRequestValidationException(
+                    message: "Signing request validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningRequestException);
+
+            // when
+            ValueTask<string> sendSigningRequestTask =
+                this.signingRequestService.SendSigningRequestAsync(
+                    invalidSigningRequest, someContent, randomCancellationToken);
+
+            SigningRequestValidationException actualException =
+                await Assert.ThrowsAsync<SigningRequestValidationException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
