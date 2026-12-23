@@ -43,10 +43,13 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningSession> SendSigningSessionAsync(
+        public ValueTask<SigningSession> SendSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningActionIsNotNull(signingAction);
+
             SigningSession signingSession =
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
@@ -77,7 +80,7 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 cancellationToken);
 
             return startedSigningSession;
-        }
+        }, cancellationToken);
 
         private static SigningRequest CreateSigningRequest(
             SigningSession signingSession,
