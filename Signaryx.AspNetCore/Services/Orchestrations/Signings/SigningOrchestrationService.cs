@@ -39,22 +39,34 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<Signing> RetrieveSigningAsync(
+        public ValueTask<Signing> RetrieveSigningAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
-            return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
-        }
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
 
-        public async ValueTask<SigningDocument> RetrieveSigningDocumentAsync(
+            return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<SigningDocument> RetrieveSigningDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             (SigningSession signingSession, _, _) =
                 await RetrieveSignerAsync(signingAction, cancellationToken);
 
+            ValidateIsOpenToRead(signingSession);
+
             Document document =
                 await RetrieveCurrentDocumentAsync(signingSession, cancellationToken);
+
+            ValidateDocument(document, signingSession);
 
             return new SigningDocument
             {
@@ -64,56 +76,75 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
                 Content = await this.documentService.RetrieveDocumentContentAsync(
                     document, cancellationToken)
             };
-        }
+        }, cancellationToken);
 
-        public async ValueTask<DateTimeOffset> AddSigningCodeAsync(
+        public ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             return await this.signingCodeService.AddSigningCodeAsync(
                 signingAction, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Signing> ConfirmSigningCodeAsync(
+        public ValueTask<Signing> ConfirmSigningCodeAsync(
             SigningAction signingAction,
             string code,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             await this.signingCodeService.ConfirmSigningCodeAsync(
                 signingAction, code, cancellationToken);
 
             return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Signing> SignDocumentAsync(
+        public ValueTask<Signing> SignDocumentAsync(
             SigningAction signingAction,
             byte[] signatureImage,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             await this.signingSessionService.SignDocumentAsync(
                 signingAction, signatureImage, cancellationToken);
 
             return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<Signing> DeclineDocumentAsync(
+        public ValueTask<Signing> DeclineDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
             await this.signingSessionService.DeclineDocumentAsync(
                 signingAction, cancellationToken);
 
             return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
-        }
+        }, cancellationToken);
 
-        public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
+        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             return await this.signingSessionService.ProcessSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
-        }
+        }, cancellationToken);
 
         private async ValueTask<Signing> RetrieveSignerSigningAsync(
             SigningAction signingAction,
@@ -125,6 +156,8 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
             Document document =
                 await this.documentService.RetrieveDocumentByIdAsync(
                     signingSession.DocumentId, cancellationToken);
+
+            ValidateDocument(document, signingSession);
 
             return new Signing
             {
@@ -156,6 +189,8 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
 
             Participant signer = participants.Find(participant =>
                 participant.Id == signingAction.ParticipantId);
+
+            ValidateSignerExists(signer);
 
             return (signingSession, signer, participants);
         }
