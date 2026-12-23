@@ -50,6 +50,15 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             Message = "Too many codes were sent, try again tomorrow"
         };
 
+        private static void ValidateIsCorrect(bool isCorrect, string code) =>
+            Validate((Rule: IsWrong(isCorrect), Parameter: nameof(code)));
+
+        private static dynamic IsWrong(bool isCorrect) => new
+        {
+            Condition = isCorrect is false,
+            Message = "Code is wrong"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningCodeOrchestrationException =

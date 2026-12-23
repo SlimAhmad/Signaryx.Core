@@ -108,10 +108,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             };
         }
 
-        public async ValueTask<SigningCode> ConfirmSigningCodeAsync(
+        public ValueTask<SigningCode> ConfirmSigningCodeAsync(
             Guid participantId,
             string code,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             List<SigningCode> signingCodes =
                 await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
@@ -123,14 +124,29 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             SigningCode signingCode =
                 signingCodes.MaxBy(sentSigningCode => sentSigningCode.CreatedDate);
 
-            await this.codeService.VerifyCodeAsync(
-                code, signingCode.Hash, cancellationToken);
+            bool isCorrect =
+                await this.codeService.VerifyCodeAsync(
+                    code, signingCode.Hash, cancellationToken);
 
             signingCode.AttemptedDate = currentDate;
-            signingCode.Status = SigningCodeStatus.Used;
 
-            return await this.signingCodeService.ModifySigningCodeAsync(
-                signingCode, cancellationToken);
-        }
+            if (isCorrect)
+            {
+                signingCode.Status = SigningCodeStatus.Used;
+            }
+            else
+            {
+                signingCode.FailedAttempts++;
+            }
+
+            // Recorded before the answer is given, so guesses sent at the same moment are all counted.
+            SigningCode attemptedSigningCode =
+                await this.signingCodeService.ModifySigningCodeAsync(
+                    signingCode, cancellationToken);
+
+            ValidateIsCorrect(isCorrect, code);
+
+            return attemptedSigningCode;
+        }, cancellationToken);
     }
 }
