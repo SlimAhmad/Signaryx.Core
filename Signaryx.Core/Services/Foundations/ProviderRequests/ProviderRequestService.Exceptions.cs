@@ -82,6 +82,17 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutProviderRequestException);
             }
+            catch (Exception serviceException)
+            {
+                var failedProviderRequestServiceException =
+                    new FailedProviderRequestServiceException(
+                        message: "Failed provider request service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedProviderRequestServiceException);
+            }
         }
 
         private async ValueTask<ProviderRequestValidationException>
@@ -134,6 +145,19 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             await this.loggingBroker.LogErrorAsync(providerRequestDependencyException);
 
             return providerRequestDependencyException;
+        }
+
+        private async ValueTask<ProviderRequestServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var providerRequestServiceException =
+                new ProviderRequestServiceException(
+                    message: "Provider request service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(providerRequestServiceException);
+
+            return providerRequestServiceException;
         }
     }
 }
