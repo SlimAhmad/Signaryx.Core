@@ -118,5 +118,15 @@ namespace Signaryx.AspNetCore.Brokers.Signaryxes
             return await this.signaryxClient.ProviderSignings.CreateSignedDocumentAsync(
                 tenantId, signingSessionId, cancellationToken);
         }
+
+        public async ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxClient.ProviderSignings.RetrieveSigningPageAsync(
+                tenantId, signingSessionId, participantId, cancellationToken);
+        }
     }
 }
