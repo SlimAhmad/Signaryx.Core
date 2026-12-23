@@ -43,13 +43,27 @@ namespace Signaryx.Pdf
         public ValueTask<Stream> RenewPdfSealAsync(
             Stream content,
             CancellationToken cancellationToken = default) =>
-            throw new System.NotImplementedException();
+        TryCatch<Stream>(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[] pdf = await ReadPdfAsync(content, cancellationToken);
+
+            // Only adds to the end of the file, so the signatures stay intact.
+            PadesAugmentationResult renewal = await PadesAugmenter.Document(pdf)
+                .WithHttpClientProvider(this.httpClientProvider)
+                .WithTimestamp(new TimestampOptions(this.sealOptions.TimestampServer))
+                .WithTrustAnchors(new PdfTrustAnchorProvider(GetIssuerCertificates()))
+                .RenewArchive()
+                .AugmentAsync(cancellationToken);
+
+            ValidateRenewalLevel(renewal);
+
+            return new MemoryStream(renewal.Document);
+        });
 
         private PadesSignerBuilder CreateSigner(byte[] pdf, PdfInspectionResult inspection)
         {
-            // For a long-term seal the library only finds the timestamp server's issuers among the signer's.
-            List<X509Certificate2> issuerCertificates =
-                [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates];
+            List<X509Certificate2> issuerCertificates = GetIssuerCertificates();
 
             PadesSignerBuilder signer = PadesSigner.Document(pdf)
                 .WithHttpClientProvider(this.httpClientProvider)
@@ -68,6 +82,10 @@ namespace Signaryx.Pdf
                 ? signer
                 : signer.AsCertification(CertificationLevel.NoChanges);
         }
+
+        // For a long-term seal the library only finds the timestamp server's issuers among the signer's.
+        private List<X509Certificate2> GetIssuerCertificates() =>
+            [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates];
 
         private AdesBaselineProfile CreateLevel()
         {

@@ -11,6 +11,8 @@ using System.Security.Cryptography.X509Certificates;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
+using SimpleSign.Core.Signing;
+using SimpleSign.PAdES;
 using SimpleSign.PAdES.Inspection;
 using SimpleSign.PAdES.Signing;
 
@@ -94,6 +96,15 @@ namespace Signaryx.Pdf
             {
                 throw new InvalidOperationException(
                     message: "The seal is weaker than the level that was asked for.");
+            }
+        }
+
+        private static void ValidateRenewalLevel(PadesAugmentationResult renewal)
+        {
+            if (renewal.Level is not AdesBaselineLevel.Archive)
+            {
+                throw new InvalidOperationException(
+                    message: "The renewed seal is weaker than an archive seal.");
             }
         }
 
