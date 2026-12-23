@@ -51,5 +51,40 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningReminders
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnRemindIfDependencyErrorOccursAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            var expectedException =
+                new SigningReminderClientDependencyException(
+                    message: "Signing reminder client dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingReminderOrchestrationServiceMock.Setup(service =>
+                service.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken))
+                        .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingRemindersClient.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SigningReminderClientDependencyException actualException =
+                await Assert.ThrowsAsync<SigningReminderClientDependencyException>(
+                    remindSignersTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
