@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
@@ -18,6 +19,8 @@ namespace Signaryx.Pdf
 {
     public partial class PdfEngine
     {
+        private const ulong MaximumPixels = 25_000_000;
+
         private static void ValidateIsNotSigned(PdfDocument document)
         {
             if (document.Internals.GetAllObjects().OfType<PdfDictionary>().Any(IsSignature))
@@ -58,6 +61,25 @@ namespace Signaryx.Pdf
             {
                 throw new InvalidPdfStampException(
                     message: "Stamp image must be a PNG or JPEG image.");
+            }
+        }
+
+        // A small PNG file can unpack to gigabytes, so its size in pixels is read before it is unpacked. A JPEG
+        // goes into the PDF as it is.
+        private static void ValidateImageSize(ReadOnlySpan<byte> image)
+        {
+            if (IsPng(image) is false || image.Length < 24)
+            {
+                return;
+            }
+
+            ulong width = BinaryPrimitives.ReadUInt32BigEndian(image[16..]);
+            ulong height = BinaryPrimitives.ReadUInt32BigEndian(image[20..]);
+
+            if (width * height > MaximumPixels)
+            {
+                throw new InvalidPdfStampException(
+                    message: "Stamp image must be 25 megapixels or fewer.");
             }
         }
 

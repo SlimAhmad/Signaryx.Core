@@ -110,6 +110,7 @@ namespace Signaryx.Pdf
         private static XImage OpenImage(byte[] image)
         {
             ValidateImageFormat(image);
+            ValidateImageSize(image);
 
             try
             {
