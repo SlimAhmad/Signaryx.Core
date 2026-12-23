@@ -13,6 +13,7 @@ using Force.DeepCloner;
 using Moq;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 
 namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
@@ -103,6 +104,80 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
             this.dateTimeBrokerMock.Verify(broker =>
                 broker.GetCurrentDateTimeOffsetAsync(),
                     Times.Exactly(2));
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldNotSendSigningRequestAgainIfAlreadySentAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            ProviderRequest newProviderRequest = CreateProviderRequest(randomDateTimeOffset);
+            string inputProviderName = newProviderRequest.ProviderName;
+            SigningRequest inputSigningRequest = CreateSigningRequest(newProviderRequest);
+            var inputContent = new MemoryStream();
+            ProviderRequest sentProviderRequest = newProviderRequest.DeepClone();
+            sentProviderRequest.Reference = GetRandomString();
+            ProviderRequest expectedProviderRequest = sentProviderRequest.DeepClone();
+
+            var alreadyExistsProviderRequestException =
+                new AlreadyExistsProviderRequestException(
+                    message: GetRandomString(),
+                    innerException: new Exception(),
+                    data: null);
+
+            var providerRequestDependencyValidationException =
+                new ProviderRequestDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException: alreadyExistsProviderRequestException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            var sequence = new MockSequence();
+
+            this.signingRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ReturnsAsync(inputProviderName);
+
+            this.providerRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.AddProviderRequestAsync(
+                    It.Is(SameProviderRequestAs(newProviderRequest)), randomCancellationToken))
+                    .ThrowsAsync(providerRequestDependencyValidationException);
+
+            this.providerRequestServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveProviderRequestByIdAsync(newProviderRequest.Id, randomCancellationToken))
+                    .ReturnsAsync(sentProviderRequest);
+
+            // when
+            ProviderRequest actualProviderRequest =
+                await this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    inputProviderName, inputSigningRequest, inputContent, randomCancellationToken);
+
+            // then
+            actualProviderRequest.Should().BeEquivalentTo(expectedProviderRequest);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.providerRequestServiceMock.Verify(service =>
+                service.AddProviderRequestAsync(
+                    It.Is(SameProviderRequestAs(newProviderRequest)), randomCancellationToken),
+                    Times.Once);
+
+            this.providerRequestServiceMock.Verify(service =>
+                service.RetrieveProviderRequestByIdAsync(newProviderRequest.Id, randomCancellationToken),
+                    Times.Once);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
 
             VerifyNoOtherCalls();
         }
