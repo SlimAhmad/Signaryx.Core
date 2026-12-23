@@ -42,6 +42,18 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 Parameter: nameof(ProviderRequest.CreatedDate)));
         }
 
+        private static void ValidateProviderRequestId(Guid providerRequestId) =>
+            Validate((Rule: IsInvalid(providerRequestId), Parameter: nameof(ProviderRequest.Id)));
+
+        private static void ValidateProviderRequestIsFound(ProviderRequest maybeProviderRequest, Guid providerRequestId)
+        {
+            if (maybeProviderRequest is null)
+            {
+                throw new NotFoundProviderRequestException(
+                    message: $"Provider request with id {providerRequestId} was not found.");
+            }
+        }
+
         private static void ValidateProviderRequestIsNotNull(ProviderRequest providerRequest)
         {
             if (providerRequest is null)

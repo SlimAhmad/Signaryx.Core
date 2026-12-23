@@ -34,6 +34,10 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidProviderRequestException);
             }
+            catch (NotFoundProviderRequestException notFoundProviderRequestException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(notFoundProviderRequestException);
+            }
             catch (DbException dbException)
             {
                 var failedStorageProviderRequestException =

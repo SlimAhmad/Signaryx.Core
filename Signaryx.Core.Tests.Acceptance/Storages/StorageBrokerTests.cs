@@ -1088,5 +1088,34 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 UpdatedDate = storedDate
             };
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectProviderRequestByIdAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            ProviderRequest existingProviderRequest = CreateProviderRequest(DateTimeOffset.UtcNow);
+            await storageBroker.InsertProviderRequestAsync(existingProviderRequest, cancellationToken);
+
+            // when
+            ProviderRequest actualProviderRequest =
+                await storageBroker.SelectProviderRequestByIdAsync(
+                    existingProviderRequest.Id, cancellationToken);
+
+            ProviderRequest missingProviderRequest =
+                await storageBroker.SelectProviderRequestByIdAsync(
+                    Guid.NewGuid(), cancellationToken);
+
+            // then
+            actualProviderRequest.Should().BeEquivalentTo(existingProviderRequest);
+            missingProviderRequest.Should().BeNull();
+        }
     }
 }

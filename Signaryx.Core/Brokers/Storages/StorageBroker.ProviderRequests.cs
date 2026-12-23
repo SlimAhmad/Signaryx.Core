@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -18,5 +19,11 @@ namespace Signaryx.Core.Brokers.Storages
             ProviderRequest providerRequest,
             CancellationToken cancellationToken = default) =>
             await InsertAsync(providerRequest, cancellationToken);
+
+        public async ValueTask<ProviderRequest> SelectProviderRequestByIdAsync(
+            Guid providerRequestId,
+            CancellationToken cancellationToken = default) =>
+            await SelectAsync<ProviderRequest>(
+                providerRequest => providerRequest.Id == providerRequestId, cancellationToken);
     }
 }

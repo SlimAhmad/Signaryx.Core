@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -38,6 +39,23 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
 
             return await this.storageBroker.InsertProviderRequestAsync(
                 providerRequest, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<ProviderRequest> RetrieveProviderRequestByIdAsync(
+            Guid providerRequestId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateProviderRequestId(providerRequestId);
+
+            ProviderRequest maybeProviderRequest =
+                await this.storageBroker.SelectProviderRequestByIdAsync(
+                    providerRequestId, cancellationToken);
+
+            ValidateProviderRequestIsFound(maybeProviderRequest, providerRequestId);
+
+            return maybeProviderRequest;
         }, cancellationToken);
     }
 }
