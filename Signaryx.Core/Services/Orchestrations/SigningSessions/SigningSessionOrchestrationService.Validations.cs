@@ -136,6 +136,15 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 Parameter: nameof(SigningSession.ExpirationDate)));
         }
 
+        // A provider closes its own requests on time, so an answer it reports later was still given in time.
+        private async ValueTask ValidateCanAnswerAsync(SigningSession signingSession)
+        {
+            if (signingSession.ProviderName is null)
+            {
+                await ValidateIsNotExpiredAsync(signingSession);
+            }
+        }
+
         private static dynamic IsExpired(DateTimeOffset? expirationDate, DateTimeOffset currentDate) => new
         {
             Condition = expirationDate <= currentDate,
