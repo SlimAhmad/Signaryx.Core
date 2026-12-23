@@ -273,6 +273,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             DocuSealServerBroker docuSealServerBroker = this.clientBroker.DocuSealServerBroker;
             string reference = docuSealServerBroker.FindReference(signingSession.Id);
             participants.ForEach(participant => docuSealServerBroker.SignAs(reference, participant.Id));
+            docuSealServerBroker.SetSlug(reference, participants[0].Id, slug: "first-signer");
             SigningWebhook signingWebhook = docuSealServerBroker.CreateSubmissionWebhook(reference);
 
             var forgedWebhook = new SigningWebhook
@@ -317,7 +318,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
 
             // then
             pageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-            signingPage.Address.AbsolutePath.Should().Be($"/s/slug{reference}x0");
+            signingPage.Address.AbsolutePath.Should().Be("/s/first-signer");
             closedPageResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             forgedResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             openSigning.Status.Should().Be(SigningSessionStatus.InProgress);
