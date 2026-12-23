@@ -26,7 +26,9 @@ namespace Signaryx.Core.Clients.SigningCodes
             {
                 throw CreateValidationException(signingCodeCoordinationValidationException);
             }
-            catch (SigningCodeCoordinationDependencyValidationException signingCodeCoordinationDependencyValidationException)
+            catch (
+                SigningCodeCoordinationDependencyValidationException
+                    signingCodeCoordinationDependencyValidationException)
             {
                 throw CreateValidationException(signingCodeCoordinationDependencyValidationException);
             }
