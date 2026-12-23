@@ -93,10 +93,13 @@ namespace Signaryx.Core.Services.Processings.Participants
             }
 
             ValidateTurn(participant, participants);
-            participant.Status = status;
 
-            participant.CompletedDate =
+            DateTimeOffset currentDate =
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            ValidateIsConfirmed(participant, currentDate);
+            participant.Status = status;
+            participant.CompletedDate = currentDate;
 
             return await this.participantService.ModifyParticipantAsync(
                 participant, cancellationToken);

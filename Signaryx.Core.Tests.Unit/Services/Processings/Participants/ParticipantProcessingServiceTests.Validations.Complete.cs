@@ -174,5 +174,78 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null, ParticipantStatus.Signed)]
+        [InlineData(null, ParticipantStatus.Declined)]
+        [InlineData(1801, ParticipantStatus.Signed)]
+        public async Task ShouldThrowValidationExceptionOnCompleteIfCodeIsNotConfirmedAndLogItAsync(
+            int? secondsSinceConfirmed,
+            ParticipantStatus someStatus)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            Guid someSigningSessionId = Guid.NewGuid();
+            Participant someParticipant = CreateRandomParticipant(someSigningSessionId);
+            someParticipant.RequiresCode = true;
+
+            someParticipant.ConfirmedDate = secondsSinceConfirmed is null
+                ? null
+                : randomDateTimeOffset.AddSeconds(-secondsSinceConfirmed.Value);
+
+            List<Participant> retrievedParticipants = [someParticipant];
+
+            var invalidParticipantProcessingException =
+                new InvalidParticipantProcessingException(
+                    message: "Participant is invalid, fix the errors and try again.");
+
+            invalidParticipantProcessingException.AddData(
+                key: nameof(Participant.ConfirmedDate),
+                values: "Confirm a one-time code first");
+
+            var expectedException =
+                new ParticipantProcessingValidationException(
+                    message: "Participant processing validation error occurred, fix the errors and try again.",
+                    innerException: invalidParticipantProcessingException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.participantServiceMock.Setup(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedParticipants);
+
+            // when
+            ValueTask<Participant> completeParticipantTask =
+                this.participantProcessingService.CompleteParticipantAsync(
+                    someSigningSessionId, someParticipant.Id, someStatus, randomCancellationToken);
+
+            ParticipantProcessingValidationException actualException =
+                await Assert.ThrowsAsync<ParticipantProcessingValidationException>(
+                    completeParticipantTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.participantServiceMock.Verify(service =>
+                service.RetrieveParticipantsBySigningSessionIdAsync(someSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
