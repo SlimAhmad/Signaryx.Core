@@ -239,5 +239,42 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnSendIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            SigningRequest someSigningRequest = CreateRandomSigningRequest();
+            var someContent = new MemoryStream();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.signingProviderBrokerMock.Setup(broker =>
+                broker.SendSigningRequestAsync(
+                    someSigningRequest, someContent, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<string> sendSigningRequestTask =
+                this.signingRequestService.SendSigningRequestAsync(
+                    someSigningRequest, someContent, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.signingProviderBrokerMock.Verify(broker =>
+                broker.SendSigningRequestAsync(
+                    someSigningRequest, someContent, inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
