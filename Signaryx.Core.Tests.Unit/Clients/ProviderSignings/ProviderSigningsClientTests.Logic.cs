@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -40,6 +41,38 @@ namespace Signaryx.Core.Tests.Unit.Clients.ProviderSignings
             this.providerSigningCoordinationServiceMock.Verify(service =>
                 service.SendSigningSessionAsync(
                     inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.providerSigningCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRefreshSigningSessionAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputTenantId = Guid.NewGuid();
+            Guid inputSigningSessionId = Guid.NewGuid();
+            var expectedSigningSession = new SigningSession();
+
+            this.providerSigningCoordinationServiceMock.Setup(service =>
+                service.RefreshSigningSessionAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                        .ReturnsAsync(expectedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.providerSigningsClient.RefreshSigningSessionAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeSameAs(expectedSigningSession);
+
+            this.providerSigningCoordinationServiceMock.Verify(service =>
+                service.RefreshSigningSessionAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
                         Times.Once);
 
             this.providerSigningCoordinationServiceMock.VerifyNoOtherCalls();
