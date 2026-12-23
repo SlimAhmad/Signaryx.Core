@@ -5,8 +5,10 @@
 
 using System;
 using Microsoft.Maui.Controls;
+using Signaryx.Maui.Compositions;
 using Signaryx.Maui.Models.Configurations;
 using Signaryx.Maui.Models.Views.SigningViews;
+using Signaryx.Maui.Views.Components;
 
 namespace Signaryx.Maui.Views.Pages
 {
@@ -19,7 +21,8 @@ namespace Signaryx.Maui.Views.Pages
             BindableProperty.Create(
                 nameof(Configuration),
                 typeof(SigningConfiguration),
-                typeof(SigningPage));
+                typeof(SigningPage),
+                propertyChanged: (signingPage, _, _) => ((SigningPage)signingPage).ShowSigning());
 
         /// <summary>Raised when the signing was loaded, and each time its state changes.</summary>
         public event EventHandler<SigningView> SigningChanged;
@@ -31,7 +34,18 @@ namespace Signaryx.Maui.Views.Pages
             set => SetValue(ConfigurationProperty, value);
         }
 
-        protected override void OnAppearing() =>
-            SigningChanged?.Invoke(this, e: null);
+        private void ShowSigning() =>
+            Content = Configuration is null ? null : CreateSigningComponent(Configuration);
+
+        private SigningComponent CreateSigningComponent(SigningConfiguration signingConfiguration)
+        {
+            var signingComponent = new SigningComponent(
+                SigningComposition.Compose(signingConfiguration),
+                signingConfiguration.UsesBrowser);
+
+            signingComponent.SigningChanged += (_, signingView) => SigningChanged?.Invoke(this, signingView);
+
+            return signingComponent;
+        }
     }
 }
