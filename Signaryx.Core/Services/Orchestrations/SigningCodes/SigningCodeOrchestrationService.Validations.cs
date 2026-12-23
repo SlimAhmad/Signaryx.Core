@@ -50,6 +50,47 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             Message = "Too many codes were sent, try again tomorrow"
         };
 
+        private static void ValidateIsCorrect(bool isCorrect, string code) =>
+            Validate((Rule: IsWrong(isCorrect), Parameter: nameof(code)));
+
+        private static dynamic IsWrong(bool isCorrect) => new
+        {
+            Condition = isCorrect is false,
+            Message = "Code is wrong"
+        };
+
+        private static void ValidateOnConfirm(Guid participantId, string code)
+        {
+            Validate(
+                (Rule: IsInvalid(participantId), Parameter: nameof(SigningCode.ParticipantId)),
+                (Rule: IsInvalid(code), Parameter: nameof(code)));
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static void ValidateIsUsable(SigningCode signingCode, DateTimeOffset currentDate, string code) =>
+            Validate((Rule: IsNotUsable(signingCode, currentDate), Parameter: nameof(code)));
+
+        private static dynamic IsNotUsable(SigningCode signingCode, DateTimeOffset currentDate) => new
+        {
+            Condition = signingCode is null
+                || signingCode.Status != SigningCodeStatus.Pending
+                || signingCode.ExpirationDate <= currentDate
+                || signingCode.FailedAttempts >= 5,
+
+            Message = "Ask for a new code"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningCodeOrchestrationException =

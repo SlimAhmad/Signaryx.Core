@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningCodes;
@@ -106,5 +107,51 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
                 ExpirationDate = expirationDate
             };
         }
+
+        public ValueTask<SigningCode> ConfirmSigningCodeAsync(
+            Guid participantId,
+            string code,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateOnConfirm(participantId, code);
+
+            List<SigningCode> signingCodes =
+                await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
+                    participantId, cancellationToken);
+
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            SigningCode signingCode =
+                signingCodes.MaxBy(sentSigningCode => sentSigningCode.CreatedDate);
+
+            ValidateIsUsable(signingCode, currentDate, code);
+
+            bool isCorrect =
+                await this.codeService.VerifyCodeAsync(
+                    code, signingCode.Hash, cancellationToken);
+
+            signingCode.AttemptedDate = currentDate;
+
+            if (isCorrect)
+            {
+                signingCode.Status = SigningCodeStatus.Used;
+            }
+            else
+            {
+                signingCode.FailedAttempts++;
+            }
+
+            // Recorded before the answer is given, so guesses sent at the same moment are all counted.
+            SigningCode attemptedSigningCode =
+                await this.signingCodeService.ModifySigningCodeAsync(
+                    signingCode, cancellationToken);
+
+            ValidateIsCorrect(isCorrect, code);
+
+            return attemptedSigningCode;
+        }, cancellationToken);
     }
 }
