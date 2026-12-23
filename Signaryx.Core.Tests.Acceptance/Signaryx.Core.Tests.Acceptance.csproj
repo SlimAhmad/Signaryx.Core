@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Signaryx.AspNetCore\Signaryx.AspNetCore.csproj" />
     <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
     <ProjectReference Include="..\Signaryx.Core.Tests.AppHost\Signaryx.Core.Tests.AppHost.csproj" />
     <ProjectReference Include="..\Signaryx.DocuSeal\Signaryx.DocuSeal.csproj" />

@@ -43,7 +43,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
         [InlineData(SigningSessionStatus.InProgress, null, ParticipantStatus.Pending, ParticipantStatus.Signed, true)]
         [InlineData(SigningSessionStatus.InProgress, null, ParticipantStatus.Pending, ParticipantStatus.Pending, false)]
         [InlineData(SigningSessionStatus.InProgress, null, ParticipantStatus.Signed, ParticipantStatus.Signed, false)]
-        [InlineData(SigningSessionStatus.InProgress, "DocuSeal", ParticipantStatus.Pending, ParticipantStatus.Signed, false)]
+        [InlineData(
+            SigningSessionStatus.InProgress, "Some vendor", ParticipantStatus.Pending, ParticipantStatus.Signed, false)]
         [InlineData(SigningSessionStatus.Expired, null, ParticipantStatus.Pending, ParticipantStatus.Signed, false)]
         [InlineData(SigningSessionStatus.Created, null, ParticipantStatus.Pending, ParticipantStatus.Signed, false)]
         public async Task ShouldSayWhetherItIsTheTurnOfTheSignerAsync(
