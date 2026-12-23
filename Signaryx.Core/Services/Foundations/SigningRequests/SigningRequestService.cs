@@ -1,0 +1,35 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Brokers.SigningProviders;
+
+namespace Signaryx.Core.Services.Foundations.SigningRequests
+{
+    internal partial class SigningRequestService : ISigningRequestService
+    {
+        private readonly ISigningProviderBroker signingProviderBroker;
+        private readonly ILoggingBroker loggingBroker;
+
+        public SigningRequestService(
+            ISigningProviderBroker signingProviderBroker,
+            ILoggingBroker loggingBroker)
+        {
+            this.signingProviderBroker = signingProviderBroker;
+            this.loggingBroker = loggingBroker;
+        }
+
+        public ValueTask<string> SendSigningRequestAsync(
+            SigningRequest signingRequest,
+            Stream content,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+    }
+}
