@@ -8,6 +8,7 @@ using Signaryx.Core.Clients.Documents;
 using Signaryx.Core.Clients.SignatureIdentities;
 using Signaryx.Core.Clients.SignedDocuments;
 using Signaryx.Core.Clients.SigningCodes;
+using Signaryx.Core.Clients.SigningReminders;
 using Signaryx.Core.Clients.SigningSessions;
 
 namespace Signaryx.Core.Clients
@@ -31,5 +32,8 @@ namespace Signaryx.Core.Clients
 
         /// <summary>Sends one-time codes to signers and checks them.</summary>
         ISigningCodesClient SigningCodes { get; }
+
+        /// <summary>Reminds signers that it is their turn.</summary>
+        ISigningRemindersClient SigningReminders { get; }
     }
 }
