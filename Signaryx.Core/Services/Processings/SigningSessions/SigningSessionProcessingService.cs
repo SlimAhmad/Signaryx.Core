@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.DateTimes;
@@ -96,5 +97,11 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
             return await this.signingSessionService.ModifySigningSessionAsync(
                 signingSession, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
+            Guid tenantId,
+            SigningSessionStatus status,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
