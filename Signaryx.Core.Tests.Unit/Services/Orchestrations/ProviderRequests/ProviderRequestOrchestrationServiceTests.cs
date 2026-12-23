@@ -182,5 +182,37 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
                     innerException)
             };
         }
+
+        public static TheoryData<Xeption> DependencyExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new ProviderRequestDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ProviderRequestServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldServiceException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningRequestDependencyException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningRequestServiceException(
+                    message: GetRandomString(),
+                    innerException)
+            };
+        }
     }
 }

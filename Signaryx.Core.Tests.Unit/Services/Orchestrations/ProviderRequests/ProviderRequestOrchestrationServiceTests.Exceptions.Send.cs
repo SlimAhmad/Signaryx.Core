@@ -63,5 +63,52 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnSendIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someProviderName = GetRandomString();
+            var someSigningRequest = new SigningRequest();
+            var someContent = new MemoryStream();
+
+            var expectedException =
+                new ProviderRequestOrchestrationDependencyException(
+                    message: "Provider request orchestration dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingRequestServiceMock.Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<ProviderRequest> sendSigningRequestTask =
+                this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    someProviderName, someSigningRequest, someContent, randomCancellationToken);
+
+            ProviderRequestOrchestrationDependencyException actualException =
+                await Assert.ThrowsAsync<ProviderRequestOrchestrationDependencyException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
