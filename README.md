@@ -13,11 +13,12 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Run a signing session for several people, in order or at the same time, with declines, cancelling and an
   audit trail.
 - Ask a signer to confirm a one-time code before signing or declining.
+- Remind the people whose turn it is to sign, and close sessions whose expiration date has passed.
 - Draw each person's signature in its place on the PDF, and store the signed PDF as a new version.
 - Seal the signed PDF with your certificate and a trusted timestamp, so that any later change is detected, and
   check the certificate signatures in a PDF.
 
-Reminders and signing vendors are not built yet.
+Signing vendors are not built yet.
 
 ## Use it
 
@@ -208,6 +209,70 @@ await signaryxClient.SigningCodes.ConfirmSigningCodeAsync(
 - Signaryx stores only a salted hash of the code. Don't log the message your sender receives.
 - A code shows that the signer can read messages sent to that address. It does not prove who they are.
 
+### Remind signers and close expired sessions
+
+Implement `ISigningReminderSender` in the same way as `ISigningCodeSender`, and give it to the client:
+
+```csharp
+public class EmailSigningReminderSender : ISigningReminderSender
+{
+    public async ValueTask SendSigningReminderAsync(
+        SigningReminder signingReminder,
+        CancellationToken cancellationToken = default)
+    {
+        await SendEmailAsync(
+            signingReminder.Email,
+            $"{signingReminder.Name}, a document is waiting for your signature.",
+            cancellationToken);
+    }
+}
+```
+
+```csharp
+ISignaryxClient signaryxClient = new SignaryxClient(
+    storageBrokerProvider,
+    fileStorageProvider,
+    pdfEngine,
+    signingReminderSender: new EmailSigningReminderSender());
+```
+
+Signaryx runs nothing in the background. Run a job like this from your own scheduler, for example once a day for each
+tenant:
+
+```csharp
+List<SigningSession> openSessions =
+    await signaryxClient.SigningSessions.RetrieveSigningSessionsByStatusAsync(
+        tenantId, SigningSessionStatus.InProgress, cancellationToken);
+
+foreach (SigningSession openSession in openSessions)
+{
+    if (openSession.ExpirationDate <= DateTimeOffset.UtcNow)
+    {
+        await signaryxClient.SigningSessions.ExpireSigningSessionAsync(
+            new SigningAction
+            {
+                TenantId = tenantId,
+                SigningSessionId = openSession.Id,
+                ActorId = "nightly-job"
+            },
+            cancellationToken);
+    }
+    else
+    {
+        await signaryxClient.SigningReminders.RemindSignersAsync(
+            tenantId, openSession.Id, cancellationToken);
+    }
+}
+```
+
+- An expired session can't be signed or declined, even before the job closes it.
+- A session that was created but never started has the status `Created`. Run the same check for that status to close
+  those too.
+- A person is reminded only when it is their turn, and at most once every 23 hours. The first reminder comes 23 hours
+  or more after their turn began, so running the job more often sends nothing extra.
+- A reminder that fails to send is not repeated until the next one is due. Handle errors for each session, so that one
+  failure doesn't stop the job.
+
 ### What your application must do
 
 Before calling Signaryx, your application must:
@@ -222,7 +287,7 @@ Each client throws three kinds of exception, such as `SigningSessionClientValida
 | Exception | Meaning |
 |---|---|
 | `...ClientValidationException` | The request is refused. `InnerException.Data` says which values are wrong, if any. |
-| `...ClientDependencyException` | The database, file storage, PDF engine or code sender failed. |
+| `...ClientDependencyException` | The database, file storage, PDF engine, code sender or reminder sender failed. |
 | `...ClientServiceException` | Something unexpected failed. |
 
 If another request changed the same session at the same moment, the later one is refused with a validation
@@ -232,7 +297,7 @@ exception and can be repeated.
 
 | Project | Purpose |
 |---|---|
-| `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers and code senders |
+| `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers, code senders and reminder senders |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
 | `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |

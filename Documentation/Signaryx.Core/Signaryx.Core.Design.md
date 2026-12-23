@@ -41,6 +41,7 @@ supports review and does not replace it.
 | `HashService` | `IHashBroker` |
 | `CodeService` | `ICodeBroker` |
 | `SigningCodeMessageService` | `ISigningCodeSenderBroker` |
+| `SigningReminderService` | `ISigningReminderSenderBroker` |
 | `SigningProviderService` | `ISigningProviderBroker` |
 | `PdfService` | `IPdfEngineBroker` |
 
@@ -64,6 +65,7 @@ supports review and does not replace it.
 | `StampingOrchestrationService` | Approval, SignatureIdentity, Pdf foundations | Applies an approved company signature |
 | `SignatureFieldOrchestrationService` | SignatureField, Pdf foundations | Saves where participants sign and draws their signatures |
 | `SigningCodeOrchestrationService` | SigningCode, Code, SigningCodeMessage foundations | Issues, sends and checks one-time codes |
+| `SigningReminderOrchestrationService` | SigningSession, Participant, SigningReminder foundations | Reminds the people whose turn it is |
 
 ### Coordinations
 
@@ -95,12 +97,13 @@ Both signing coordinations have three dependencies, so signing providers need a 
 | `Approvals` | `ApprovalCoordinationService` |
 | `SigningSessions` | `SigningRequestCoordinationService` |
 | `SigningCodes` | `SigningCodeCoordinationService` |
+| `SigningReminders` | `SigningReminderOrchestrationService` |
 | `SignedDocuments` | `SigningCompletionCoordinationService` |
 | `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
 | `ProviderEvents` (not built) | `ProviderEventManagementService` |
 
 - The application creates one `SignaryxClient` with its database, file storage, PDF engine and, if it uses
-  codes, code sender, and shares it.
+  codes or reminders, their senders, and shares it.
 - Every call opens its own dependency injection scope, so two calls never share a database context.
 - The constructor applies missing migrations, as EventHighway does.
 - A client maps errors to three public exceptions: validation, dependency and service. The services below it have
@@ -161,8 +164,8 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 ## Signing sessions
 
 - A `SigningSession` asks one or more participants to sign one document version, identified by its hash.
-  It moves from Created to InProgress, then to Completed, Declined or Cancelled. Nothing sets Expired yet, but an
-  expired session can't be started, signed or declined.
+  It moves from Created to InProgress, then to Completed, Declined, Expired or Cancelled. A session past its
+  expiration date can't be started, signed or declined, whether or not its status is Expired yet.
 - Participants sign in `SigningOrder`. Those with the same number can sign at the same time. The last signature
   completes the session, and one decline closes it.
 - A status is only saved if it has not changed since it was read. A request that loses such a race is refused
@@ -226,6 +229,22 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - The audit trail records a participant's first confirmation. Every code sent and its attempts stay in the
   `SigningCodes` table.
 - Without a code sender everything else works, and sending a code reports a dependency error.
+
+### Reminders and expiry
+
+- Signaryx has no background worker, so the application decides when to remind and expire. It finds open sessions by
+  status, one tenant at a time.
+- `ExpireSigningSessionAsync` works on one session, so one failure doesn't stop the others. It refuses a session that
+  is not past its expiration date or is already finished, and can be repeated.
+- If the process stops between saving the Expired status and the audit event, repeat the request to add the event.
+  Listing sessions in progress no longer finds that session.
+- A person is due a reminder 23 hours after the latest of three dates: when the session started, when the last earlier
+  signer signed, and when the person was last reminded. 23 hours rather than 24 keeps a daily job from skipping a day.
+- `Participant.RemindedDate` is saved before the reminder is sent. If sending fails, that reminder is missed rather
+  than sent twice.
+- `RemindedDate` is a concurrency token. Of two requests at the same moment, one sends the reminder and the other is
+  refused. A person who signs at that exact moment can be refused too, and can repeat the request.
+- Reminders are not in the audit trail. A participant holds only the date of the latest one.
 
 ### Audit trail
 
