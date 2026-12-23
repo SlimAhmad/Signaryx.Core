@@ -13,14 +13,14 @@ namespace Signaryx.Avalonia.Models.Configurations
     public class SigningConfiguration
     {
         /// <summary>
-        /// The address of your API, which hosts the endpoints of Signaryx.AspNetCore. It must start with https, except on
-        /// this device.
+        /// The address of your API, which hosts the endpoints of Signaryx.AspNetCore. It must start with https,
+        /// except on this device.
         /// </summary>
         public Uri ApiAddress { get; set; }
 
         /// <summary>
-        /// The signer token that your API created for this person. Whoever has it can read the document and sign, so never
-        /// log it.
+        /// The signer token that your API created for this person. Whoever has it can read the document and sign, so
+        /// never log it.
         /// </summary>
         public string SignerToken { get; set; }
 

@@ -75,7 +75,8 @@ namespace Signaryx.Avalonia.Services.Foundations.DocumentPages
         {
             var documentPageDependencyValidationException =
                 new DocumentPageDependencyValidationException(
-                    message: "Document page dependency validation error occurred, fix the errors and try again.",
+                    message: "Document page dependency validation error occurred, " +
+                            "fix the errors and try again.",
                     innerException: exception);
 
             await this.loggingBroker.LogErrorAsync(documentPageDependencyValidationException);

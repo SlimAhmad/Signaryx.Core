@@ -27,8 +27,11 @@ namespace Signaryx.Avalonia.Services.Foundations.Signings
             (image is null || image.Length is 0 or > MaximumImageSize, "Image of at most 1 MB is required");
 
         private static (bool Condition, string Message) IsUnsafe(Uri address) =>
-            (address is not { IsAbsoluteUri: true }
-                || (address.Scheme != Uri.UriSchemeHttps && IsOnThisDevice(address) is false), "Address must start with https");
+            (IsSafe(address) is false, "Address must start with https");
+
+        private static bool IsSafe(Uri address) =>
+            address is { IsAbsoluteUri: true }
+            && (address.Scheme == Uri.UriSchemeHttps || IsOnThisDevice(address));
 
         private static bool IsOnThisDevice(Uri address) =>
             address.Scheme == Uri.UriSchemeHttp && address.IsLoopback;
