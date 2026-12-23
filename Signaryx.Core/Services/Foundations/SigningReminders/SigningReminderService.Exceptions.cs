@@ -69,6 +69,11 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutSigningReminderException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningReminderServiceException =
