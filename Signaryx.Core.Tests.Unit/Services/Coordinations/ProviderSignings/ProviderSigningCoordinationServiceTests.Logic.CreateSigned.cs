@@ -41,6 +41,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
                 Version = retrievedDocument.Version + 1,
                 Name = retrievedDocument.Name,
                 ContentType = retrievedDocument.ContentType,
+                SigningSessionId = inputSigningSessionId,
                 CreatedDate = randomDateTimeOffset
             };
 
@@ -127,7 +128,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
             Guid inputSigningSessionId = retrievedSigningSession.Id;
             Document retrievedDocument = CreateRandomDocument(retrievedSigningSession);
             Document signedDocument = CreateRandomDocument(retrievedSigningSession);
-            signedDocument.Id = inputSigningSessionId;
+            signedDocument.SigningSessionId = inputSigningSessionId;
             List<Document> retrievedDocuments = [retrievedDocument, signedDocument];
             Document expectedDocument = signedDocument.DeepClone();
 
