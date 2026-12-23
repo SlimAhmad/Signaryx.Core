@@ -262,6 +262,8 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     signingSession.DocumentId, cancellationToken);
 
+            ValidateDocument(document, signingSession);
+
             List<Document> documentVersions =
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
