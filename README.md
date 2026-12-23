@@ -348,8 +348,6 @@ Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocu
 - `CancelSigningSessionAsync` on `ProviderSignings` cancels the request at DocuSeal too.
 - DocuSeal checks who the signer is and sends its own reminders. One-time codes and reminders from Signaryx don't apply
   to these sessions, and nobody can sign them inside Signaryx.
-- Check that every signature field is on a page that the document has. DocuSeal accepts a field on a missing page, and
-  the session then completes without a visible signature.
 - Signaryx stores DocuSeal's PDF as it is. It does not store DocuSeal's own audit log.
 - Use separate DocuSeal accounts for testing and production. A message about a session that the database doesn't have
   is refused, and DocuSeal keeps repeating it.
