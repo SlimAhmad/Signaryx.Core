@@ -27,6 +27,9 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
         {
             Validate(
                 (Rule: IsTooSoon(signingCodes, currentDate),
+                Parameter: nameof(SigningCode.CreatedDate)),
+
+                (Rule: IsTooMany(signingCodes, currentDate),
                 Parameter: nameof(SigningCode.CreatedDate)));
         }
 
@@ -36,6 +39,15 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
                 signingCode.CreatedDate > currentDate.AddSeconds(-60)),
 
             Message = "Wait a minute before asking for another code"
+        };
+
+        // With 5 attempts for each code, this keeps guessing hopeless: at most 50 tries a day in a million.
+        private static dynamic IsTooMany(List<SigningCode> signingCodes, DateTimeOffset currentDate) => new
+        {
+            Condition = signingCodes.Count(signingCode =>
+                signingCode.CreatedDate > currentDate.AddDays(-1)) >= 10,
+
+            Message = "Too many codes were sent, try again tomorrow"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
