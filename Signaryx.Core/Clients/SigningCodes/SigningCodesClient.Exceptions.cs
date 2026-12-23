@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.SigningCodes
             {
                 throw CreateDependencyException(signingCodeCoordinationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedSigningCodeClientServiceException =
+                    new FailedSigningCodeClientServiceException(
+                        message: "Failed signing code client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new SigningCodeClientServiceException(
+                    message: "Signing code client service error occurred, contact support.",
+                    innerException: failedSigningCodeClientServiceException);
+            }
         }
 
         private static SigningCodeClientValidationException CreateValidationException(Xeption exception)
