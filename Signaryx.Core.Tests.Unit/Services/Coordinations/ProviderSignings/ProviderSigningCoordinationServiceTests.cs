@@ -232,5 +232,18 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             return changedSigningSession;
         }
+
+        private static SigningReport CreateDeclinedReport(Guid signedParticipantId, Guid declinedParticipantId)
+        {
+            return new SigningReport
+            {
+                Status = SigningReportStatus.Declined,
+                Signers =
+                [
+                    new SignerReport { ParticipantId = signedParticipantId, SignedDate = GetRandomDateTimeOffset() },
+                    new SignerReport { ParticipantId = declinedParticipantId, DeclinedDate = GetRandomDateTimeOffset() }
+                ]
+            };
+        }
     }
 }
