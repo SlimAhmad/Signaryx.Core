@@ -128,6 +128,7 @@ report the same exceptions for the same problem, so services never need to know 
   number once per document.
 - The row holds the file's reference, size and SHA-256 hash. The file itself is stored through `IFileBroker`.
 - `TenantId` says who owns the document.
+- A later version is accepted only if the original document belongs to the same tenant and the number is the next one.
 - `DocumentOrchestrationService` hashes the content, saves the file, then adds the row. The file path is
   `{TenantId}/{Id}/{Hash}`, so a retry after a failed row writes the same file again and never a second copy.
   If nobody retries, the file stays behind without a row.
@@ -154,8 +155,7 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - `ApprovalCoordinationService` refuses an approval whose hash or tenant does not match the stored document, then
   stamps that document and stores the result as its next version. The original version stays as it was.
 - `DocumentOrchestrationService` hashes a stored file again when it opens it, and refuses a file that changed.
-- Approving a version that already has a newer one fails when the stamped version is stored. The approval row
-  remains, because it is recorded before stamping.
+- A version that already has a newer one can't be approved. This is checked before the approval is recorded.
 - The application must confirm who the approver is before calling Signaryx.
 
 ## Signing sessions
@@ -186,7 +186,8 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   participant's fields. If the last step fails, repeating the request saves the image. A field keeps its first image.
 - The PDF is not changed while people sign. `SigningCompletionCoordinationService` draws every signature on the file
   that people signed, once the session is completed, and stores the result as the next version.
-- The signed document has the id of its session, so repeating the request returns the same document. If two requests
+- The signed document has the `SigningSessionId` of its session, so repeating the request returns the same document.
+  Only Signaryx sets it, so no other document can pass for the signed one. If two requests
   run at the same moment, one can be refused and can be repeated.
 - The image is not part of the audit trail. The trail proves who signed and which file, not what the signature looks
   like. The seal below covers the finished PDF, images included.
@@ -218,7 +219,8 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   real protection is the short life, the five attempts and the sending limits.
 - The code is stored before it is sent, so a person never receives a code that Signaryx does not know. If sending
   fails, a new code can be requested after a minute.
-- Two sending requests at the same moment can both send a code, and only the later one works.
+- Each code has a number per participant, which the database accepts once. Of two sending requests at the same
+  moment, only one sends a code.
 - An attempt is recorded before its result is returned. Of two attempts at the same moment, only one is recorded and
   the other is refused, so guessing in parallel gives no extra attempts.
 - A code is used up before the participant is marked as confirmed. If the second step fails, the person asks for a
