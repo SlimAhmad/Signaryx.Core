@@ -61,6 +61,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingCodeOrchestrationServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedSigningCodeCoordinationServiceException =
