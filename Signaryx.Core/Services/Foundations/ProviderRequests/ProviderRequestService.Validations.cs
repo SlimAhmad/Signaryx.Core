@@ -74,7 +74,10 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 Parameter: nameof(ProviderRequest.ProviderName)),
 
                 (Rule: IsChanged(providerRequest.CreatedDate, storageProviderRequest.CreatedDate),
-                Parameter: nameof(ProviderRequest.CreatedDate)));
+                Parameter: nameof(ProviderRequest.CreatedDate)),
+
+                (Rule: IsAlreadySent(storageProviderRequest.Reference),
+                Parameter: nameof(ProviderRequest.Reference)));
         }
 
         private static void ValidateProviderRequestId(Guid providerRequestId) =>
@@ -132,6 +135,12 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         {
             Condition = updatedDate != createdDate,
             Message = $"Must be the same as {nameof(ProviderRequest.CreatedDate)}"
+        };
+
+        private static dynamic IsAlreadySent(string storageReference) => new
+        {
+            Condition = storageReference is not null,
+            Message = "Already sent"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
