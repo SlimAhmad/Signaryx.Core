@@ -38,6 +38,9 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 (Rule: IsDifferent(signingSession.ExpirationDate, existingSigningSession.ExpirationDate),
                 Parameter: nameof(SigningSession.ExpirationDate)),
 
+                (Rule: IsDifferent(signingSession.ProviderName, existingSigningSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)),
+
                 (Rule: IsDifferent(signingSession.CreatedBy, existingSigningSession.CreatedBy),
                 Parameter: nameof(SigningSession.CreatedBy)));
         }
