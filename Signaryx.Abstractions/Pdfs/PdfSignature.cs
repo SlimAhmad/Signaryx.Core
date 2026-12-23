@@ -29,5 +29,11 @@ namespace Signaryx.Abstractions.Pdfs
 
         /// <summary>Whether a trusted timestamp server confirmed the signed date.</summary>
         public bool HasTrustedTimestamp { get; set; }
+
+        /// <summary>
+        /// When the evidence for a valid signature runs out, because a certificate that it rests on expires.
+        /// Renew the seal before then. Null when the signature is not valid.
+        /// </summary>
+        public DateTimeOffset? RenewBeforeDate { get; set; }
     }
 }
