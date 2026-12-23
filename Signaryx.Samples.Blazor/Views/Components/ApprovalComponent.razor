@@ -15,7 +15,7 @@
                     <ButtonBase Label="Write the name" OnClick="WriteNameAsync" />
                     <ButtonBase Label="Clear" OnClick="ClearAsync" />
                 </div>
-                <p class="quiet">Click the page where the signature goes.</p>
+                <p class="quiet">Click the page where the signature goes. Drag the box to move it, or its corner to resize it.</p>
                 <ButtonBase Label="@(IsBusy ? "Approving…" : "Approve document")"
                             IsPrimary="true" IsDisabled="IsBusy" OnClick="ApproveAsync" />
             </section>
@@ -36,7 +36,8 @@
 
     @if (this.approvedDocumentView is null)
     {
-        <PdfPagesBase Content="Content" Marks="CreateMarks()" OnPagePicked="PlaceSignature" />
+        <PdfPagesBase Content="Content" Marks="CreateMarks()"
+                      OnPagePicked="PlaceSignature" OnMarkChanged="ChangeSignature" />
     }
     else
     {

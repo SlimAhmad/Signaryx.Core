@@ -94,14 +94,26 @@ namespace Signaryx.Samples.Blazor.Views.Components
             this.selectedSigner = this.agreementView.Signers.Last();
         }
 
-        // The click is the middle of the box, which is kept inside the page.
+        // The click is the middle of the box, which is kept inside the page. A resized box keeps its size.
         private void PlaceSignature(PagePoint pagePoint)
         {
+            bool isPlaced = this.selectedSigner.PageNumber > 0;
+            double width = isPlaced ? this.selectedSigner.Width : SignatureWidth;
+            double height = isPlaced ? this.selectedSigner.Height : SignatureHeight;
             this.selectedSigner.PageNumber = pagePoint.PageNumber;
-            this.selectedSigner.Left = Math.Clamp(pagePoint.Left - SignatureWidth / 2, 0, 1 - SignatureWidth);
-            this.selectedSigner.Top = Math.Clamp(pagePoint.Top - SignatureHeight / 2, 0, 1 - SignatureHeight);
-            this.selectedSigner.Width = SignatureWidth;
-            this.selectedSigner.Height = SignatureHeight;
+            this.selectedSigner.Left = Math.Clamp(pagePoint.Left - width / 2, 0, 1 - width);
+            this.selectedSigner.Top = Math.Clamp(pagePoint.Top - height / 2, 0, 1 - height);
+            this.selectedSigner.Width = width;
+            this.selectedSigner.Height = height;
+        }
+
+        private void ChangeSignature(PageMark pageMark)
+        {
+            this.selectedSigner = this.agreementView.Signers[pageMark.Index];
+            this.selectedSigner.Left = pageMark.Left;
+            this.selectedSigner.Top = pageMark.Top;
+            this.selectedSigner.Width = pageMark.Width;
+            this.selectedSigner.Height = pageMark.Height;
         }
 
         private async Task SendAsync() =>

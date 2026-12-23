@@ -58,13 +58,25 @@ namespace Signaryx.Samples.Blazor.Views.Components
         private async Task ClearAsync() =>
             await this.signatureCanvas.ClearAsync();
 
+        // The click is the middle of the box, which is kept inside the page. A resized box keeps its size.
         private void PlaceSignature(PagePoint pagePoint)
         {
+            bool isPlaced = this.approvalView.PageNumber > 0;
+            double width = isPlaced ? this.approvalView.Width : SignatureWidth;
+            double height = isPlaced ? this.approvalView.Height : SignatureHeight;
             this.approvalView.PageNumber = pagePoint.PageNumber;
-            this.approvalView.Left = Math.Clamp(pagePoint.Left - SignatureWidth / 2, 0, 1 - SignatureWidth);
-            this.approvalView.Top = Math.Clamp(pagePoint.Top - SignatureHeight / 2, 0, 1 - SignatureHeight);
-            this.approvalView.Width = SignatureWidth;
-            this.approvalView.Height = SignatureHeight;
+            this.approvalView.Left = Math.Clamp(pagePoint.Left - width / 2, 0, 1 - width);
+            this.approvalView.Top = Math.Clamp(pagePoint.Top - height / 2, 0, 1 - height);
+            this.approvalView.Width = width;
+            this.approvalView.Height = height;
+        }
+
+        private void ChangeSignature(PageMark pageMark)
+        {
+            this.approvalView.Left = pageMark.Left;
+            this.approvalView.Top = pageMark.Top;
+            this.approvalView.Width = pageMark.Width;
+            this.approvalView.Height = pageMark.Height;
         }
 
         private List<PageMark> CreateMarks()

@@ -14,6 +14,7 @@
             <h2>Signers</h2>
             <p class="quiet">
                 People with the same number sign at the same time. Choose a signer, then click the page where they sign.
+                Drag a box to move it, or its corner to resize it.
             </p>
             @foreach (SignerView signer in this.agreementView.Signers)
             {
@@ -59,5 +60,6 @@
         </div>
     </div>
 
-    <PdfPagesBase Content="this.agreementView.Content" Marks="CreateMarks()" OnPagePicked="PlaceSignature" />
+    <PdfPagesBase Content="this.agreementView.Content" Marks="CreateMarks()"
+                  OnPagePicked="PlaceSignature" OnMarkChanged="ChangeSignature" />
 </div>
