@@ -8,6 +8,10 @@
   <Folder Name="/Signaryx.Abstractions/">
     <Project Path="Signaryx.Abstractions/Signaryx.Abstractions.csproj" />
   </Folder>
+  <Folder Name="/Signaryx.AspNetCore/">
+    <Project Path="Signaryx.AspNetCore.Tests.Unit/Signaryx.AspNetCore.Tests.Unit.csproj" />
+    <Project Path="Signaryx.AspNetCore/Signaryx.AspNetCore.csproj" />
+  </Folder>
   <Folder Name="/Signaryx.Core/">
     <Project Path="Signaryx.Core.Tests.Acceptance/Signaryx.Core.Tests.Acceptance.csproj" />
     <Project Path="Signaryx.Core.Tests.AppHost/Signaryx.Core.Tests.AppHost.csproj" />
