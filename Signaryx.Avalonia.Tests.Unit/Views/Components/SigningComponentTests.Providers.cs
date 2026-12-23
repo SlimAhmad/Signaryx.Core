@@ -18,7 +18,7 @@ namespace Signaryx.Avalonia.Tests.Unit.Views.Components
         private static readonly Uri providerAddress = new Uri("https://docuseal.com/s/some-page");
 
         [AvaloniaFact]
-        public void ShouldOfferTheBrowserIfDeviceHasNoWebView()
+        public void ShouldOfferTheBrowserToSignWithProvider()
         {
             // given
             SetupSigningPage();

@@ -72,7 +72,8 @@ namespace Signaryx.Avalonia.Views.Bases
                 IsUnavailable = this.webView.AdapterInfo
                     is null
                     or DetailedWebViewAdapterInfo { IsSupported: false }
-                    or DetailedWebViewAdapterInfo { IsInstalled: false };
+                    or DetailedWebViewAdapterInfo { IsInstalled: false }
+                    or DetailedWebViewAdapterInfo { UnavailableReason.Length: > 0 };
 
                 AvailabilityChanged?.Invoke(this, EventArgs.Empty);
             }

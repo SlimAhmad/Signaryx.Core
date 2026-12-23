@@ -32,7 +32,7 @@ namespace Signaryx.Avalonia.Tests.Unit.Views.Components
 
         private void Render()
         {
-            var signingComponent = new SigningComponent(this.serviceMock.Object);
+            var signingComponent = new SigningComponent(this.serviceMock.Object, usesBrowser: true);
             signingComponent.SigningChanged += (_, signingView) => this.raisedStates.Add(signingView.State);
             this.window = new Window { Width = 800, Height = 900, Content = signingComponent };
             this.window.Show();
