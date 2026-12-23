@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 
 namespace Signaryx.Avalonia.Models.Services.Foundations.Signings
 {
@@ -19,5 +20,6 @@ namespace Signaryx.Avalonia.Models.Services.Foundations.Signings
         public bool IsTurn { get; set; }
         public bool RequiresCode { get; set; }
         public DateTimeOffset? ConfirmedDate { get; set; }
+        public List<SigningField> Fields { get; set; } = [];
     }
 }

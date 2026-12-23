@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 
 namespace Signaryx.Avalonia.Models.Views.SigningViews
 {
@@ -23,5 +24,8 @@ namespace Signaryx.Avalonia.Models.Views.SigningViews
         public bool HasDocument { get; set; }
 
         public SigningViewState State { get; set; }
+
+        /// <summary>Where the person's signature goes. Empty when no place was chosen.</summary>
+        public List<SigningFieldView> Fields { get; set; } = [];
     }
 }
