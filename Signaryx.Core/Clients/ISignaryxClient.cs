@@ -5,6 +5,7 @@
 
 using Signaryx.Core.Clients.Approvals;
 using Signaryx.Core.Clients.Documents;
+using Signaryx.Core.Clients.ProviderSignings;
 using Signaryx.Core.Clients.SignatureIdentities;
 using Signaryx.Core.Clients.SignedDocuments;
 using Signaryx.Core.Clients.SigningCodes;
@@ -35,5 +36,8 @@ namespace Signaryx.Core.Clients
 
         /// <summary>Reminds signers that it is their turn.</summary>
         ISigningRemindersClient SigningReminders { get; }
+
+        /// <summary>Lets a signing vendor, such as DocuSeal, collect the signatures of a session.</summary>
+        IProviderSigningsClient ProviderSignings { get; }
     }
 }

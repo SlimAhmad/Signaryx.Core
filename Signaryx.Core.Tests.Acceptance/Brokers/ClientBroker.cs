@@ -13,10 +13,12 @@ using Aspire.Hosting;
 using Aspire.Hosting.Testing;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.SigningCodes;
+using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Abstractions.SigningReminders;
 using Signaryx.Abstractions.Storages;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients;
+using Signaryx.DocuSeal;
 using Signaryx.FileSystem;
 using Signaryx.Pdf;
 using Signaryx.Pdf.Models.Checks;
@@ -43,6 +45,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         public SigningReminderSender SigningReminderSender { get; } =
             new SigningReminderSender();
+
+        public DocuSealServerBroker DocuSealServerBroker { get; } =
+            new DocuSealServerBroker();
 
         public string RootFolder { get; } =
             Directory.CreateTempSubdirectory(prefix: "signaryx-").FullName;
@@ -80,6 +85,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             }
 
             this.CertificateAuthorityBroker.Dispose();
+            this.DocuSealServerBroker.Dispose();
             Directory.Delete(this.RootFolder, recursive: true);
         }
 
@@ -109,8 +115,15 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                     }));
         }
 
-        public ISignaryxClient CreateClientWithoutSenders(string databaseName) =>
-            CreateClient(databaseName, new PdfEngine(), signingCodeSender: null, signingReminderSender: null);
+        public ISignaryxClient CreateClientWithoutSenders(string databaseName)
+        {
+            return CreateClient(
+                databaseName,
+                new PdfEngine(),
+                signingCodeSender: null,
+                signingReminderSender: null,
+                signingProvider: null);
+        }
 
         internal StorageBroker CreateStorageBroker(string databaseName) =>
             new StorageBroker(this.storageBrokerProviders[databaseName]);
@@ -126,21 +139,30 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                 databaseName, cancellationToken);
         }
 
-        private SignaryxClient CreateClient(string databaseName, IPdfEngine pdfEngine) =>
-            CreateClient(databaseName, pdfEngine, this.SigningCodeSender, this.SigningReminderSender);
+        private SignaryxClient CreateClient(string databaseName, IPdfEngine pdfEngine)
+        {
+            return CreateClient(
+                databaseName,
+                pdfEngine,
+                this.SigningCodeSender,
+                this.SigningReminderSender,
+                new DocuSealProvider(this.DocuSealServerBroker.Account));
+        }
 
         private SignaryxClient CreateClient(
             string databaseName,
             IPdfEngine pdfEngine,
             ISigningCodeSender signingCodeSender,
-            ISigningReminderSender signingReminderSender)
+            ISigningReminderSender signingReminderSender,
+            ISigningProvider signingProvider)
         {
             return new SignaryxClient(
                 storageBrokerProvider: this.storageBrokerProviders[databaseName],
                 fileStorageProvider: new FileSystemStorageProvider(this.RootFolder),
                 pdfEngine: pdfEngine,
                 signingCodeSender: signingCodeSender,
-                signingReminderSender: signingReminderSender);
+                signingReminderSender: signingReminderSender,
+                signingProvider: signingProvider);
         }
     }
 }
