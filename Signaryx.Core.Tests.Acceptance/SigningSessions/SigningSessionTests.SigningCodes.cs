@@ -390,6 +390,48 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 sendTask.AsTask);
         }
 
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSendOneCodeForRequestsAtTheSameMomentAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
+
+            SigningAction signingAction =
+                await StartSigningSessionWithCodeAsync(signaryxClient, cancellationToken);
+
+            // when
+            bool[] results =
+                await Task.WhenAll(
+                    Enumerable.Range(start: 0, count: 8)
+                        .Select(_ => TrySendAsync(signaryxClient, signingAction, cancellationToken)));
+
+            // then
+            results.Count(isSent => isSent).Should().Be(1);
+        }
+
+        private static async Task<bool> TrySendAsync(
+            ISignaryxClient signaryxClient,
+            SigningAction signingAction,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await signaryxClient.SigningCodes.SendSigningCodeAsync(signingAction, cancellationToken);
+
+                return true;
+            }
+            catch (SigningCodeClientValidationException)
+            {
+                return false;
+            }
+        }
+
         private static async ValueTask<SigningAction> StartSigningSessionWithCodeAsync(
             ISignaryxClient signaryxClient,
             CancellationToken cancellationToken)

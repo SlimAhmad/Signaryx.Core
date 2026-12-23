@@ -21,7 +21,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
     {
         [Fact]
         public async Task ShouldThrowCriticalDependencyExceptionOnAddIfDatabaseErrorOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -84,7 +83,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyValidationExceptionOnAddIfSigningCodeAlreadyExistsAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -147,7 +145,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyValidationExceptionOnAddIfSendNumberAlreadyExistsAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -214,7 +211,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyExceptionOnAddIfDatabaseUpdateErrorOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -277,7 +273,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowDependencyExceptionOnAddIfTimeoutOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =
@@ -342,7 +337,6 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningCodes
 
         [Fact]
         public async Task ShouldThrowServiceExceptionOnAddIfExceptionOccursAndLogItAsync()
-
         {
             // given
             CancellationToken randomCancellationToken =

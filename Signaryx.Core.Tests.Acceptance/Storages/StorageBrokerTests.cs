@@ -949,6 +949,7 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
                 TenantId = Guid.NewGuid(),
                 SigningSessionId = Guid.NewGuid(),
                 ParticipantId = Guid.NewGuid(),
+                SendNumber = 1,
                 Hash = "salt.hash",
                 FailedAttempts = 0,
                 Status = SigningCodeStatus.Pending,
