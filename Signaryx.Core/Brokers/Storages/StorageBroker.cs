@@ -19,6 +19,7 @@ using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes;
@@ -63,6 +64,7 @@ namespace Signaryx.Core.Brokers.Storages
             ConfigureAuditEvents(modelBuilder.Entity<AuditEvent>());
             ConfigureSignatureFields(modelBuilder.Entity<SignatureField>());
             ConfigureSigningCodes(modelBuilder.Entity<SigningCode>());
+            ConfigureProviderRequests(modelBuilder.Entity<ProviderRequest>());
 
             this.storageBrokerProvider.ConfigureModel(modelBuilder);
         }
