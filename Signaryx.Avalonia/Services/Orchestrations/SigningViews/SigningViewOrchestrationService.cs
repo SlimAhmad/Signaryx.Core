@@ -109,6 +109,7 @@ namespace Signaryx.Avalonia.Services.Orchestrations.SigningViews
                 ProviderName = signing.ProviderName,
                 ExpirationDate = signing.ExpirationDate,
                 RequiresCode = signing.RequiresCode,
+                HasDocument = signing.Status is SigningStatus.InProgress or SigningStatus.Completed,
                 State = FindState(signing)
             };
         }
