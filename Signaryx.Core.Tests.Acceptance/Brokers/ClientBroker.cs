@@ -11,11 +11,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
+using Azure.Storage.Blobs;
+using Signaryx.Abstractions.Files;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.SigningCodes;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Abstractions.SigningReminders;
 using Signaryx.Abstractions.Storages;
+using Signaryx.AzureBlobs;
 using Signaryx.Core.Brokers.Storages;
 using Signaryx.Core.Clients;
 using Signaryx.DocuSeal;
@@ -30,6 +33,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
     {
         public const string SqlServer = "SqlServerDB";
         public const string PostgreSql = "PostgreSqlDB";
+        private const string AzureBlobs = "AzureBlobs";
         private static readonly TimeSpan startupTimeout = TimeSpan.FromMinutes(5);
         private readonly Dictionary<string, IStorageBrokerProvider> storageBrokerProviders = new();
         private readonly Dictionary<string, ISignaryxClient> clients = new();
@@ -46,6 +50,8 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         public DocuSealServerBroker DocuSealServerBroker { get; } =
             new DocuSealServerBroker();
+
+        public string AzureBlobsConnectionString { get; private set; }
 
         public string RootFolder { get; } =
             Directory.CreateTempSubdirectory(prefix: "signaryx-").FullName;
@@ -69,6 +75,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             this.storageBrokerProviders[PostgreSql] =
                 new PostgreSqlStorageBrokerProvider(
                     await GetConnectionStringAsync(PostgreSql, cancellationToken));
+
+            AzureBlobsConnectionString =
+                await GetConnectionStringAsync(AzureBlobs, cancellationToken);
 
             // The databases are empty here, so creating the clients also creates the tables.
             this.clients[SqlServer] = CreateClient(SqlServer, new PdfEngine());
@@ -113,6 +122,20 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
                     }));
         }
 
+        // Uses the same database as the other client, and keeps the files in Azure Blob Storage.
+        public ISignaryxClient CreateAzureBlobsClient(
+            string databaseName,
+            BlobContainerClient blobContainerClient)
+        {
+            return CreateClient(
+                databaseName,
+                new PdfEngine(),
+                this.SigningCodeSender,
+                this.SigningReminderSender,
+                new DocuSealProvider(this.DocuSealServerBroker.Account),
+                new AzureBlobStorageProvider(blobContainerClient));
+        }
+
         public ISignaryxClient CreateClientWithoutSenders(string databaseName)
         {
             return CreateClient(
@@ -127,14 +150,14 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             new StorageBroker(this.storageBrokerProviders[databaseName]);
 
         private async ValueTask<string> GetConnectionStringAsync(
-            string databaseName,
+            string resourceName,
             CancellationToken cancellationToken)
         {
             await this.distributedApplication.ResourceNotifications
-                .WaitForResourceHealthyAsync(databaseName, cancellationToken);
+                .WaitForResourceHealthyAsync(resourceName, cancellationToken);
 
             return await this.distributedApplication.GetConnectionStringAsync(
-                databaseName, cancellationToken);
+                resourceName, cancellationToken);
         }
 
         private SignaryxClient CreateClient(string databaseName, IPdfEngine pdfEngine)
@@ -152,11 +175,12 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             IPdfEngine pdfEngine,
             ISigningCodeSender signingCodeSender,
             ISigningReminderSender signingReminderSender,
-            ISigningProvider signingProvider)
+            ISigningProvider signingProvider,
+            IFileStorageProvider fileStorageProvider = null)
         {
             return new SignaryxClient(
                 storageBrokerProvider: this.storageBrokerProviders[databaseName],
-                fileStorageProvider: new FileSystemStorageProvider(this.RootFolder),
+                fileStorageProvider: fileStorageProvider ?? new FileSystemStorageProvider(this.RootFolder),
                 pdfEngine: pdfEngine,
                 signingCodeSender: signingCodeSender,
                 signingReminderSender: signingReminderSender,

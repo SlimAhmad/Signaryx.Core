@@ -12,7 +12,8 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 
 ## What works today
 
-- Store documents as versions that never change, on SQL Server or PostgreSQL.
+- Store documents as versions that never change, on SQL Server or PostgreSQL. Their files go in a local folder or in
+  Azure Blob Storage.
 - Save a person's signature, approve a document with it, and get back a stamped version of the PDF.
 - Run a signing session for several people, in order or at the same time, with declines, cancelling and an
   audit trail.
@@ -40,6 +41,25 @@ ISignaryxClient signaryxClient = new SignaryxClient(
 
 Creating the client applies missing database migrations, so its database user must be allowed to change tables.
 `loggerFactory` is optional.
+
+To keep the files in Azure Blob Storage instead of a local folder, reference `Signaryx.AzureBlobs` and give the client a
+container. This example signs in with [Azure.Identity](https://www.nuget.org/packages/Azure.Identity), so there is no
+key to store:
+
+```csharp
+var blobContainerClient = new BlobContainerClient(
+    new Uri("https://<account>.blob.core.windows.net/<container>"),
+    new DefaultAzureCredential());
+
+ISignaryxClient signaryxClient = new SignaryxClient(
+    storageBrokerProvider: new SqlServerStorageBrokerProvider(connectionString),
+    fileStorageProvider: new AzureBlobStorageProvider(blobContainerClient),
+    pdfEngine: new PdfEngine());
+```
+
+A connection string works too: `new BlobContainerClient(blobConnectionString, "<container>")`. Create the container first,
+and keep it private. The identity needs the `Storage Blob Data Contributor` role on it. Changing from one storage to the
+other doesn't move the files that are already stored.
 
 This example stores a document and has one person sign it:
 
@@ -671,6 +691,7 @@ tunnel when you finish.
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers, code senders and reminder senders |
 | `Signaryx.AspNetCore` | HTTP endpoints for signers and for signing vendors |
 | `Signaryx.Avalonia` | Signing screen and signature pad for Avalonia apps |
+| `Signaryx.AzureBlobs` | Stores document files in Azure Blob Storage |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.DocuSeal` | Collects signatures through DocuSeal |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
@@ -682,7 +703,7 @@ tunnel when you finish.
 | `Signaryx.Avalonia.Tests.Unit` | Unit tests for the signing screen and its services |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
-| `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
+| `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases and the Azure Storage emulator the acceptance tests need |
 | `Signaryx.Maui.Tests.Unit` | Unit tests for the .NET MAUI signing screen and its services |
 | `Signaryx.Samples.Api` | Sample API that receives DocuSeal's webhooks |
 | `Signaryx.Samples.Api.AppHost` | .NET Aspire host that starts the sample API and its database |
@@ -699,8 +720,8 @@ The architecture is described in
 
 ## Build and test
 
-You need the .NET 10 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server and
-PostgreSQL in containers for them.
+You need the .NET 10 SDK. The acceptance tests also need Docker running, because Aspire starts SQL Server,
+PostgreSQL and Azurite, the Azure Storage emulator, in containers for them.
 
 ```
 dotnet build Signaryx.slnx

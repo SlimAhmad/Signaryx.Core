@@ -189,6 +189,9 @@ report the same exceptions for the same problem, so services never need to know 
 - `DocumentOrchestrationService` hashes the content, saves the file, then adds the row. The file path is
   `{TenantId}/{Id}/{Hash}`, so a retry after a failed row writes the same file again and never a second copy.
   If nobody retries, the file stays behind without a row.
+- `IFileStorageProvider` keeps the files. `Signaryx.FileSystem` uses a local folder, and `Signaryx.AzureBlobs` a container
+  in Azure Blob Storage. The application creates the container and brings the client that signs in to it. A file is read
+  whole when it is opened, so that a lost connection is reported as a storage failure.
 
 To add a migration, install `dotnet-ef` and run it for every storage provider:
 

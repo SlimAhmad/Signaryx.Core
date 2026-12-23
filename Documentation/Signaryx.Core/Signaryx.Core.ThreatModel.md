@@ -37,7 +37,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 | A signed PDF is changed after it leaves Signaryx | The certificate seal shows it. Without a certificate there is no such protection. |
 | A PDF makes Signaryx call an internal address | Addresses inside the private network are refused, unless the application listed them. |
 | A small image unpacks to gigabytes | Images over 1 MB, and PNG images over 25 megapixels, are refused before they are unpacked. |
-| A file reference leads outside the storage folder | The full path is checked, and refused outside the folder. |
+| A file reference leads outside the storage folder | The full path is checked, and refused outside the folder. `Signaryx.AzureBlobs` refuses paths that could reach another container. |
 | A webhook is forged or repeated | Its HMAC signature and age are checked. Signaryx then asks the vendor for the current state, so the message itself changes nothing. |
 | A signer changes ids to reach another signing | With `Signaryx.AspNetCore`, the ids come only from the protected signer token. Changed and expired tokens are refused. |
 | An app is taken apart to find secrets | `Signaryx.Avalonia` and `Signaryx.Maui` hold only the address of the API and the signer's own token. |
@@ -60,6 +60,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
   link.
 - **Protect the Data Protection keys** of an application that uses `Signaryx.AspNetCore`. Whoever has them can make a
   token for any signer.
+- **Keep the Azure container private**, and sign in to it with an identity rather than an account key where possible.
 - **Protect the database, the files, the backups and the logs.** Signaryx does not encrypt them itself. Error logs can
   hold ids and database messages.
 - **Keep the certificate key in a vault**, for example through `PdfSealOptions.Key`.
