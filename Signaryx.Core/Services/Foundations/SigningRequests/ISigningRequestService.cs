@@ -25,5 +25,10 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             Guid tenantId,
             string reference,
             CancellationToken cancellationToken = default);
+
+        ValueTask<string> CancelSigningRequestAsync(
+            Guid tenantId,
+            string reference,
+            CancellationToken cancellationToken = default);
     }
 }
