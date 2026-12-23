@@ -68,5 +68,58 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningReminders
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfSenderDependencyErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningReminder someMessage = CreateRandomSigningReminder();
+            var signingReminderSenderDependencyException =
+                new SigningReminderSenderDependencyException(message: GetRandomString());
+
+            signingReminderSenderDependencyException.Data.Add("ErrorCode", new List<string> { "SigningReminderSenderDependencyException" });
+
+            var failedSigningReminderSenderException =
+                new FailedSigningReminderSenderException(
+                    message: "Failed signing reminder sender error occurred, contact support.",
+                    innerException: signingReminderSenderDependencyException,
+                    data: signingReminderSenderDependencyException.Data);
+
+            var expectedException =
+                new SigningReminderDependencyException(
+                    message: "Signing reminder dependency error occurred, contact support.",
+                    innerException: failedSigningReminderSenderException);
+
+            this.signingReminderSenderBrokerMock.Setup(broker =>
+                broker.SendSigningReminderAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(signingReminderSenderDependencyException);
+
+            // when
+            ValueTask<SigningReminder> sendSigningReminderTask =
+                this.signingReminderService.SendSigningReminderAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningReminderDependencyException actualException =
+                await Assert.ThrowsAsync<SigningReminderDependencyException>(
+                    sendSigningReminderTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingReminderSenderBrokerMock.Verify(broker =>
+                broker.SendSigningReminderAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
