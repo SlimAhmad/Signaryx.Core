@@ -30,7 +30,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCodes
 
             var expectedException =
                 new SigningCodeCoordinationDependencyValidationException(
-                    message: "Signing code coordination dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing code coordination dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.signingSessionOrchestrationServiceMock.Setup(service =>

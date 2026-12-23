@@ -31,19 +31,24 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             }
             catch (SigningSessionOrchestrationValidationException signingSessionOrchestrationValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingSessionOrchestrationValidationException);
             }
-            catch (SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
+            catch (
+                SigningSessionOrchestrationDependencyValidationException signingSessionOrchestrationDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingSessionOrchestrationDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingSessionOrchestrationDependencyValidationException);
             }
             catch (SigningCodeOrchestrationValidationException signingCodeOrchestrationValidationException)
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeOrchestrationValidationException);
             }
-            catch (SigningCodeOrchestrationDependencyValidationException signingCodeOrchestrationDependencyValidationException)
+            catch (
+                SigningCodeOrchestrationDependencyValidationException signingCodeOrchestrationDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeOrchestrationDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingCodeOrchestrationDependencyValidationException);
             }
             catch (SigningSessionOrchestrationDependencyException signingSessionOrchestrationDependencyException)
             {
@@ -97,7 +102,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
         {
             var signingCodeCoordinationDependencyValidationException =
                 new SigningCodeCoordinationDependencyValidationException(
-                    message: "Signing code coordination dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing code coordination dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signingCodeCoordinationDependencyValidationException);
