@@ -15,8 +15,22 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
 {
     internal partial class SigningCompletionCoordinationService
     {
-        private static void ValidateIsCompleted(SigningSession signingSession) =>
-            Validate((Rule: IsNotCompleted(signingSession.Status), Parameter: nameof(SigningSession.Status)));
+        private static void ValidateIsCompleted(SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsNotCompleted(signingSession.Status),
+                Parameter: nameof(SigningSession.Status)),
+
+                (Rule: IsHandledByProvider(signingSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)));
+        }
+
+        // The provider makes the signed document itself.
+        private static dynamic IsHandledByProvider(string providerName) => new
+        {
+            Condition = providerName is not null,
+            Message = $"Signing session is handled by {providerName}"
+        };
 
         private static dynamic IsNotCompleted(SigningSessionStatus status) => new
         {
