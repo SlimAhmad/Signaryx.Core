@@ -24,7 +24,9 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 (Rule: IsInvalid(providerRequest.CreatedDate),
                 Parameter: nameof(ProviderRequest.CreatedDate)),
                 (Rule: IsLongerThan(providerRequest.ProviderName, maxLength: 100),
-                Parameter: nameof(ProviderRequest.ProviderName)));
+                Parameter: nameof(ProviderRequest.ProviderName)),
+                (Rule: IsNotEmpty(providerRequest.Reference),
+                Parameter: nameof(ProviderRequest.Reference)));
         }
 
         private static void ValidateProviderRequestIsNotNull(ProviderRequest providerRequest)
@@ -58,6 +60,12 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         {
             Condition = text?.Length > maxLength,
             Message = $"Must be {maxLength} characters or fewer"
+        };
+
+        private static dynamic IsNotEmpty(string reference) => new
+        {
+            Condition = reference is not null,
+            Message = "Must be empty when added"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
