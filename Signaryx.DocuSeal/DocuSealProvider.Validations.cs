@@ -52,5 +52,13 @@ namespace Signaryx.DocuSeal
                     message: "Signers are required, and each needs a place to sign.");
             }
         }
+
+        private static void ValidateReference(string reference)
+        {
+            if (string.IsNullOrEmpty(reference) || reference.All(char.IsAsciiDigit) is false)
+            {
+                throw new InvalidDocuSealRequestException(message: "Reference is not a DocuSeal submission.");
+            }
+        }
     }
 }

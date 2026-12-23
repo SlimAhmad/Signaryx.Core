@@ -78,6 +78,7 @@ namespace Signaryx.DocuSeal
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateReference(reference);
             DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
             Submission submission = await RetrieveSubmissionAsync(account, reference, cancellationToken);
 
