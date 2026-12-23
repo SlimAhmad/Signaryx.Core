@@ -30,12 +30,27 @@ namespace Signaryx.Core.Clients.ProviderSignings
             {
                 throw CreateValidationException(providerSigningCoordinationDependencyValidationException);
             }
+            catch (ProviderSigningCoordinationDependencyException providerSigningCoordinationDependencyException)
+            {
+                throw CreateDependencyException(providerSigningCoordinationDependencyException);
+            }
+            catch (ProviderSigningCoordinationServiceException providerSigningCoordinationServiceException)
+            {
+                throw CreateDependencyException(providerSigningCoordinationServiceException);
+            }
         }
 
         private static ProviderSigningClientValidationException CreateValidationException(Xeption exception)
         {
             return new ProviderSigningClientValidationException(
                 message: "Provider signing client validation error occurred, fix the errors and try again.",
+                innerException: exception.InnerException as Xeption);
+        }
+
+        private static ProviderSigningClientDependencyException CreateDependencyException(Xeption exception)
+        {
+            return new ProviderSigningClientDependencyException(
+                message: "Provider signing client dependency error occurred, contact support.",
                 innerException: exception.InnerException as Xeption);
         }
     }
