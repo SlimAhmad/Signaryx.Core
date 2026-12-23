@@ -40,10 +40,11 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 signingRequest, content, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<string> RetrieveProviderNameAsync(
-            CancellationToken cancellationToken = default)
+        public ValueTask<string> RetrieveProviderNameAsync(
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             return await this.signingProviderBroker.GetProviderNameAsync(cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
