@@ -8,6 +8,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 using Signaryx.Abstractions.Pdfs;
 using SkiaSharp;
 
@@ -82,6 +84,30 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             area.Top.Should().BeApproximately(0.125f, 0.01f);
             area.Right.Should().BeApproximately(0.9f, 0.01f);
             area.Bottom.Should().BeApproximately(0.275f, 0.01f);
+        }
+
+        // Readers disagree on a page with an empty crop box: some fall back to the whole page, others show a
+        // blank page or another paper size.
+        [Theory]
+        [InlineData("/MediaBox [0 0 400 600]")]
+        [InlineData("/MediaBox [0 0 400 600] /CropBox [0 0 0 0]")]
+        [InlineData("/MediaBox [0 0 400 600] /CropBox [500 700 600 800]")]
+        public async Task ShouldStampPdfWithoutUnusableCropBoxAsync(string pageEntries)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf(pageEntries));
+            PdfStamp stamp = CreateStamp(CreateImage());
+
+            // when
+            Stream stampedPdf =
+                await this.pdfEngine.StampPdfAsync(content, stamp, cancellationToken);
+
+            // then
+            using PdfDocument document = PdfReader.Open(stampedPdf, PdfDocumentOpenMode.Import);
+            document.Pages[0].Elements.ContainsKey("/CropBox").Should().BeFalse();
         }
 
         [Theory]
