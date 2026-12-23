@@ -18,6 +18,7 @@ using Signaryx.Core.Models.Services.Foundations.Approvals;
 using Signaryx.Core.Models.Services.Foundations.AuditEvents;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SignatureIdentities;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes;
@@ -312,6 +313,35 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
 
             // then
             actualSigningCode.Should().BeEquivalentTo(expectedSigningCode, options =>
+                options.Using<DateTimeOffset>(context =>
+                    context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
+                        .WhenTypeIs<DateTimeOffset>());
+        }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldInsertProviderRequestAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            ProviderRequest inputProviderRequest = CreateProviderRequest(DateTimeOffset.UtcNow);
+            ProviderRequest expectedProviderRequest = inputProviderRequest.DeepClone();
+
+            // when
+            await storageBroker.InsertProviderRequestAsync(inputProviderRequest, cancellationToken);
+
+            ProviderRequest actualProviderRequest =
+                await storageBroker.ProviderRequests.SingleAsync(
+                    providerRequest => providerRequest.Id == inputProviderRequest.Id, cancellationToken);
+
+            // then
+            actualProviderRequest.Should().BeEquivalentTo(expectedProviderRequest, options =>
                 options.Using<DateTimeOffset>(context =>
                     context.Subject.Should().BeCloseTo(context.Expectation, 1.Microseconds()))
                         .WhenTypeIs<DateTimeOffset>());
@@ -1040,6 +1070,23 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             actualSigningSessions.Should().ContainSingle()
                 .Which.Id.Should().Be(existingSigningSession.Id);
+        }
+
+        private static ProviderRequest CreateProviderRequest(DateTimeOffset createdDate)
+        {
+            // Whole seconds, because PostgreSQL stores fewer decimals than .NET keeps.
+            DateTimeOffset storedDate =
+                DateTimeOffset.FromUnixTimeSeconds(createdDate.ToUnixTimeSeconds());
+
+            return new ProviderRequest
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                ProviderName = "DocuSeal",
+                Reference = null,
+                CreatedDate = storedDate,
+                UpdatedDate = storedDate
+            };
         }
     }
 }
