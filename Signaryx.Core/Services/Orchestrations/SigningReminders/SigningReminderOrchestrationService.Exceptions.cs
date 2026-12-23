@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
@@ -77,6 +78,17 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingReminderServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningReminderOrchestrationServiceException =
+                    new FailedSigningReminderOrchestrationServiceException(
+                        message: "Failed signing reminder orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningReminderOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SigningReminderOrchestrationValidationException>
@@ -116,6 +128,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             await this.loggingBroker.LogErrorAsync(signingReminderOrchestrationDependencyException);
 
             return signingReminderOrchestrationDependencyException;
+        }
+
+        private async ValueTask<SigningReminderOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingReminderOrchestrationServiceException =
+                new SigningReminderOrchestrationServiceException(
+                    message: "Signing reminder orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingReminderOrchestrationServiceException);
+
+            return signingReminderOrchestrationServiceException;
         }
     }
 }
