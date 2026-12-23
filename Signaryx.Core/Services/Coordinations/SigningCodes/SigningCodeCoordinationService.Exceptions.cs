@@ -44,6 +44,22 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeOrchestrationDependencyValidationException);
             }
+            catch (SigningSessionOrchestrationDependencyException signingSessionOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationDependencyException);
+            }
+            catch (SigningSessionOrchestrationServiceException signingSessionOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationServiceException);
+            }
+            catch (SigningCodeOrchestrationDependencyException signingCodeOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingCodeOrchestrationDependencyException);
+            }
+            catch (SigningCodeOrchestrationServiceException signingCodeOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingCodeOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SigningCodeCoordinationValidationException>
@@ -70,6 +86,19 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             await this.loggingBroker.LogErrorAsync(signingCodeCoordinationDependencyValidationException);
 
             return signingCodeCoordinationDependencyValidationException;
+        }
+
+        private async ValueTask<SigningCodeCoordinationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingCodeCoordinationDependencyException =
+                new SigningCodeCoordinationDependencyException(
+                    message: "Signing code coordination dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeCoordinationDependencyException);
+
+            return signingCodeCoordinationDependencyException;
         }
     }
 }
