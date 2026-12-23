@@ -116,5 +116,53 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnNewestSignedDocumentOnRenewIfItWasRenewedAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession someSigningSession = CreateCompletedSigningSession();
+            Document retrievedDocument = CreateRandomDocument(someSigningSession);
+            retrievedDocument.SigningSessionId = someSigningSession.Id;
+            Guid inputTenantId = retrievedDocument.TenantId;
+            Guid inputDocumentId = retrievedDocument.Id;
+            Document renewedDocument = CreateRandomDocument(someSigningSession);
+            renewedDocument.Version = retrievedDocument.Version + 1;
+            renewedDocument.SigningSessionId = retrievedDocument.SigningSessionId;
+            List<Document> retrievedDocuments = [retrievedDocument, renewedDocument];
+            Document expectedDocument = renewedDocument.DeepClone();
+            var sequence = new MockSequence();
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentByIdAsync(inputDocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            this.documentOrchestrationServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocuments);
+
+            // when
+            Document actualDocument =
+                await this.signingCompletionCoordinationService.RenewSignedDocumentAsync(
+                    inputTenantId, inputDocumentId, randomCancellationToken);
+
+            // then
+            actualDocument.Should().BeEquivalentTo(expectedDocument);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(inputDocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
