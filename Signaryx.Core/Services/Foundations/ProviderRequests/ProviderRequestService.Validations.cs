@@ -50,6 +50,9 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             Validate(
                 (Rule: IsInvalid(providerRequest.Id), Parameter: nameof(ProviderRequest.Id)),
 
+                (Rule: IsLongerThan(providerRequest.Reference, maxLength: 255),
+                Parameter: nameof(ProviderRequest.Reference)),
+
                 (Rule: IsInvalid(providerRequest.UpdatedDate),
                 Parameter: nameof(ProviderRequest.UpdatedDate)));
 
