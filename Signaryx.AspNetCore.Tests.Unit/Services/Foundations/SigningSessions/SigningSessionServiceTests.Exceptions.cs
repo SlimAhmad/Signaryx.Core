@@ -77,7 +77,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
 
             // when
             var actualException = await Assert.ThrowsAsync<SigningSessionDependencyValidationException>(
-                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(Guid.NewGuid(), Guid.NewGuid(), TestToken).AsTask());
+                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    Guid.NewGuid(), Guid.NewGuid(), TestToken).AsTask());
 
             // then
             actualException.SameExceptionAs(expectedException).Should().BeTrue();
@@ -106,7 +107,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
 
             // when
             var actualException = await Assert.ThrowsAsync<SigningSessionDependencyException>(
-                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(Guid.NewGuid(), Guid.NewGuid(), TestToken).AsTask());
+                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    Guid.NewGuid(), Guid.NewGuid(), TestToken).AsTask());
 
             // then
             actualException.SameExceptionAs(expectedException).Should().BeTrue();
@@ -141,7 +143,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
 
             // when
             var actualException = await Assert.ThrowsAsync<SigningSessionServiceException>(
-                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(Guid.NewGuid(), Guid.NewGuid(), TestToken).AsTask());
+                () => this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    Guid.NewGuid(), Guid.NewGuid(), TestToken).AsTask());
 
             // then
             actualException.SameExceptionAs(expectedException).Should().BeTrue();

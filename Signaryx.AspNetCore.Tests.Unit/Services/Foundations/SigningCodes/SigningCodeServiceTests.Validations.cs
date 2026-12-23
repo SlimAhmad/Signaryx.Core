@@ -25,7 +25,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningCodes
                 new NullSigningCodeException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
-                () => this.signingCodeService.ConfirmSigningCodeAsync(signingAction: null, Guid.NewGuid().ToString(), TestToken).AsTask(),
+                () => this.signingCodeService.ConfirmSigningCodeAsync(
+                    signingAction: null, Guid.NewGuid().ToString(), TestToken).AsTask(),
                 new NullSigningCodeException(message: "Signing action is null."));
 
             VerifyNoOtherCalls();
@@ -36,7 +37,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningCodes
         {
             // given . when . then
             await AssertValidationExceptionAsync(
-                () => this.signingCodeService.ConfirmSigningCodeAsync(new SigningAction(), code: " ", TestToken).AsTask(),
+                () => this.signingCodeService.ConfirmSigningCodeAsync(
+                    new SigningAction(), code: " ", TestToken).AsTask(),
                 CreateInvalidException(("code", "Text is required")));
 
             VerifyNoOtherCalls();
