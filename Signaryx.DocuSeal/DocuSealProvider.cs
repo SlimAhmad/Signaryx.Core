@@ -52,6 +52,12 @@ namespace Signaryx.DocuSeal
             using var limitedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limitedSource.CancelAfter(sendingLimit);
             DocuSealAccount account = await RetrieveAccountAsync(signingRequest.TenantId, limitedSource.Token);
+            long? existingSubmissionId = await FindSubmissionIdAsync(account, signingRequest, limitedSource.Token);
+
+            if (existingSubmissionId is not null)
+            {
+                return FormatReference(existingSubmissionId.Value);
+            }
 
             Submission submission = await SendAsync<Submission>(
                 account,
@@ -94,6 +100,27 @@ namespace Signaryx.DocuSeal
             DocuSealAccount account = await this.retrieveAccountAsync(tenantId, cancellationToken);
 
             return account;
+        }
+
+        private static async ValueTask<long?> FindSubmissionIdAsync(
+            DocuSealAccount account,
+            SigningRequest signingRequest,
+            CancellationToken cancellationToken)
+        {
+            string externalId = FormatExternalId(
+                signingRequest.SigningSessionId,
+                signingRequest.Signers.First().ParticipantId);
+
+            SubmitterPage submitterPage = await SendAsync<SubmitterPage>(
+                account,
+                HttpMethod.Get,
+                relativeUrl: $"submitters?external_id={Uri.EscapeDataString(externalId)}",
+                body: null,
+                cancellationToken);
+
+            return submitterPage.Data
+                .Find(submitter => submitter.ExternalId == externalId)?
+                .SubmissionId;
         }
 
         private static async ValueTask<object> CreateSubmissionBodyAsync(
