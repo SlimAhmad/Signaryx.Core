@@ -88,11 +88,14 @@ namespace Signaryx.Core.Clients.SigningSessions
                 service.RetrieveAuditTrailAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
 
-        public ValueTask<List<Participant>> RetrieveParticipantsAsync(
+        public async ValueTask<List<Participant>> RetrieveParticipantsAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.RetrieveParticipantsAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
+        }
 
         public async ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
             Guid tenantId,
