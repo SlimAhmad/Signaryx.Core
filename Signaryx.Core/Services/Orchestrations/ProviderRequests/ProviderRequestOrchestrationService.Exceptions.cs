@@ -5,6 +5,9 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningRequests.Exceptions;
 using Signaryx.Core.Models.Services.Orchestrations.ProviderRequests.Exceptions;
 using Xeptions;
 
@@ -30,6 +33,30 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidProviderRequestOrchestrationException);
             }
+            catch (ProviderRequestValidationException providerRequestValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(providerRequestValidationException);
+            }
+            catch (ProviderRequestDependencyValidationException providerRequestDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(providerRequestDependencyValidationException);
+            }
+            catch (SignatureFieldValidationException signatureFieldValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldValidationException);
+            }
+            catch (SignatureFieldDependencyValidationException signatureFieldDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signatureFieldDependencyValidationException);
+            }
+            catch (SigningRequestValidationException signingRequestValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingRequestValidationException);
+            }
+            catch (SigningRequestDependencyValidationException signingRequestDependencyValidationException)
+            {
+                throw await CreateAndLogDependencyValidationExceptionAsync(signingRequestDependencyValidationException);
+            }
         }
 
         private async ValueTask<ProviderRequestOrchestrationValidationException>
@@ -43,6 +70,19 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationValidationException);
 
             return providerRequestOrchestrationValidationException;
+        }
+
+        private async ValueTask<ProviderRequestOrchestrationDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var providerRequestOrchestrationDependencyValidationException =
+                new ProviderRequestOrchestrationDependencyValidationException(
+                    message: "Provider request orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationDependencyValidationException);
+
+            return providerRequestOrchestrationDependencyValidationException;
         }
     }
 }
