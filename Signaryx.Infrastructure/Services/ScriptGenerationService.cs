@@ -47,6 +47,16 @@ namespace Signaryx.Infrastructure.Services
                             "dotnet test Signaryx.Core.Tests.Unit " +
                             "--no-build --verbosity normal")
                     .AddTestStep(
+                        name: "Test - AspNetCore Unit",
+                        command:
+                            "dotnet test Signaryx.AspNetCore.Tests.Unit " +
+                            "--no-build --verbosity normal")
+                    .AddTestStep(
+                        name: "Test - Avalonia Unit",
+                        command:
+                            "dotnet test Signaryx.Avalonia.Tests.Unit " +
+                            "--no-build --verbosity normal")
+                    .AddTestStep(
                         name: "Test - Blazor Sample Unit",
                         command:
                             "dotnet test Signaryx.Samples.Blazor.Tests.Unit " +
@@ -185,6 +195,24 @@ namespace Signaryx.Infrastructure.Services
 
                         Run =
                             "dotnet test Signaryx.Core.Tests.Unit " +
+                            "--no-build --configuration Release --verbosity normal"
+                    },
+
+                    new GithubTask
+                    {
+                        Name = "Test - AspNetCore Unit",
+
+                        Run =
+                            "dotnet test Signaryx.AspNetCore.Tests.Unit " +
+                            "--no-build --configuration Release --verbosity normal"
+                    },
+
+                    new GithubTask
+                    {
+                        Name = "Test - Avalonia Unit",
+
+                        Run =
+                            "dotnet test Signaryx.Avalonia.Tests.Unit " +
                             "--no-build --configuration Release --verbosity normal"
                     },
 

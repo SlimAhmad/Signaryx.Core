@@ -18,8 +18,8 @@ This is the target design. Services are added one operation at a time, test firs
   The Standard and EventHighway.
 - A layer is added only when a flow needs it. No flow needs an UberManagement service today.
 
-`ServiceRulesTests` checks these rules against every service in `Signaryx.Core` and `Signaryx.AspNetCore` on each build. It
-supports review and does not replace it.
+`ServiceRulesTests` checks these rules against every service in `Signaryx.Core`, `Signaryx.AspNetCore` and
+`Signaryx.Avalonia` on each build. It supports review and does not replace it.
 
 ## Services
 
@@ -132,6 +132,28 @@ controllers. It uses nothing internal to `Signaryx.Core`.
 - Requests are limited to 2 MB, and webhooks to 1 MB. Responses are never cached.
 - The webhook endpoint needs no sign-in, because the vendor's signature is checked. It returns no data.
 - `page` returns the address of the signing vendor's page, only while the session is in progress.
+
+## Avalonia package
+
+`Signaryx.Avalonia` runs on the signer's device. It knows the endpoints of `Signaryx.AspNetCore` and nothing else of
+Signaryx, so no database address, vendor key or certificate can reach that device.
+
+| Service | Layer | Dependencies |
+|---|---|---|
+| `SigningService` | Foundation | `ISigningApiBroker` |
+| `DocumentPageService` | Foundation | `IPdfBroker` |
+| `SigningViewOrchestrationService` | Orchestration | Signing and DocumentPage foundations |
+
+| Views | Purpose |
+|---|---|
+| Bases | Wrap one control each: buttons, text boxes, the document's pages, the web page and `SignaturePad` |
+| `SigningComponent` | The signing screen. It depends only on `SigningViewOrchestrationService` |
+| `SigningPage` | Public. Builds the component for a `SigningConfiguration` |
+
+- Nobody can sign a document that the screen couldn't show.
+- PDFtoImage draws the pages. It is pinned to 5.2.1, because later versions need SkiaSharp 4 and Avalonia 12 uses 3.
+- Where the web view is missing, the vendor's page opens in the browser. The screen then asks the person to come back
+  and checks the status.
 
 ## Providers
 
@@ -323,5 +345,7 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
 - The endpoints of `Signaryx.AspNetCore` are tested over HTTP, on a real web server that `ApiBroker` starts.
+- The screen of `Signaryx.Avalonia` is tested in a window that isn't shown. `ScreenBroker` types and clicks as a person
+  does, against the real endpoints.
 - `StampingTests` builds `StampingOrchestrationService` itself, to check it apart from storing the document.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
