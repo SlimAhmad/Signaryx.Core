@@ -57,6 +57,30 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(providerRequestOrchestrationDependencyValidationException);
             }
+            catch (DocumentOrchestrationDependencyException documentOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationDependencyException);
+            }
+            catch (DocumentOrchestrationServiceException documentOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(documentOrchestrationServiceException);
+            }
+            catch (SigningSessionOrchestrationDependencyException signingSessionOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationDependencyException);
+            }
+            catch (SigningSessionOrchestrationServiceException signingSessionOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionOrchestrationServiceException);
+            }
+            catch (ProviderRequestOrchestrationDependencyException providerRequestOrchestrationDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(providerRequestOrchestrationDependencyException);
+            }
+            catch (ProviderRequestOrchestrationServiceException providerRequestOrchestrationServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(providerRequestOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<ProviderSigningCoordinationValidationException>
@@ -83,6 +107,19 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             await this.loggingBroker.LogErrorAsync(providerSigningCoordinationDependencyValidationException);
 
             return providerSigningCoordinationDependencyValidationException;
+        }
+
+        private async ValueTask<ProviderSigningCoordinationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var providerSigningCoordinationDependencyException =
+                new ProviderSigningCoordinationDependencyException(
+                    message: "Provider signing coordination dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(providerSigningCoordinationDependencyException);
+
+            return providerSigningCoordinationDependencyException;
         }
     }
 }
