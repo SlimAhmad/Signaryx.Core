@@ -7,6 +7,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.SigningCodes;
 using Signaryx.Core.Services.Orchestrations.SigningSessions;
@@ -29,9 +30,16 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<DateTimeOffset> SendSigningCodeAsync(
+        public async ValueTask<DateTimeOffset> SendSigningCodeAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            Participant signer =
+                await this.signingSessionOrchestrationService.RetrieveSignerAsync(
+                    signingAction, cancellationToken);
+
+            return await this.signingCodeOrchestrationService.SendSigningCodeAsync(
+                signer, cancellationToken);
+        }
     }
 }
