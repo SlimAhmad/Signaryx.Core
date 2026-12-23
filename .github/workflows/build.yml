@@ -27,6 +27,8 @@ jobs:
       run: dotnet test Signaryx.AspNetCore.Tests.Unit --no-build --verbosity normal
     - name: Test - Avalonia Unit
       run: dotnet test Signaryx.Avalonia.Tests.Unit --no-build --verbosity normal
+    - name: Test - MAUI Unit
+      run: dotnet test Signaryx.Maui.Tests.Unit --no-build --verbosity normal
     - name: Test - Blazor Sample Unit
       run: dotnet test Signaryx.Samples.Blazor.Tests.Unit --no-build --verbosity normal
     - name: Test - API Sample Unit

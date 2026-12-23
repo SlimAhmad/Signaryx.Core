@@ -28,6 +28,10 @@
   <Folder Name="/Signaryx.FileSystem/">
     <Project Path="Signaryx.FileSystem/Signaryx.FileSystem.csproj" />
   </Folder>
+  <Folder Name="/Signaryx.Maui/">
+    <Project Path="Signaryx.Maui.Tests.Unit/Signaryx.Maui.Tests.Unit.csproj" />
+    <Project Path="Signaryx.Maui/Signaryx.Maui.csproj" />
+  </Folder>
   <Folder Name="/Signaryx.Pdf/">
     <Project Path="Signaryx.Pdf/Signaryx.Pdf.csproj" />
   </Folder>
