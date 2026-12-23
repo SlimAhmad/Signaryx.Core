@@ -50,6 +50,7 @@ namespace Signaryx.Pdf
 
             List<PdfSignature> pdfSignatures = await FindPdfSignaturesAsync(pdf, cancellationToken);
             ValidateHasSignature(pdfSignatures);
+            ValidateSignaturesAreValid(pdfSignatures);
 
             // Only adds to the end of the file, so the signatures stay intact.
             PadesAugmentationResult renewal = await PadesAugmenter.Document(pdf)

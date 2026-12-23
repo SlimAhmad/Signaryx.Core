@@ -108,6 +108,16 @@ namespace Signaryx.Pdf
             }
         }
 
+        // A new timestamp would make a signature look better proven than it is.
+        private static void ValidateSignaturesAreValid(List<PdfSignature> pdfSignatures)
+        {
+            if (pdfSignatures.Exists(pdfSignature => pdfSignature.Status is not PdfSignatureStatus.Valid))
+            {
+                throw new InvalidPdfException(
+                    message: "PDF has a signature that can't be confirmed, so it can't be renewed.");
+            }
+        }
+
         private static void ValidateRenewalLevel(PadesAugmentationResult renewal)
         {
             if (renewal.Level is not AdesBaselineLevel.Archive)
