@@ -58,9 +58,16 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             return maybeProviderRequest;
         }, cancellationToken);
 
-        public ValueTask<ProviderRequest> ModifyProviderRequestAsync(
+        public async ValueTask<ProviderRequest> ModifyProviderRequestAsync(
             ProviderRequest providerRequest,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            ProviderRequest storageProviderRequest =
+                await this.storageBroker.SelectProviderRequestByIdAsync(
+                    providerRequest.Id, cancellationToken);
+
+            return await this.storageBroker.UpdateProviderRequestAsync(
+                providerRequest, storageProviderRequest, cancellationToken);
+        }
     }
 }
