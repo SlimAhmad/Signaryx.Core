@@ -20,6 +20,7 @@
     <Copyright>Copyright (c) 2026 SlimAhmad</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageProjectUrl>https://github.com/SlimAhmad/Signaryx.Core</PackageProjectUrl>
     <RepositoryUrl>https://github.com/SlimAhmad/Signaryx.Core</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -30,6 +31,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="..\Documentation\Signaryx.Core\Images\icon.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
     <None Include="..\README.md">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>

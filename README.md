@@ -1,3 +1,5 @@
+![Signaryx](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/banner.png)
+
 # Signaryx
 
 Signaryx is a free, vendor-independent .NET library for signing documents. It covers electronic
