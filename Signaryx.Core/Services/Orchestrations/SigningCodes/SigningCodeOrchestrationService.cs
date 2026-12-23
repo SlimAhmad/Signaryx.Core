@@ -106,5 +106,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
                 ExpirationDate = expirationDate
             };
         }
+
+        public ValueTask<SigningCode> ConfirmSigningCodeAsync(
+            Guid participantId,
+            string code,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
