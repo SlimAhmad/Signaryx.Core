@@ -18,7 +18,7 @@ This is the target design. Services are added one operation at a time, test firs
   The Standard and EventHighway.
 - A layer is added only when a flow needs it. No flow needs an UberManagement service today.
 
-`ServiceRulesTests` checks these rules against every service in `Signaryx.Core` on each build. It
+`ServiceRulesTests` checks these rules against every service in `Signaryx.Core` and `Signaryx.AspNetCore` on each build. It
 supports review and does not replace it.
 
 ## Services
@@ -106,7 +106,32 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 - A client maps errors to three public exceptions: validation, dependency and service. The services below it have
   already logged the error, so a client does not log.
 - `RetrieveDocumentByIdAsync` does not check the tenant. The application must compare `TenantId` itself.
-- No client lists the participants of a session yet.
+
+## Web package
+
+`Signaryx.AspNetCore` is a system of its own on top of the public client, with its own brokers, services and
+controllers. It uses nothing internal to `Signaryx.Core`.
+
+| Service | Layer | Dependencies |
+|---|---|---|
+| `DocumentService` | Foundation | `ISignaryxBroker` |
+| `SigningSessionService` | Foundation | `ISignaryxBroker` |
+| `SigningCodeService` | Foundation | `ISignaryxBroker` |
+| `SignerTokenService` | Foundation | `IProtectionBroker` |
+| `SigningOrchestrationService` | Orchestration | Document, SigningSession and SigningCode foundations |
+
+`SigningsController` and `SigningWebhooksController` both expose `SigningOrchestrationService`.
+
+- A signer token holds the tenant, the session and the participant, protected and time-limited by ASP.NET Core Data
+  Protection. The routes hold no ids, so there is no id in a request to change.
+- The signer scheme is used only through its own named policy. It is never merged with the application's default
+  policy, and an application's own user can't use a signer endpoint without a signer token.
+- The view shows the signer only their own data. It does not name the other participants.
+- The document can be read while the session is in progress and after it is completed. After completion, the first
+  request creates the signed document if nothing else did.
+- Requests are limited to 2 MB, and webhooks to 1 MB. Responses are never cached.
+- The webhook endpoint needs no sign-in, because the vendor's signature is checked. It returns no data.
+- The address of a signing vendor's own signing page is not available yet, so an app can't open that page.
 
 ## Providers
 
@@ -296,5 +321,6 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
+- The endpoints of `Signaryx.AspNetCore` are tested over HTTP, on a real web server that `ApiBroker` starts.
 - `StampingTests` builds `StampingOrchestrationService` itself, to check it apart from storing the document.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.

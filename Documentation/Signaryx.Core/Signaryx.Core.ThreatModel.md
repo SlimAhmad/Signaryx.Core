@@ -39,6 +39,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 | A small image unpacks to gigabytes | Images over 1 MB, and PNG images over 25 megapixels, are refused before they are unpacked. |
 | A file reference leads outside the storage folder | The full path is checked, and refused outside the folder. |
 | A webhook is forged or repeated | Its HMAC signature and age are checked. Signaryx then asks the vendor for the current state, so the message itself changes nothing. |
+| A signer changes ids to reach another signing | With `Signaryx.AspNetCore`, the ids come only from the protected signer token. Changed and expired tokens are refused. |
 | A vendor key leaks | Keys come from the application, and are never stored. They are sent over HTTPS, or to the same machine, and never to a redirected address. |
 
 ## What the application must do
@@ -53,6 +54,10 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - **Scan uploads for malware** if people will open them. Signaryx does not.
 - **Escape names and texts** before putting them in an email or a web page. Signaryx stores them as they were typed.
 - **Limit requests** for each user and address, above all to the code and signing pages.
+- **Send signer tokens only to the signer**, let them expire soon, and keep them out of logs. Put them after `#` in a
+  link.
+- **Protect the Data Protection keys** of an application that uses `Signaryx.AspNetCore`. Whoever has them can make a
+  token for any signer.
 - **Protect the database, the files, the backups and the logs.** Signaryx does not encrypt them itself. Error logs can
   hold ids and database messages.
 - **Keep the certificate key in a vault**, for example through `PdfSealOptions.Key`.
@@ -64,6 +69,8 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - Signature images are not part of the audit trail.
 - A stolen one-time code hash can be guessed quickly, because a code has only six digits. Its ten minutes of life
   are the protection.
+- Whoever has a signer's link can read the document and, unless a one-time code is required, sign. A token can't be
+  withdrawn before it expires, except by cancelling the session.
 - A one-time code proves access to a mailbox or a phone, not the identity of a person.
 - For a signing vendor, the dates in the audit trail say when Signaryx learned of a signature. The vendor's own audit
   trail is not stored.
