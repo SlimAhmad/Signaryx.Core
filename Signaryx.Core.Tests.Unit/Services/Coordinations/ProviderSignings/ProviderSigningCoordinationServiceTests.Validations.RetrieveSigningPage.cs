@@ -16,7 +16,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
     public partial class ProviderSigningCoordinationServiceTests
     {
         [Fact]
-        public async Task ShouldThrowValidationExceptionOnRetrieveSigningPageIfSigningSessionHasNoProviderAndLogItAsync()
+        public async Task
+            ShouldThrowValidationExceptionOnRetrieveSigningPageIfSigningSessionHasNoProviderAndLogItAsync()
         {
             // given
             CancellationToken randomCancellationToken =
@@ -78,7 +79,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
         [InlineData(SigningSessionStatus.Declined)]
         [InlineData(SigningSessionStatus.Expired)]
         [InlineData(SigningSessionStatus.Cancelled)]
-        public async Task ShouldThrowValidationExceptionOnRetrieveSigningPageIfSigningSessionIsNotInProgressAndLogItAsync(
+        public async Task
+            ShouldThrowValidationExceptionOnRetrieveSigningPageIfSigningSessionIsNotInProgressAndLogItAsync(
             SigningSessionStatus invalidStatus)
         {
             // given

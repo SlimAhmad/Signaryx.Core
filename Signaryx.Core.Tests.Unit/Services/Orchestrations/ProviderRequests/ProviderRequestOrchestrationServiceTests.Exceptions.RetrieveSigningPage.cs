@@ -18,7 +18,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
     {
         [Theory]
         [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
-        public async Task ShouldThrowDependencyValidationExceptionOnRetrieveSigningPageIfDependencyIsInvalidAndLogItAsync(
+        public async Task
+            ShouldThrowDependencyValidationExceptionOnRetrieveSigningPageIfDependencyIsInvalidAndLogItAsync(
             Xeption dependencyValidationException)
         {
             // given
