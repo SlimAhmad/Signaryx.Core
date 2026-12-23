@@ -11,8 +11,25 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
 {
     internal partial class SignatureIdentityProcessingService
     {
-        private static void ValidateSignatureIdentityId(Guid signatureIdentityId) =>
-            Validate((Rule: IsInvalid(signatureIdentityId), Parameter: nameof(SignatureIdentity.Id)));
+        private static void ValidateOnRevoke(Guid tenantId, Guid signatureIdentityId)
+        {
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(SignatureIdentity.TenantId)),
+                (Rule: IsInvalid(signatureIdentityId), Parameter: nameof(SignatureIdentity.Id)));
+        }
+
+        private static void ValidateTenant(SignatureIdentity signatureIdentity, Guid tenantId)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(signatureIdentity.TenantId, tenantId),
+                Parameter: nameof(SignatureIdentity.TenantId)));
+        }
+
+        private static dynamic IsNotSameTenant(Guid identityTenantId, Guid tenantId) => new
+        {
+            Condition = identityTenantId != tenantId,
+            Message = "Signature identity belongs to another tenant"
+        };
 
         private static dynamic IsInvalid(Guid id) => new
         {

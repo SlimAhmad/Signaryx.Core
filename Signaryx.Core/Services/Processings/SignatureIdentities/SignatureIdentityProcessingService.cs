@@ -36,11 +36,13 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ValidateSignatureIdentityId(signatureIdentityId);
+            ValidateOnRevoke(tenantId, signatureIdentityId);
 
             SignatureIdentity signatureIdentity =
                 await this.signatureIdentityService.RetrieveSignatureIdentityByIdAsync(
                     signatureIdentityId, cancellationToken);
+
+            ValidateTenant(signatureIdentity, tenantId);
 
             if (signatureIdentity.RevokedDate is not null)
             {
