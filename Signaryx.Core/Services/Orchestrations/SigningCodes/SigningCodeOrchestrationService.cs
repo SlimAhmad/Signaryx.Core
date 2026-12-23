@@ -114,6 +114,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            ValidateOnConfirm(participantId, code);
+
             List<SigningCode> signingCodes =
                 await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
                     participantId, cancellationToken);

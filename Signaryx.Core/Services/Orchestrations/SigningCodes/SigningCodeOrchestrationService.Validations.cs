@@ -59,6 +59,25 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             Message = "Code is wrong"
         };
 
+        private static void ValidateOnConfirm(Guid participantId, string code)
+        {
+            Validate(
+                (Rule: IsInvalid(participantId), Parameter: nameof(SigningCode.ParticipantId)),
+                (Rule: IsInvalid(code), Parameter: nameof(code)));
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningCodeOrchestrationException =
