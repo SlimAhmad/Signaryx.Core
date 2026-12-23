@@ -136,7 +136,8 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
         {
             var signingOrchestrationDependencyValidationException =
                 new SigningOrchestrationDependencyValidationException(
-                    message: "Signing orchestration dependency validation error occurred, fix the errors and try again.",
+                    message:
+                        "Signing orchestration dependency validation error occurred, fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signingOrchestrationDependencyValidationException);

@@ -22,7 +22,9 @@ namespace Signaryx.AspNetCore.Models.Services.Orchestrations.Signings
 
         public DateTimeOffset? ExpirationDate { get; set; }
 
-        /// <summary>The signing vendor that collects the signature. Null when people sign through these endpoints.</summary>
+        /// <summary>
+        /// The signing vendor that collects the signature. Null when people sign through these endpoints.
+        /// </summary>
         public string ProviderName { get; set; }
 
         public string SignerName { get; set; }
