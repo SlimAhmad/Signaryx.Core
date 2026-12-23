@@ -60,5 +60,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnModifyIfProviderRequestIsInvalidAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var invalidProviderRequest = new ProviderRequest();
+
+            var invalidProviderRequestException =
+                new InvalidProviderRequestException(
+                    message: "Provider request is invalid, fix the errors and try again.");
+
+            invalidProviderRequestException.AddData(
+                key: nameof(ProviderRequest.Id),
+                values: "Required");
+
+            invalidProviderRequestException.AddData(
+                key: nameof(ProviderRequest.UpdatedDate),
+                values: "Required");
+
+            var expectedProviderRequestValidationException =
+                new ProviderRequestValidationException(
+                    message: "Provider request validation error occurred, fix the errors and try again.",
+                    innerException: invalidProviderRequestException);
+
+            // when
+            ValueTask<ProviderRequest> modifyProviderRequestTask =
+                this.providerRequestService.ModifyProviderRequestAsync(
+                    invalidProviderRequest, randomCancellationToken);
+
+            ProviderRequestValidationException actualProviderRequestValidationException =
+                await Assert.ThrowsAsync<ProviderRequestValidationException>(
+                    modifyProviderRequestTask.AsTask);
+
+            // then
+            actualProviderRequestValidationException.Should()
+                .BeEquivalentTo(expectedProviderRequestValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.UpdateProviderRequestAsync(
+                    It.IsAny<ProviderRequest>(), It.IsAny<ProviderRequest>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedProviderRequestValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
