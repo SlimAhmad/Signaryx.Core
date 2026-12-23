@@ -222,9 +222,22 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             };
         }
 
-        public ValueTask<SigningSession> CancelSigningSessionAsync(
+        public async ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
+            // The vendor goes first: it refuses when everyone already answered.
+            await this.providerRequestOrchestrationService.CancelSigningRequestAsync(
+                signingSession.Id, cancellationToken);
+
+            signingAction.ProviderName = signingSession.ProviderName;
+
+            return await this.signingSessionOrchestrationService.CancelSigningSessionAsync(
+                signingAction, cancellationToken);
+        }
     }
 }
