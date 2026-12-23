@@ -34,6 +34,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             Message = "Does not match the signing session"
         };
 
+        private static void ValidateIsOpen(SigningSession signingSession, DateTimeOffset currentDate)
+        {
+            Validate(
+                (Rule: IsNotInProgress(signingSession.Status),
+                Parameter: nameof(SigningSession.Status)));
+        }
+
+        private static dynamic IsNotInProgress(SigningSessionStatus status) => new
+        {
+            Condition = status != SigningSessionStatus.InProgress,
+            Message = $"Signing session is {status}"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningReminderOrchestrationException =

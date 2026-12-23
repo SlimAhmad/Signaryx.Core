@@ -58,6 +58,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             DateTimeOffset currentDate =
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
 
+            ValidateIsOpen(signingSession, currentDate);
+
             List<Participant> participants =
                 await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
                     signingSession.Id, cancellationToken);
