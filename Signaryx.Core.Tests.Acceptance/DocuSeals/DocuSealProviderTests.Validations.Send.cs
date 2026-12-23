@@ -5,6 +5,7 @@
 
 using System;
 using System.Net;
+using System.Text;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Signaryx.Abstractions.SigningProviders;
@@ -46,6 +47,30 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             actualNullException.SameExceptionAs(expectedNullException).Should().BeTrue();
             actualSignersException.SameExceptionAs(expectedSignersException).Should().BeTrue();
             actualFieldsException.SameExceptionAs(expectedSignersException).Should().BeTrue();
+        }
+
+        // DocuSeal accepts any file, and asks the signers to sign whatever it makes of it.
+        [Theory]
+        [InlineData("")]
+        [InlineData("This is not a PDF.")]
+        public async Task ShouldThrowValidationExceptionOnSendIfDocumentIsNotPdfAsync(string content)
+        {
+            // given
+            SigningRequest signingRequest = CreateSigningRequest(signingOrders: 1);
+
+            var expectedException = CreateValidationException(
+                new InvalidDocuSealRequestException(
+                    message: "Document must be a PDF."));
+
+            // when
+            var actualException = await Assert.ThrowsAsync<SigningProviderValidationException>(
+                () => SendAsync(signingRequest, Encoding.UTF8.GetBytes(content)));
+
+            // then
+            actualException.SameExceptionAs(expectedException).Should().BeTrue();
+
+            this.docuSealServerBroker.CountSubmissions(signingRequest.SigningSessionId)
+                .Should().Be(0);
         }
 
         [Theory]
