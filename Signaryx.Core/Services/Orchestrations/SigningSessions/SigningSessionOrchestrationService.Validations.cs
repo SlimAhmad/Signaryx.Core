@@ -169,6 +169,9 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
                 (Rule: IsInvalid(signingSessionId), Parameter: nameof(SigningAction.SigningSessionId)));
         }
 
+        private static void ValidateTenantId(Guid tenantId) =>
+            Validate((Rule: IsInvalid(tenantId), Parameter: nameof(SigningAction.TenantId)));
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionOrchestrationException =
