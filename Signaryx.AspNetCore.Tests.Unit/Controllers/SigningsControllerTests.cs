@@ -140,6 +140,29 @@ namespace Signaryx.AspNetCore.Tests.Unit.Controllers
         }
 
         [Fact]
+        public async Task ShouldReturnOkOnGetPageAsync()
+        {
+            // given
+            var address = new Uri("https://example.com/s/some-page");
+
+            this.signingOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSigningPageAsync(
+                    It.Is<SigningAction>(action => IsFromSigner(action, null)), TestToken))
+                        .ReturnsAsync(address);
+
+            // when
+            ActionResult<SigningPage> actualResult =
+                await this.signingsController.GetSigningPageAsync(TestToken);
+
+            // then
+            ObjectResult objectResult = actualResult.Result.Should().BeAssignableTo<ObjectResult>().Subject;
+            objectResult.StatusCode.Should().Be(200);
+
+            objectResult.Value.Should().BeOfType<SigningPage>()
+                .Which.Address.Should().BeSameAs(address);
+        }
+
+        [Fact]
         public async Task ShouldReturnCreatedOnPostCodeAsync()
         {
             // given
@@ -229,12 +252,14 @@ namespace Signaryx.AspNetCore.Tests.Unit.Controllers
             this.signingOrchestrationServiceMock.SetReturnsDefault(ValueTask.FromException<Signing>(failure));
             this.signingOrchestrationServiceMock.SetReturnsDefault(ValueTask.FromException<DateTimeOffset>(failure));
             this.signingOrchestrationServiceMock.SetReturnsDefault(ValueTask.FromException<SigningDocument>(failure));
+            this.signingOrchestrationServiceMock.SetReturnsDefault(ValueTask.FromException<Uri>(failure));
 
             // when
             ActionResult[] actualResults =
             [
                 (await this.signingsController.GetSigningAsync(TestToken)).Result,
                 await this.signingsController.GetSigningDocumentAsync(TestToken),
+                (await this.signingsController.GetSigningPageAsync(TestToken)).Result,
                 (await this.signingsController.PostSigningCodeAsync(TestToken)).Result,
                 (await this.signingsController.PostConfirmationAsync(new SigningCodeForm(), TestToken)).Result,
                 (await this.signingsController.PostSignatureAsync(new SignatureForm(), TestToken)).Result,

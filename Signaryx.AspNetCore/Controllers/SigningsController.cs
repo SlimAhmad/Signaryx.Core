@@ -67,6 +67,16 @@ namespace Signaryx.AspNetCore.Controllers
             });
         }
 
+        /// <summary>
+        /// Finds the signing vendor's page for this signer. Only for sessions whose signatures a vendor collects.
+        /// </summary>
+        [HttpGet("page")]
+        public async ValueTask<ActionResult<SigningPage>> GetSigningPageAsync(
+            CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
+
         /// <summary>Sends the signer a one-time code.</summary>
         [HttpPost("codes")]
         public async ValueTask<ActionResult<SigningCodeDelivery>> PostSigningCodeAsync(
