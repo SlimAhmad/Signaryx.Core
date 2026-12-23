@@ -13,6 +13,7 @@ using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Services.Foundations.SignatureFields;
@@ -53,7 +54,12 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             await ValidateProviderAsync(providerName, cancellationToken);
 
             ProviderRequest providerRequest =
-                await AddProviderRequestAsync(providerName, signingRequest, cancellationToken);
+                await ClaimProviderRequestAsync(providerName, signingRequest, cancellationToken);
+
+            if (providerRequest.Reference is not null)
+            {
+                return providerRequest;
+            }
 
             List<SignatureField> signatureFields =
                 await this.signatureFieldService.RetrieveSignatureFieldsBySigningSessionIdAsync(
@@ -115,6 +121,25 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
                 Width = signatureField.Width,
                 Height = signatureField.Height
             };
+        }
+
+        // Repeating a request that is already with the vendor changes nothing.
+        private async ValueTask<ProviderRequest> ClaimProviderRequestAsync(
+            string providerName,
+            SigningRequest signingRequest,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await AddProviderRequestAsync(providerName, signingRequest, cancellationToken);
+            }
+            catch (ProviderRequestDependencyValidationException providerRequestDependencyValidationException)
+                when (providerRequestDependencyValidationException.InnerException
+                    is AlreadyExistsProviderRequestException)
+            {
+                return await this.providerRequestService.RetrieveProviderRequestByIdAsync(
+                    signingRequest.SigningSessionId, cancellationToken);
+            }
         }
     }
 }
