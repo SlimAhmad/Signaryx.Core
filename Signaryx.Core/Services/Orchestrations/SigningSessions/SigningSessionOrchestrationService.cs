@@ -313,7 +313,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateSigningActionIsNotNull(signingAction);
+            ValidateSigningActionWithParticipant(signingAction);
 
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
