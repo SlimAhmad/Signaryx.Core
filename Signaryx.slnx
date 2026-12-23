@@ -40,6 +40,9 @@
     <Project Path="Signaryx.Samples.Api.Tests.Unit/Signaryx.Samples.Api.Tests.Unit.csproj" />
     <Project Path="Signaryx.Samples.Api/Signaryx.Samples.Api.csproj" />
   </Folder>
+  <Folder Name="/Signaryx.Samples.Avalonia/">
+    <Project Path="Signaryx.Samples.Avalonia/Signaryx.Samples.Avalonia.csproj" />
+  </Folder>
   <Folder Name="/Signaryx.Samples.Blazor/">
     <Project Path="Signaryx.Samples.Blazor.Tests.Unit/Signaryx.Samples.Blazor.Tests.Unit.csproj" />
     <Project Path="Signaryx.Samples.Blazor/Signaryx.Samples.Blazor.csproj" />

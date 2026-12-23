@@ -17,8 +17,8 @@ using Avalonia.Media.Imaging;
 namespace Signaryx.Avalonia.Views.Bases
 {
     /// <summary>
-    /// A place to draw a signature with a finger, a pen or a mouse. It looks the same in light and dark themes, because the
-    /// signature goes on a white page.
+    /// A place to draw a signature with a finger, a pen or a mouse. It looks the same in light and dark themes, because
+    /// the signature goes on a white page.
     /// </summary>
     public class SignaturePad : Control
     {

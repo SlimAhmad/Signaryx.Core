@@ -63,7 +63,8 @@ namespace Signaryx.Avalonia.Tests.Unit.Views.Components
         }
 
         [AvaloniaTheory]
-        [InlineData(SigningViewState.Waiting, true, "It isn't your turn to sign yet. You can already read the document.")]
+        [InlineData(
+            SigningViewState.Waiting, true, "It isn't your turn to sign yet. You can already read the document.")]
         [InlineData(SigningViewState.Signed, true, "You have signed. Other people still have to sign.")]
         [InlineData(SigningViewState.Completed, true, "Everyone has signed. This is the signed document.")]
         [InlineData(SigningViewState.Declined, false, "Someone declined to sign, so this document is closed.")]

@@ -129,7 +129,8 @@ namespace Signaryx.Avalonia.Tests.Unit.Views.Components
 
         [AvaloniaTheory]
         [InlineData(false, "We couldn't accept your signature. Try again.")]
-        [InlineData(true, "We couldn't accept your signature. If you confirmed your code a while ago, ask for a new one.")]
+        [InlineData(
+            true, "We couldn't accept your signature. If you confirmed your code a while ago, ask for a new one.")]
         public void ShouldKeepSignatureIfItIsRefused(bool requiresCode, string expectedMessage)
         {
             // given
