@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using Microsoft.Maui.Controls;
 using Signaryx.Maui.Models.Services.Foundations.DocumentPages.Exceptions;
 using Signaryx.Maui.Models.Services.Foundations.Signings.Exceptions;
@@ -36,6 +37,7 @@ namespace Signaryx.Maui.Views.Components
             RetryButton.IsVisible = hasError && hasEverything is false;
             ProviderPage.IsVisible = isWithProvider && this.usesBrowser is false;
             DocumentPages.IsVisible = this.isDocumentLoaded && ProviderPage.IsVisible is false;
+            DocumentPages.Fields = FindFields();
             CodePanel.IsVisible = hasEverything && isCodeNeeded;
             CodeText.Text = FindCodeText();
             CodeBox.IsVisible = this.codeExpirationDate is not null;
@@ -70,6 +72,13 @@ namespace Signaryx.Maui.Views.Components
 
         private bool CanUse(Entry entry) =>
             this.isBusy is false && string.IsNullOrWhiteSpace(entry.Text) is false;
+
+        private IReadOnlyList<SigningFieldView> FindFields()
+        {
+            return this.signingView is { State: SigningViewState.ConfirmingCode or SigningViewState.Signing }
+                ? this.signingView.Fields
+                : [];
+        }
 
         private string FindStatus()
         {
@@ -109,16 +118,20 @@ namespace Signaryx.Maui.Views.Components
                 or SigningViewState.SigningWithProvider;
 
             return isOpen && this.signingView.ExpirationDate is DateTimeOffset expirationDate
-                ? $"Sign before {expirationDate.LocalDateTime:f}."
+                ? EndSentence($"Sign before {expirationDate.LocalDateTime:f}")
                 : null;
         }
 
         private string FindCodeText()
         {
             return this.codeExpirationDate is DateTimeOffset expirationDate
-                ? $"We sent you a code. It works until {expirationDate.LocalDateTime:t}."
+                ? EndSentence($"We sent you a code. It works until {expirationDate.LocalDateTime:t}")
                 : "We send you a one-time code to make sure that it's you.";
         }
+
+        // In some languages a time already ends with a full stop, as in "8:30 p.m."
+        private static string EndSentence(string sentence) =>
+            sentence.EndsWith('.') ? sentence : $"{sentence}.";
 
         private string FindProviderText()
         {

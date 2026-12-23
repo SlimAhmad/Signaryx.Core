@@ -4,10 +4,12 @@
 // ---------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 using Moq;
 using Signaryx.Maui.Models.Services.Foundations.DocumentPages;
 using Signaryx.Maui.Models.Views.SigningViews;
@@ -85,6 +87,48 @@ namespace Signaryx.Maui.Tests.Unit.Views.Components
                 service.RetrieveDocumentPagesAsync(It.IsAny<CancellationToken>()),
                     isDocumentShown ? Times.Once : Times.Never);
         }
+
+        [Fact]
+        public void ShouldMarkWhereSignatureGoesUntilPersonSigned()
+        {
+            // given
+            this.serviceMock.Setup(service =>
+                service.SignDocumentAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(CreateSigningView(SigningViewState.Signed));
+
+            RenderState(SigningViewState.Signing);
+            var documentPages = Find<DocumentPagesBase>("DocumentPages");
+            DocumentPageBase firstPage = CreatePageView(documentPages, index: 0);
+            DocumentPageBase secondPage = CreatePageView(documentPages, index: 1);
+            List<SignHereMark> firstMarks = FindMarks(firstPage);
+            List<SignHereMark> secondMarks = FindMarks(secondPage);
+
+            // when
+            DrawSignature();
+            Click("SignButton");
+
+            // then
+            firstMarks.Should().BeEmpty();
+            Rect bounds = AbsoluteLayout.GetLayoutBounds(secondMarks.Should().ContainSingle().Subject);
+
+            // AbsoluteLayout measures the position in the space that the mark leaves free.
+            (bounds.X * (1 - bounds.Width)).Should().BeApproximately(0.5, precision: 0.001);
+            (bounds.Y * (1 - bounds.Height)).Should().BeApproximately(0.25, precision: 0.001);
+            bounds.Width.Should().Be(0.3);
+            bounds.Height.Should().Be(0.1);
+            FindMarks(secondPage).Should().BeEmpty();
+        }
+
+        private static DocumentPageBase CreatePageView(DocumentPagesBase documentPages, int index)
+        {
+            var pageView = (DocumentPageBase)documentPages.ItemTemplate.CreateContent();
+            pageView.BindingContext = documentPages.Pages[index];
+
+            return pageView;
+        }
+
+        private static List<SignHereMark> FindMarks(DocumentPageBase pageView) =>
+            ((Grid)pageView.Content).OfType<AbsoluteLayout>().Single().OfType<SignHereMark>().ToList();
 
         [Fact]
         public void ShouldSayThatSigningHasNotStarted()

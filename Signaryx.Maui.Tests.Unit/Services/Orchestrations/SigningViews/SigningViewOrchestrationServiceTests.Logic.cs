@@ -31,7 +31,12 @@ namespace Signaryx.Maui.Tests.Unit.Services.Orchestrations.SigningViews
                 ExpirationDate = signing.ExpirationDate,
                 RequiresCode = true,
                 HasDocument = true,
-                State = SigningViewState.Signing
+                State = SigningViewState.Signing,
+
+                Fields =
+                [
+                    new SigningFieldView { PageNumber = 2, Left = 0.1, Top = 0.2, Width = 0.3, Height = 0.4 }
+                ]
             };
 
             this.signingServiceMock.Setup(service =>
@@ -50,6 +55,25 @@ namespace Signaryx.Maui.Tests.Unit.Services.Orchestrations.SigningViews
                     Times.Once);
 
             VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveSigningViewIfApiSendsNoFieldsAsync()
+        {
+            // given
+            Signing signing = CreateRandomSigning();
+            signing.Fields = null;
+
+            this.signingServiceMock.Setup(service =>
+                service.RetrieveSigningAsync(TestToken))
+                    .ReturnsAsync(signing);
+
+            // when
+            SigningView actualSigningView =
+                await this.signingViewOrchestrationService.RetrieveSigningViewAsync(TestToken);
+
+            // then
+            actualSigningView.Fields.Should().BeEmpty();
         }
 
         public static TheoryData<object, SigningViewState> States() => new TheoryData<object, SigningViewState>
