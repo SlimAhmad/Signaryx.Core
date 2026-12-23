@@ -139,6 +139,15 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
 
+            Document newestDocument =
+                FindNewestSignedDocument(documentVersions, document.SigningSessionId.Value);
+
+            // A repeated request finds the renewed document, instead of renewing the old one again.
+            if (newestDocument.Version > document.Version)
+            {
+                return newestDocument;
+            }
+
             await using Stream content =
                 await this.documentOrchestrationService.RetrieveDocumentContentAsync(document, cancellationToken);
 
