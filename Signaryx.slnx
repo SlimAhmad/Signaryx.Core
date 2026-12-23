@@ -14,6 +14,9 @@
     <Project Path="Signaryx.Core.Tests.Unit/Signaryx.Core.Tests.Unit.csproj" />
     <Project Path="Signaryx.Core/Signaryx.Core.csproj" />
   </Folder>
+  <Folder Name="/Signaryx.DocuSeal/">
+    <Project Path="Signaryx.DocuSeal/Signaryx.DocuSeal.csproj" />
+  </Folder>
   <Folder Name="/Signaryx.FileSystem/">
     <Project Path="Signaryx.FileSystem/Signaryx.FileSystem.csproj" />
   </Folder>
