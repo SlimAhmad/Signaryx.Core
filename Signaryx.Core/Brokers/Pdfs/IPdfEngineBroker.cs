@@ -24,6 +24,10 @@ namespace Signaryx.Core.Brokers.Pdfs
             Stream content,
             CancellationToken cancellationToken = default);
 
+        ValueTask<Stream> RenewPdfSealAsync(
+            Stream content,
+            CancellationToken cancellationToken = default);
+
         ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
             Stream content,
             CancellationToken cancellationToken = default);
