@@ -7,6 +7,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using EFxceptions.Models.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 using Xeptions;
 
@@ -54,6 +55,17 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsProviderRequestException);
             }
+            catch (DbUpdateException dbUpdateException)
+            {
+                var failedStorageProviderRequestException =
+                    new FailedStorageProviderRequestException(
+                        message: "Failed provider request storage error occurred, contact support.",
+                        innerException: dbUpdateException,
+                        data: dbUpdateException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedStorageProviderRequestException);
+            }
         }
 
         private async ValueTask<ProviderRequestValidationException>
@@ -93,6 +105,19 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             await this.loggingBroker.LogErrorAsync(providerRequestDependencyValidationException);
 
             return providerRequestDependencyValidationException;
+        }
+
+        private async ValueTask<ProviderRequestDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var providerRequestDependencyException =
+                new ProviderRequestDependencyException(
+                    message: "Provider request dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(providerRequestDependencyException);
+
+            return providerRequestDependencyException;
         }
     }
 }
