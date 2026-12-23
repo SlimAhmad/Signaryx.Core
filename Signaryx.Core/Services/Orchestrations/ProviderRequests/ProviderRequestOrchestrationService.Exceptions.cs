@@ -57,6 +57,30 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingRequestDependencyValidationException);
             }
+            catch (ProviderRequestDependencyException providerRequestDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(providerRequestDependencyException);
+            }
+            catch (ProviderRequestServiceException providerRequestServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(providerRequestServiceException);
+            }
+            catch (SignatureFieldDependencyException signatureFieldDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldDependencyException);
+            }
+            catch (SignatureFieldServiceException signatureFieldServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signatureFieldServiceException);
+            }
+            catch (SigningRequestDependencyException signingRequestDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingRequestDependencyException);
+            }
+            catch (SigningRequestServiceException signingRequestServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingRequestServiceException);
+            }
         }
 
         private async ValueTask<ProviderRequestOrchestrationValidationException>
@@ -83,6 +107,19 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationDependencyValidationException);
 
             return providerRequestOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<ProviderRequestOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var providerRequestOrchestrationDependencyException =
+                new ProviderRequestOrchestrationDependencyException(
+                    message: "Provider request orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationDependencyException);
+
+            return providerRequestOrchestrationDependencyException;
         }
     }
 }
