@@ -1010,5 +1010,36 @@ namespace Signaryx.Core.Tests.Acceptance.Storages
             // then
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(updateSigningCodeTask.AsTask);
         }
+
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldSelectSigningSessionsByStatusAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            await using StorageBroker storageBroker =
+                this.clientBroker.CreateStorageBroker(databaseName);
+
+            SigningSession existingSigningSession = CreateSigningSession(DateTimeOffset.UtcNow);
+            SigningSession otherStatusSession = CreateSigningSession(DateTimeOffset.UtcNow);
+            otherStatusSession.TenantId = existingSigningSession.TenantId;
+            otherStatusSession.Status = SigningSessionStatus.InProgress;
+            SigningSession otherTenantSession = CreateSigningSession(DateTimeOffset.UtcNow);
+            await storageBroker.InsertSigningSessionAsync(existingSigningSession, cancellationToken);
+            await storageBroker.InsertSigningSessionAsync(otherStatusSession, cancellationToken);
+            await storageBroker.InsertSigningSessionAsync(otherTenantSession, cancellationToken);
+
+            // when
+            List<SigningSession> actualSigningSessions =
+                await storageBroker.SelectSigningSessionsByStatusAsync(
+                    existingSigningSession.TenantId, existingSigningSession.Status, cancellationToken);
+
+            // then
+            actualSigningSessions.Should().ContainSingle()
+                .Which.Id.Should().Be(existingSigningSession.Id);
+        }
     }
 }

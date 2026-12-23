@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -23,6 +24,11 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<SigningSession> UpdateSigningSessionAsync(
             SigningSession signingSession,
             SigningSession storageSigningSession,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<SigningSession>> SelectSigningSessionsByStatusAsync(
+            Guid tenantId,
+            SigningSessionStatus status,
             CancellationToken cancellationToken = default);
     }
 }

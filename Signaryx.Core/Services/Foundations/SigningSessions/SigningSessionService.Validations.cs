@@ -108,6 +108,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             }
         }
 
+        private static void ValidateTenantId(Guid tenantId) =>
+            Validate((Rule: IsInvalid(tenantId), Parameter: nameof(SigningSession.TenantId)));
+
         private static void ValidateSigningSessionIsNotNull(SigningSession signingSession)
         {
             if (signingSession is null)
