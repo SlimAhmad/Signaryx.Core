@@ -205,6 +205,11 @@ namespace Signaryx.PostgreSql.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<DateTimeOffset?>("RemindedDate")
+                        .IsConcurrencyToken()
+                        .HasPrecision(6)
+                        .HasColumnType("timestamptz");
+
                     b.Property<bool>("RequiresCode")
                         .HasColumnType("boolean");
 

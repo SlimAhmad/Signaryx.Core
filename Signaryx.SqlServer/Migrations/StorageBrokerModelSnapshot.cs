@@ -199,6 +199,10 @@ namespace Signaryx.SqlServer.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateTimeOffset?>("RemindedDate")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<bool>("RequiresCode")
                         .HasColumnType("bit");
 
