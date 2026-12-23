@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningProviders;
@@ -38,42 +39,157 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<Signing> RetrieveSigningAsync(
+        public async ValueTask<Signing> RetrieveSigningAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
+        }
 
-        public ValueTask<SigningDocument> RetrieveSigningDocumentAsync(
+        public async ValueTask<SigningDocument> RetrieveSigningDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            (SigningSession signingSession, _, _) =
+                await RetrieveSignerAsync(signingAction, cancellationToken);
 
-        public ValueTask<DateTimeOffset> AddSigningCodeAsync(
+            Document document =
+                await RetrieveCurrentDocumentAsync(signingSession, cancellationToken);
+
+            return new SigningDocument
+            {
+                Name = document.Name,
+                ContentType = document.ContentType,
+
+                Content = await this.documentService.RetrieveDocumentContentAsync(
+                    document, cancellationToken)
+            };
+        }
+
+        public async ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingCodeService.AddSigningCodeAsync(
+                signingAction, cancellationToken);
+        }
 
-        public ValueTask<Signing> ConfirmSigningCodeAsync(
+        public async ValueTask<Signing> ConfirmSigningCodeAsync(
             SigningAction signingAction,
             string code,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            await this.signingCodeService.ConfirmSigningCodeAsync(
+                signingAction, code, cancellationToken);
 
-        public ValueTask<Signing> SignDocumentAsync(
+            return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
+        }
+
+        public async ValueTask<Signing> SignDocumentAsync(
             SigningAction signingAction,
             byte[] signatureImage,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            await this.signingSessionService.SignDocumentAsync(
+                signingAction, signatureImage, cancellationToken);
 
-        public ValueTask<Signing> DeclineDocumentAsync(
+            return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
+        }
+
+        public async ValueTask<Signing> DeclineDocumentAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            await this.signingSessionService.DeclineDocumentAsync(
+                signingAction, cancellationToken);
 
-        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
+            return await RetrieveSignerSigningAsync(signingAction, cancellationToken);
+        }
+
+        public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingSessionService.ProcessSigningWebhookAsync(
+                tenantId, signingWebhook, cancellationToken);
+        }
+
+        private async ValueTask<Signing> RetrieveSignerSigningAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken)
+        {
+            (SigningSession signingSession, Participant signer, List<Participant> participants) =
+                await RetrieveSignerAsync(signingAction, cancellationToken);
+
+            Document document =
+                await this.documentService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            return new Signing
+            {
+                SigningSessionId = signingSession.Id,
+                DocumentName = document.Name,
+                DocumentContentType = document.ContentType,
+                Status = signingSession.Status,
+                ExpirationDate = signingSession.ExpirationDate,
+                ProviderName = signingSession.ProviderName,
+                SignerName = signer.Name,
+                SignerStatus = signer.Status,
+                IsTurn = IsTurn(signingSession, signer, participants),
+                RequiresCode = signer.RequiresCode,
+                ConfirmedDate = signer.ConfirmedDate
+            };
+        }
+
+        private async ValueTask<(SigningSession, Participant, List<Participant>)> RetrieveSignerAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken)
+        {
+            SigningSession signingSession =
+                await this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
+            List<Participant> participants =
+                await this.signingSessionService.RetrieveParticipantsAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
+            Participant signer = participants.Find(participant =>
+                participant.Id == signingAction.ParticipantId);
+
+            return (signingSession, signer, participants);
+        }
+
+        // People read what they are asked to sign, and later the signed result.
+        private async ValueTask<Document> RetrieveCurrentDocumentAsync(
+            SigningSession signingSession,
+            CancellationToken cancellationToken)
+        {
+            if (signingSession.Status != SigningSessionStatus.Completed)
+            {
+                return await this.documentService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+            }
+
+            return signingSession.ProviderName is null
+                ? await this.documentService.AddSignedDocumentAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken)
+                : await this.documentService.AddProviderSignedDocumentAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken);
+        }
+
+        // This only tells the screen what to show. Signaryx decides again when the person signs.
+        private static bool IsTurn(
+            SigningSession signingSession,
+            Participant signer,
+            List<Participant> participants)
+        {
+            return signingSession.Status == SigningSessionStatus.InProgress
+                && signingSession.ProviderName is null
+                && signer.Status == ParticipantStatus.Pending
+                && participants.Exists(participant =>
+                    participant.SigningOrder < signer.SigningOrder
+                        && participant.Status != ParticipantStatus.Signed) is false;
+        }
     }
 }
