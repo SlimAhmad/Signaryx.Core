@@ -27,5 +27,9 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
         ValueTask<ProviderRequest> CancelSigningRequestAsync(
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Stream> RetrieveSignedDocumentAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
     }
 }

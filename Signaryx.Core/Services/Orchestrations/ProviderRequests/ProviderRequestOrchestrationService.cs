@@ -216,5 +216,18 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
                 return null;
             }
         }, cancellationToken);
+
+        public ValueTask<Stream> RetrieveSignedDocumentAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ProviderRequest providerRequest =
+                await RetrieveSentProviderRequestAsync(signingSessionId, cancellationToken);
+
+            return await this.signingRequestService.RetrieveSignedDocumentAsync(
+                providerRequest.TenantId, providerRequest.Reference, cancellationToken);
+        }, cancellationToken);
     }
 }
