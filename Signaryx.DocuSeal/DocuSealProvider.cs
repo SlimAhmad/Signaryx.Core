@@ -99,6 +99,7 @@ namespace Signaryx.DocuSeal
             ValidateReference(reference);
             DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
             Submission submission = await RetrieveSubmissionAsync(account, reference, cancellationToken);
+            ValidateSubmissionIsNotCompleted(submission);
 
             if (submission.ArchivedAt is not null)
             {
