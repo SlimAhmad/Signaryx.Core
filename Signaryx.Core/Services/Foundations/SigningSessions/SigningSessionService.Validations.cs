@@ -95,6 +95,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsChanged(signingSession.ExpirationDate, storageSigningSession.ExpirationDate),
                 Parameter: nameof(SigningSession.ExpirationDate)),
 
+                (Rule: IsChanged(signingSession.ProviderName, storageSigningSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)),
+
                 (Rule: IsChanged(signingSession.CreatedBy, storageSigningSession.CreatedBy),
                 Parameter: nameof(SigningSession.CreatedBy)),
 
