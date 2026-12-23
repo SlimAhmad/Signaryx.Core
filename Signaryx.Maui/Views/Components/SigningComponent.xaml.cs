@@ -6,9 +6,11 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Signaryx.Maui.Models.Views.SigningViews;
 using Signaryx.Maui.Services.Orchestrations.SigningViews;
+using Signaryx.Maui.Views.Bases;
 
 namespace Signaryx.Maui.Views.Components
 {
@@ -16,6 +18,7 @@ namespace Signaryx.Maui.Views.Components
     {
         private readonly ISigningViewOrchestrationService signingViewOrchestrationService;
         private readonly bool usesBrowser;
+        private readonly KeyboardSpace keyboardSpace = new();
         private CancellationTokenSource cancellationTokenSource = new();
         private Window usedWindow;
         private SigningView signingView;
@@ -74,6 +77,7 @@ namespace Signaryx.Maui.Views.Components
                 this.cancellationTokenSource = new CancellationTokenSource();
                 this.usedWindow.Activated += OnReturned;
                 this.usedWindow.Destroying += OnClosed;
+                this.keyboardSpace.Start(Application.Current);
                 await LoadAsync();
             }
         }
@@ -84,6 +88,7 @@ namespace Signaryx.Maui.Views.Components
         private void StopWork()
         {
             this.cancellationTokenSource.Cancel();
+            this.keyboardSpace.Stop();
             this.isBusy = false;
 
             if (this.usedWindow is not null)
@@ -238,6 +243,18 @@ namespace Signaryx.Maui.Views.Components
             ShowState();
         }
 
+        // On a small screen the keyboard leaves no room for the text that says how it went.
+        private async Task CloseKeyboardAsync(CancellationToken cancellationToken)
+        {
+            foreach (TextBoxBase textBox in new[] { CodeBox, NameBox, ReasonBox })
+            {
+                if (textBox.IsSoftInputShowing())
+                {
+                    await textBox.HideSoftInputAsync(cancellationToken);
+                }
+            }
+        }
+
         private void WriteName()
         {
             if (string.IsNullOrWhiteSpace(NameBox.Text) is false)
@@ -272,6 +289,7 @@ namespace Signaryx.Maui.Views.Components
 
             try
             {
+                await CloseKeyboardAsync(cancellationToken);
                 await action(cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

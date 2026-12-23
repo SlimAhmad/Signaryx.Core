@@ -14,6 +14,7 @@ using Signaryx.AspNetCore.Services.Foundations.SigningSessions;
 using Signaryx.AspNetCore.Services.Orchestrations.Signings;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -69,6 +70,22 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
             };
         }
 
+        // Differs for each participant, so that a mix-up shows.
+        private static SignatureField CreateSignatureField(Participant participant)
+        {
+            return new SignatureField
+            {
+                Id = Guid.NewGuid(),
+                ParticipantId = participant.Id,
+                PageNumber = participant.SigningOrder,
+                Left = 0.1 * participant.SigningOrder,
+                Top = 0.5,
+                Width = 0.3,
+                Height = 0.06,
+                Image = Guid.NewGuid().ToByteArray()
+            };
+        }
+
         private static Document CreateDocument(SigningSession signingSession)
         {
             return new Document
@@ -95,6 +112,10 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
             List<Participant> participants,
             Document document)
         {
+            this.signingSessionServiceMock.Setup(service =>
+                service.RetrieveSignatureFieldsAsync(signingSession.TenantId, signingSession.Id, TestToken))
+                    .ReturnsAsync(participants.ConvertAll(CreateSignatureField));
+
             this.signingSessionServiceMock.Setup(service =>
                 service.RetrieveSigningSessionByIdAsync(signingSession.TenantId, signingSession.Id, TestToken))
                     .ReturnsAsync(signingSession);

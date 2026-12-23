@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -153,9 +154,42 @@ namespace Signaryx.Maui.Tests.Unit.Views.Components
             // then
             isSignShownBefore.Should().BeFalse();
             isCodeBoxShownBefore.Should().BeFalse();
-            codeText.Should().Be($"We sent you a code. It works until {expirationDate.LocalDateTime:t}.");
+            codeText.Should().StartWith($"We sent you a code. It works until {expirationDate.LocalDateTime:t}");
             IsShown("CodePanel").Should().BeFalse();
             IsShown("SignPanel").Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData("en-CA")]
+        [InlineData("en-GB")]
+        public void ShouldEndTimeWithOneFullStop(string cultureName)
+        {
+            // given
+            CultureInfo originalCulture = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+            var evening = new DateTime(2026, 12, 23, 20, 30, 0, DateTimeKind.Local);
+            SigningView signingView = CreateSigningView(SigningViewState.ConfirmingCode, requiresCode: true);
+            signingView.ExpirationDate = evening;
+            SetupSigningView(signingView);
+
+            this.serviceMock.Setup(service =>
+                service.AddSigningCodeAsync(It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(evening);
+
+            try
+            {
+                // when
+                Render();
+                Click("SendCodeButton");
+
+                // then
+                Find<Label>("CodeText").Text.Should().EndWith(".").And.NotEndWith("..");
+                Find<Label>("ExpirationText").Text.Should().EndWith(".").And.NotEndWith("..");
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
         }
 
         [Fact]

@@ -12,6 +12,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Signaryx.Avalonia.Models.Views.SigningViews;
 using Signaryx.Avalonia.Services.Orchestrations.SigningViews;
+using Signaryx.Avalonia.Views.Bases;
 
 namespace Signaryx.Avalonia.Views.Components
 {
@@ -19,6 +20,7 @@ namespace Signaryx.Avalonia.Views.Components
     {
         private readonly ISigningViewOrchestrationService signingViewOrchestrationService;
         private readonly bool usesBrowser;
+        private readonly ScreenEdges screenEdges;
         private CancellationTokenSource cancellationTokenSource = new();
         private Window window;
         private SigningView signingView;
@@ -36,6 +38,7 @@ namespace Signaryx.Avalonia.Views.Components
             this.signingViewOrchestrationService = signingViewOrchestrationService;
             this.usesBrowser = usesBrowser;
             InitializeComponent();
+            this.screenEdges = new ScreenEdges(this, padding => Screen.Margin = padding);
             RetryButton.Click += async (_, _) => await LoadAsync();
             SendCodeButton.Click += async (_, _) => await SendCodeAsync();
             NewCodeButton.Click += async (_, _) => await SendCodeAsync();
@@ -59,6 +62,7 @@ namespace Signaryx.Avalonia.Views.Components
         protected override async void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
+            this.screenEdges.Start();
             this.cancellationTokenSource = new CancellationTokenSource();
             this.window = TopLevel.GetTopLevel(this) as Window;
 
@@ -79,6 +83,7 @@ namespace Signaryx.Avalonia.Views.Components
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnDetachedFromVisualTree(e);
+            this.screenEdges.Stop();
             this.cancellationTokenSource.Cancel();
 
             if (this.window is not null)

@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -40,5 +41,8 @@ namespace Signaryx.AspNetCore.Models.Services.Orchestrations.Signings
 
         /// <summary>When this person last confirmed a one-time code.</summary>
         public DateTimeOffset? ConfirmedDate { get; set; }
+
+        /// <summary>Where this person's signature goes on the document. Empty when no place was chosen.</summary>
+        public List<SigningField> Fields { get; set; } = [];
     }
 }

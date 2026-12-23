@@ -131,6 +131,7 @@ namespace Signaryx.Pdf
 
         private static void DrawImage(PdfPage page, XImage image, PdfStamp stamp)
         {
+            RemoveUnusableCropBox(page);
             XRect visibleArea = GetVisibleArea(page);
             StraightenMediaBox(page);
 
@@ -178,16 +179,25 @@ namespace Signaryx.Pdf
             }
         }
 
-        private static XRect GetVisibleArea(PdfPage page)
+        // Readers disagree on a crop box that shows nothing of the page: some ignore it, others show a blank
+        // page or another paper size. Without it, they all show the whole page.
+        private static void RemoveUnusableCropBox(PdfPage page)
         {
-            XRect mediaArea = GetArea(page.MediaBox);
-            XRect cropArea = GetArea(page.CropBox);
-            XRect visibleArea = XRect.Intersect(mediaArea, cropArea);
-
-            return visibleArea.IsEmpty || visibleArea.Width == 0 || visibleArea.Height == 0
-                ? mediaArea
-                : visibleArea;
+            if (page.HasCropBox && IsEmpty(GetCroppedArea(page)))
+            {
+                page.Elements.Remove("/CropBox");
+            }
         }
+
+        private static XRect GetVisibleArea(PdfPage page) =>
+            page.HasCropBox ? GetCroppedArea(page) : GetArea(page.MediaBox);
+
+        // PDFsharp adds an empty crop box to a page without one when its CropBox is read.
+        private static XRect GetCroppedArea(PdfPage page) =>
+            XRect.Intersect(GetArea(page.MediaBox), GetArea(page.CropBoxReadOnly));
+
+        private static bool IsEmpty(XRect area) =>
+            area.IsEmpty || area.Width == 0 || area.Height == 0;
 
         // A box may name any two opposite corners, but PDFsharp only draws when they are in order.
         private static void StraightenMediaBox(PdfPage page) =>

@@ -238,7 +238,19 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
                 SignerStatus = signer.Status,
                 IsTurn = true,
                 RequiresCode = signer.RequiresCode,
-                ConfirmedDate = signer.ConfirmedDate
+                ConfirmedDate = signer.ConfirmedDate,
+
+                Fields =
+                [
+                    new SigningField
+                    {
+                        PageNumber = signer.SigningOrder,
+                        Left = 0.1 * signer.SigningOrder,
+                        Top = 0.5,
+                        Width = 0.3,
+                        Height = 0.06
+                    }
+                ]
             };
         }
 

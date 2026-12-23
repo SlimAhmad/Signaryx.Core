@@ -43,7 +43,12 @@ namespace Signaryx.Maui.Tests.Unit.Services.Orchestrations.SigningViews
                 Status = SigningStatus.InProgress,
                 ExpirationDate = DateTimeOffset.UtcNow,
                 SignerName = CreateRandomString(),
-                IsTurn = true
+                IsTurn = true,
+
+                Fields =
+                [
+                    new SigningField { PageNumber = 2, Left = 0.1, Top = 0.2, Width = 0.3, Height = 0.4 }
+                ]
             };
         }
 

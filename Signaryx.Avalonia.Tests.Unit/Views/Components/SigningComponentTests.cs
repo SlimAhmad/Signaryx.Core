@@ -73,7 +73,12 @@ namespace Signaryx.Avalonia.Tests.Unit.Views.Components
                     and not SigningViewState.Expired
                     and not SigningViewState.Cancelled,
 
-                State = state
+                State = state,
+
+                Fields =
+                [
+                    new SigningFieldView { PageNumber = 2, Left = 0.5, Top = 0.25, Width = 0.3, Height = 0.1 }
+                ]
             };
         }
 

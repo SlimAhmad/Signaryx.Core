@@ -10,6 +10,7 @@ using FluentAssertions;
 using Moq;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -64,6 +65,32 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
 
             this.signaryxBrokerMock.Verify(broker =>
                 broker.RetrieveParticipantsAsync(tenantId, signingSessionId, TestToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldRetrieveSignatureFieldsAsync()
+        {
+            // given
+            Guid tenantId = Guid.NewGuid();
+            Guid signingSessionId = Guid.NewGuid();
+            List<SignatureField> expectedResult = new List<SignatureField>();
+
+            this.signaryxBrokerMock.Setup(broker =>
+                broker.RetrieveSignatureFieldsAsync(tenantId, signingSessionId, TestToken))
+                    .ReturnsAsync(expectedResult);
+
+            // when
+            List<SignatureField> actualResult =
+                await this.signingSessionService.RetrieveSignatureFieldsAsync(tenantId, signingSessionId, TestToken);
+
+            // then
+            actualResult.Should().BeSameAs(expectedResult);
+
+            this.signaryxBrokerMock.Verify(broker =>
+                broker.RetrieveSignatureFieldsAsync(tenantId, signingSessionId, TestToken),
                     Times.Once);
 
             VerifyNoOtherCalls();

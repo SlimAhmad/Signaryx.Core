@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Avalonia.Brokers.Loggings;
@@ -110,8 +111,22 @@ namespace Signaryx.Avalonia.Services.Orchestrations.SigningViews
                 ExpirationDate = signing.ExpirationDate,
                 RequiresCode = signing.RequiresCode,
                 HasDocument = signing.Status is SigningStatus.InProgress or SigningStatus.Completed,
-                State = FindState(signing)
+                State = FindState(signing),
+                Fields = MapToSigningFieldViews(signing.Fields)
             };
+        }
+
+        // An API with an older version of Signaryx.AspNetCore doesn't send the fields.
+        private static List<SigningFieldView> MapToSigningFieldViews(List<SigningField> signingFields)
+        {
+            return (signingFields ?? []).Select(signingField => new SigningFieldView
+            {
+                PageNumber = signingField.PageNumber,
+                Left = signingField.Left,
+                Top = signingField.Top,
+                Width = signingField.Width,
+                Height = signingField.Height
+            }).ToList();
         }
 
         private static SigningViewState FindState(Signing signing)

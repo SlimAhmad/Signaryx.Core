@@ -12,6 +12,7 @@ using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Clients;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -39,6 +40,15 @@ namespace Signaryx.AspNetCore.Brokers.Signaryxes
             CancellationToken cancellationToken = default)
         {
             return await this.signaryxClient.SigningSessions.RetrieveParticipantsAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }
+
+        public async ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signaryxClient.SigningSessions.RetrieveSignatureFieldsAsync(
                 tenantId, signingSessionId, cancellationToken);
         }
 

@@ -4,10 +4,13 @@
 // ---------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FluentAssertions;
 using Moq;
 using Signaryx.Avalonia.Models.Services.Foundations.DocumentPages;
@@ -86,6 +89,35 @@ namespace Signaryx.Avalonia.Tests.Unit.Views.Components
             this.serviceMock.Verify(service =>
                 service.RetrieveDocumentPagesAsync(It.IsAny<CancellationToken>()),
                     isDocumentShown ? Times.Once : Times.Never);
+        }
+
+        [AvaloniaFact]
+        public void ShouldMarkWhereSignatureGoesUntilPersonSigned()
+        {
+            // given
+            this.serviceMock.Setup(service =>
+                service.SignDocumentAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(CreateSigningView(SigningViewState.Signed));
+
+            // The first page, because the others aren't drawn before the person scrolls to them.
+            SigningView signingView = CreateSigningView(SigningViewState.Signing);
+            signingView.Fields.ForEach(field => field.PageNumber = 1);
+            SetupSigningView(signingView);
+
+            // when
+            Render();
+            SignHereMark mark = this.window.GetVisualDescendants().OfType<SignHereMark>().Single();
+            Rect markArea = mark.Bounds;
+            Size pageSize = mark.FindAncestorOfType<DocumentPageBase>().Child.Bounds.Size;
+            DrawSignature();
+            Click("SignButton");
+
+            // then
+            markArea.X.Should().BeApproximately(0.5 * pageSize.Width, precision: 1);
+            markArea.Y.Should().BeApproximately(0.25 * pageSize.Height, precision: 1);
+            markArea.Width.Should().BeApproximately(0.3 * pageSize.Width, precision: 1);
+            markArea.Height.Should().BeApproximately(0.1 * pageSize.Height, precision: 1);
+            this.window.GetVisualDescendants().OfType<SignHereMark>().Should().BeEmpty();
         }
 
         [AvaloniaFact]

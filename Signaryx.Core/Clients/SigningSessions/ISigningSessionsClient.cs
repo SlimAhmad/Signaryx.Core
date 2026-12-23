@@ -70,6 +70,14 @@ namespace Signaryx.Core.Clients.SigningSessions
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Retrieves the places on the document where the participants sign, with the signatures given so far.
+        /// </summary>
+        ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Retrieves all signing sessions of a tenant that have this status. Use it to find the open sessions to
         /// remind or expire.
         /// </summary>

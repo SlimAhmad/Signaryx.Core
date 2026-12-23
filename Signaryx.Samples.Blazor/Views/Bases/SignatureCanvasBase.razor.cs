@@ -30,6 +30,12 @@ namespace Signaryx.Samples.Blazor.Views.Bases
         /// <summary>Returns a PNG, or an empty array when nothing is drawn.</summary>
         public async ValueTask<byte[]> ReadImageAsync()
         {
+            // .NET can't open an empty stream from the browser.
+            if (await this.module.InvokeAsync<bool>("hasInk", this.canvas) is false)
+            {
+                return [];
+            }
+
             await using IJSStreamReference streamReference =
                 await this.module.InvokeAsync<IJSStreamReference>("read", this.canvas);
 

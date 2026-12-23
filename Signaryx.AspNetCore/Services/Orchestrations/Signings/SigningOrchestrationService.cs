@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningProviders;
@@ -15,6 +16,7 @@ using Signaryx.AspNetCore.Services.Foundations.SigningCodes;
 using Signaryx.AspNetCore.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -174,6 +176,10 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
 
             ValidateDocument(document, signingSession);
 
+            List<SignatureField> signatureFields =
+                await this.signingSessionService.RetrieveSignatureFieldsAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
             return new Signing
             {
                 SigningSessionId = signingSession.Id,
@@ -186,8 +192,24 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
                 SignerStatus = signer.Status,
                 IsTurn = IsTurn(signingSession, signer, participants),
                 RequiresCode = signer.RequiresCode,
-                ConfirmedDate = signer.ConfirmedDate
+                ConfirmedDate = signer.ConfirmedDate,
+                Fields = MapToSigningFields(signatureFields, signer)
             };
+        }
+
+        private static List<SigningField> MapToSigningFields(
+            List<SignatureField> signatureFields,
+            Participant signer)
+        {
+            return signatureFields.Where(signatureField => signatureField.ParticipantId == signer.Id)
+                .Select(signatureField => new SigningField
+                {
+                    PageNumber = signatureField.PageNumber,
+                    Left = signatureField.Left,
+                    Top = signatureField.Top,
+                    Width = signatureField.Width,
+                    Height = signatureField.Height
+                }).ToList();
         }
 
         private async ValueTask<(SigningSession, Participant, List<Participant>)> RetrieveSignerAsync(

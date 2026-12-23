@@ -55,8 +55,7 @@ export async function write(canvas, text) {
     context.fillText(text, canvas.width / 2, canvas.height / 2, canvas.width - 40);
 }
 
-// Returns a PNG of the ink without the empty space around it, or an empty array when nothing is drawn.
-export async function read(canvas) {
+function findInk(canvas) {
     const { width, height } = canvas;
     const pixels = canvas.getContext("2d").getImageData(0, 0, width, height).data;
     let left = width, top = height, right = -1, bottom = -1;
@@ -72,10 +71,16 @@ export async function read(canvas) {
         }
     }
 
-    if (right < 0) {
-        return new Uint8Array();
-    }
+    return right < 0 ? null : { left, top, right, bottom };
+}
 
+export function hasInk(canvas) {
+    return findInk(canvas) !== null;
+}
+
+// Returns a PNG of the ink without the empty space around it. Call it only when there is ink.
+export async function read(canvas) {
+    const { left, top, right, bottom } = findInk(canvas);
     const signature = document.createElement("canvas");
     signature.width = right - left + 1;
     signature.height = bottom - top + 1;

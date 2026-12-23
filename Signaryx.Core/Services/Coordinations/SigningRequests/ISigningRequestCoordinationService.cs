@@ -55,6 +55,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
 
+        ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
+
         ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
             Guid tenantId,
             SigningSessionStatus status,

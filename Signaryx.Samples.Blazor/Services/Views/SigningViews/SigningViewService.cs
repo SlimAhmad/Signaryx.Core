@@ -4,8 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Samples.Blazor.Brokers.Loggings;
@@ -27,6 +30,27 @@ namespace Signaryx.Samples.Blazor.Services.Views.SigningViews
             this.signaryxBroker = signaryxBroker;
             this.loggingBroker = loggingBroker;
         }
+
+        // This only tells the screen what to show. Signaryx decides again when the person signs.
+        public ValueTask<bool> IsTurnAsync(
+            SigningView signingView,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            ValidateSigningView(signingView);
+
+            List<Participant> participants = await this.signaryxBroker.RetrieveParticipantsAsync(
+                SampleTenant.Id, signingView.AgreementId, cancellationToken);
+
+            int signingOrder = participants
+                .Where(participant => participant.Id == signingView.SignerId)
+                    .Select(participant => participant.SigningOrder)
+                        .FirstOrDefault();
+
+            return participants.Exists(participant =>
+                participant.SigningOrder < signingOrder
+                    && participant.Status != ParticipantStatus.Signed) is false;
+        }, cancellationToken);
 
         public ValueTask<DateTimeOffset> SendCodeAsync(
             SigningView signingView,
