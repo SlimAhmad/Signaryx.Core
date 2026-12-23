@@ -373,5 +373,11 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return signingSession;
         }, cancellationToken);
+
+        public ValueTask<List<Participant>> RetrieveParticipantsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
