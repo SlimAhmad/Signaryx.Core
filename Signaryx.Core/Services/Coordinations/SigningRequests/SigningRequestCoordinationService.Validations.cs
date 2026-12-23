@@ -100,7 +100,10 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
 
             Validate(
                 (Rule: IsMissing(signatureFields, participants),
-                Parameter: nameof(SignatureField.ParticipantId)));
+                Parameter: nameof(SignatureField.ParticipantId)),
+
+                (Rule: IsUnsupported(participants),
+                Parameter: nameof(Participant.RequiresCode)));
         }
 
         private static dynamic IsMissing(
@@ -112,6 +115,12 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                     signatureField.ParticipantId == participant.Id) is false),
 
             Message = "Every participant needs one when a provider handles the signing"
+        };
+
+        private static dynamic IsUnsupported(List<Participant> participants) => new
+        {
+            Condition = participants.Exists(participant => participant.RequiresCode),
+            Message = "One-time codes only work for people who sign in Signaryx"
         };
 
         private static dynamic IsNotSameSession(Guid signatureFieldValue, Guid signingSessionValue) => new
