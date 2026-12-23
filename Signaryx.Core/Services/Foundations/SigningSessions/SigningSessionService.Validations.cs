@@ -39,6 +39,12 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
                 (Rule: IsInvalid(signingSession.UpdatedDate),
                 Parameter: nameof(SigningSession.UpdatedDate)),
 
+                (Rule: IsBlank(signingSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)),
+
+                (Rule: IsLongerThan(signingSession.ProviderName, maxLength: 100),
+                Parameter: nameof(SigningSession.ProviderName)),
+
                 (Rule: IsLongerThan(signingSession.CreatedBy, maxLength: 255),
                 Parameter: nameof(SigningSession.CreatedBy)),
 
@@ -88,6 +94,9 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
                 (Rule: IsChanged(signingSession.ExpirationDate, storageSigningSession.ExpirationDate),
                 Parameter: nameof(SigningSession.ExpirationDate)),
+
+                (Rule: IsChanged(signingSession.ProviderName, storageSigningSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)),
 
                 (Rule: IsChanged(signingSession.CreatedBy, storageSigningSession.CreatedBy),
                 Parameter: nameof(SigningSession.CreatedBy)),
@@ -146,6 +155,12 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
 
         private static bool IsSha256Hash(string hash) =>
             hash is { Length: 64 } && hash.All(Char.IsAsciiHexDigitLower);
+
+        private static dynamic IsBlank(string text) => new
+        {
+            Condition = text is not null && String.IsNullOrWhiteSpace(text),
+            Message = "Must be null or the name of a provider"
+        };
 
         private static dynamic IsLongerThan(string text, int maxLength) => new
         {
