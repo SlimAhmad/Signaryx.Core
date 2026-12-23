@@ -25,13 +25,16 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<string> SendSigningRequestAsync(
+        public ValueTask<string> SendSigningRequestAsync(
             SigningRequest signingRequest,
             Stream content,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningRequestIsNotNull(signingRequest);
+
             return await this.signingProviderBroker.SendSigningRequestAsync(
                 signingRequest, content, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
