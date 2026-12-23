@@ -21,6 +21,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
   check the certificate signatures in a PDF.
 - Let DocuSeal collect the signatures instead, with your own DocuSeal account.
 - Let people sign over HTTP through ready-made ASP.NET Core endpoints, with a link that expires.
+- Let people read and sign inside your own Avalonia app, on desktop or mobile.
 
 ## Use it
 
@@ -416,6 +417,39 @@ A refused request gets 400, 404, 409 or 423, a missing or expired token gets 401
 - **For DocuSeal sessions** the endpoints show the status, the document and the address of DocuSeal's page, where the
   person signs. Whoever has that address can sign, so give it only to that person.
 
+### Let people sign inside an Avalonia app
+
+`Signaryx.Avalonia` has the whole signing screen as one control. The app talks only to your API, which hosts the
+endpoints of `Signaryx.AspNetCore`. Give the control the address of the API and the token from the person's link:
+
+```xml
+<signaryx:SigningPage xmlns:signaryx="using:Signaryx.Avalonia.Views.Pages" x:Name="SigningPage" />
+```
+
+```csharp
+SigningPage.SigningChanged += (_, signingView) => ShowProgress(signingView.State);
+
+SigningPage.Configuration = new SigningConfiguration
+{
+    ApiAddress = new Uri("https://api.example.com"),
+    SignerToken = signerToken
+};
+```
+
+![A person signs an offer letter inside an Avalonia app](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/avalonia-sign.png)
+
+The person reads the document, confirms a one-time code if you ask for one, and then draws or types a signature, or
+declines with a reason. To draw a signature on a screen of your own, use `SignaturePad` and its `ToPng` method.
+
+- **For DocuSeal sessions** it shows DocuSeal's page inside the app, with a link to open it in the browser. Set
+  `UsesBrowser` to always use the browser.
+- **On Linux**, showing that page inside the app needs WebKitGTK, such as the package `libwebkit2gtk-4.1-0`. Without it
+  the screen offers only the browser.
+- **The address must start with `https`**, except on the same device.
+- **Keep the token out of logs and settings files.** Whoever has it can read the document and sign.
+- **Its texts are in English only** for now. It follows your app's theme.
+- **Tried on Linux only**, not yet on Windows, macOS, Android or iOS.
+
 ### What your application must do
 
 Before calling Signaryx, your application must:
@@ -479,6 +513,18 @@ string.
 - The DocuSeal page needs `Signaryx__DocuSeal__ApiKey`. DocuSeal then emails the signers you enter.
 - It has no sign-in, and it shows one-time codes on the page instead of emailing them. Never put it on the internet.
 
+### Sample Avalonia app
+
+`Signaryx.Samples.Avalonia` is a desktop app with nothing but the signing screen. It needs the address of an API that
+hosts the endpoints of `Signaryx.AspNetCore`, and a signer token that this API created. Enter both when it starts, or
+set them before:
+
+```
+export SIGNARYX_API_ADDRESS="https://localhost:5001"
+export SIGNARYX_SIGNER_TOKEN="<signer token>"
+dotnet run --project Signaryx.Samples.Avalonia
+```
+
 ### Sample API
 
 `Signaryx.Samples.Api` is a small API that sends a PDF for signing through DocuSeal and receives DocuSeal's webhooks. It
@@ -540,6 +586,7 @@ tunnel when you finish.
 |---|---|
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers, code senders and reminder senders |
 | `Signaryx.AspNetCore` | HTTP endpoints for signers and for signing vendors |
+| `Signaryx.Avalonia` | Signing screen and signature pad for Avalonia apps |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.DocuSeal` | Collects signatures through DocuSeal |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
@@ -547,6 +594,7 @@ tunnel when you finish.
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.AspNetCore.Tests.Unit` | Unit tests for the HTTP endpoints and their services |
+| `Signaryx.Avalonia.Tests.Unit` | Unit tests for the signing screen and its services |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
@@ -554,6 +602,7 @@ tunnel when you finish.
 | `Signaryx.Samples.Api.AppHost` | .NET Aspire host that starts the sample API and its database |
 | `Signaryx.Samples.Api.Tests.Unit` | Unit tests for the sample API |
 | `Signaryx.Samples.Api.Tests.Acceptance` | Acceptance tests that call the sample API, with a stand-in for DocuSeal |
+| `Signaryx.Samples.Avalonia` | Sample desktop app with the signing screen |
 | `Signaryx.Samples.Blazor` | Sample web application |
 | `Signaryx.Samples.Blazor.Tests.Unit` | Unit tests for the sample's view services and components |
 | `Signaryx.Infrastructure` | Generates the GitHub workflows |

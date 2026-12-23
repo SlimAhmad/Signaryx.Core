@@ -23,9 +23,10 @@
     </Style>
 
     <Style Selector="Border.pad">
+        <Setter Property="Background" Value="White" />
         <Setter Property="BorderBrush" Value="Gray" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Padding" Value="2" />
     </Style>
 </Styles>
