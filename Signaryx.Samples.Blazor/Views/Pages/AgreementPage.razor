@@ -1,0 +1,52 @@
+@page "/"
+@page "/docuseal"
+
+<PageTitle>@Title</PageTitle>
+<h1>@Title</h1>
+
+@if (this.agreement is null)
+{
+    <p class="quiet">Choose who signs, in what order, and where.</p>
+    <AgreementComponent @key="ProviderName" DocumentName="@SampleDocument.Name" Content="@SampleDocument.Content"
+                        ProviderName="@ProviderName" OnSent="Open" />
+}
+else
+{
+    <p class="quiet">Look at the agreement as the sender, or as one of the signers.</p>
+    <nav>
+        <button type="button" class="@(this.signer is null ? "active" : "")" @onclick="() => ShowAs(null)">
+            Sender
+        </button>
+        @if (this.agreement.ProviderName is null)
+        {
+            @foreach (SignerView signerView in this.agreement.Signers)
+            {
+                <button type="button" class="@(this.signer == signerView ? "active" : "")"
+                        @onclick="() => ShowAs(signerView)">
+                    @signerView.Name
+                </button>
+            }
+        }
+    </nav>
+
+    <div class="stack">
+        @if (this.signer is null)
+        {
+            <TrackingComponent Agreement="this.agreement" OnStatusChanged="ChangeStatus" OnReminded="ShowNewMessages" />
+            @if (this.agreement.Status == SigningSessionStatus.Completed)
+            {
+                <SignedDocumentComponent Agreement="this.agreement" />
+            }
+        }
+        else
+        {
+            <SigningComponent @key="this.signer.Id" Agreement="this.agreement" Signer="this.signer"
+                              OnCodeSent="ShowNewMessages" OnAnswered="ChangeStatus" />
+        }
+
+        @if (this.agreement.ProviderName is null)
+        {
+            <MessagesComponent @key="this.messagesVersion" Email="@this.signer?.Email" />
+        }
+    </div>
+}
