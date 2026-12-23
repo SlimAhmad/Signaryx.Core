@@ -137,9 +137,30 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
                 when (providerRequestDependencyValidationException.InnerException
                     is AlreadyExistsProviderRequestException)
             {
-                return await this.providerRequestService.RetrieveProviderRequestByIdAsync(
-                    signingRequest.SigningSessionId, cancellationToken);
+                return await ReclaimProviderRequestAsync(signingRequest, cancellationToken);
             }
+        }
+
+        // A request without a reference is still being sent, or its sender stopped halfway.
+        private async ValueTask<ProviderRequest> ReclaimProviderRequestAsync(
+            SigningRequest signingRequest,
+            CancellationToken cancellationToken)
+        {
+            ProviderRequest providerRequest =
+                await this.providerRequestService.RetrieveProviderRequestByIdAsync(
+                    signingRequest.SigningSessionId, cancellationToken);
+
+            if (providerRequest.Reference is not null)
+            {
+                return providerRequest;
+            }
+
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            ValidateIsNotBeingSent(providerRequest, currentDate);
+
+            return providerRequest;
         }
     }
 }

@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningProviders;
@@ -36,6 +37,19 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
         {
             Condition = providerName != currentProviderName,
             Message = $"Provider {providerName} is not set up"
+        };
+
+        private static void ValidateIsNotBeingSent(ProviderRequest providerRequest, DateTimeOffset currentDate)
+        {
+            Validate(
+                (Rule: IsBeingSent(providerRequest.UpdatedDate, currentDate),
+                Parameter: nameof(ProviderRequest.Reference)));
+        }
+
+        private static dynamic IsBeingSent(DateTimeOffset updatedDate, DateTimeOffset currentDate) => new
+        {
+            Condition = updatedDate > currentDate.AddMinutes(-2),
+            Message = "Is being sent, try again in 2 minutes"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
