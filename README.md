@@ -23,7 +23,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
   check the certificate signatures in a PDF.
 - Let DocuSeal collect the signatures instead, with your own DocuSeal account.
 - Let people sign over HTTP through ready-made ASP.NET Core endpoints, with a link that expires.
-- Let people read and sign inside your own Avalonia app, on desktop or mobile.
+- Let people read and sign inside your own Avalonia or .NET MAUI app, on desktop or mobile.
 
 ## Use it
 
@@ -452,6 +452,46 @@ declines with a reason. To draw a signature on a screen of your own, use `Signat
 - **Its texts are in English only** for now. It follows your app's theme.
 - **Tried on Linux only**, not yet on Windows, macOS, Android or iOS.
 
+### Let people sign inside a .NET MAUI app
+
+`Signaryx.Maui` has the same signing screen as a page. Give it the address of your API and the token from the person's
+link, and open it:
+
+```csharp
+var signingPage = new SigningPage
+{
+    Title = "Sign a document",
+
+    Configuration = new SigningConfiguration
+    {
+        ApiAddress = new Uri("https://api.example.com"),
+        SignerToken = signerToken
+    }
+};
+
+signingPage.SigningChanged += (_, signingView) => ShowProgress(signingView.State);
+await Navigation.PushAsync(signingPage);
+```
+
+![A person signs an offer letter inside a .NET MAUI app](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/maui-sign.png)
+
+The points above about DocuSeal, `https`, the token and English texts apply here too. `SignaturePad` is there as well.
+
+- **On Android**, the app needs Android 12 (API level 31) or later. To let it open the browser, add this to its
+  manifest:
+
+  ```xml
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="https" />
+    </intent>
+  </queries>
+  ```
+
+- **Tried on an Android emulator only**, not yet on a real phone, iOS, macOS or Windows. DocuSeal's page inside the app
+  hasn't been tried, because the emulator's web view crashed.
+
 ### What your application must do
 
 Before calling Signaryx, your application must:
@@ -527,6 +567,19 @@ export SIGNARYX_SIGNER_TOKEN="<signer token>"
 dotnet run --project Signaryx.Samples.Avalonia
 ```
 
+### Sample .NET MAUI app
+
+`Signaryx.Samples.Maui` is an Android app that asks for the same address and signer token, and then opens the signing
+screen. It isn't part of `Signaryx.slnx`, because it needs the Android SDK and a workload:
+
+```
+dotnet workload install maui-android
+dotnet build Signaryx.Samples.Maui -t:Run
+```
+
+An API on your computer must use a certificate that the phone trusts. To use `http://127.0.0.1:<port>` instead, first
+run `adb reverse tcp:<port> tcp:<port>`.
+
 ### Sample API
 
 `Signaryx.Samples.Api` is a small API that sends a PDF for signing through DocuSeal and receives DocuSeal's webhooks. It
@@ -593,6 +646,7 @@ tunnel when you finish.
 | `Signaryx.DocuSeal` | Collects signatures through DocuSeal |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
 | `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |
+| `Signaryx.Maui` | Signing screen and signature pad for .NET MAUI apps |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.AspNetCore.Tests.Unit` | Unit tests for the HTTP endpoints and their services |
@@ -600,6 +654,7 @@ tunnel when you finish.
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
+| `Signaryx.Maui.Tests.Unit` | Unit tests for the .NET MAUI signing screen and its services |
 | `Signaryx.Samples.Api` | Sample API that receives DocuSeal's webhooks |
 | `Signaryx.Samples.Api.AppHost` | .NET Aspire host that starts the sample API and its database |
 | `Signaryx.Samples.Api.Tests.Unit` | Unit tests for the sample API |
@@ -607,6 +662,7 @@ tunnel when you finish.
 | `Signaryx.Samples.Avalonia` | Sample desktop app with the signing screen |
 | `Signaryx.Samples.Blazor` | Sample web application |
 | `Signaryx.Samples.Blazor.Tests.Unit` | Unit tests for the sample's view services and components |
+| `Signaryx.Samples.Maui` | Sample Android app with the signing screen. Not in the solution |
 | `Signaryx.Infrastructure` | Generates the GitHub workflows |
 
 The architecture is described in

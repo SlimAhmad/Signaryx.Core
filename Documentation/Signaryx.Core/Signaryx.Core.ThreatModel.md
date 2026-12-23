@@ -40,8 +40,8 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 | A file reference leads outside the storage folder | The full path is checked, and refused outside the folder. |
 | A webhook is forged or repeated | Its HMAC signature and age are checked. Signaryx then asks the vendor for the current state, so the message itself changes nothing. |
 | A signer changes ids to reach another signing | With `Signaryx.AspNetCore`, the ids come only from the protected signer token. Changed and expired tokens are refused. |
-| An app is taken apart to find secrets | `Signaryx.Avalonia` holds only the address of the API and the signer's own token. |
-| A signer token is read on the network | `Signaryx.Avalonia` refuses an address without HTTPS, except on the same device. |
+| An app is taken apart to find secrets | `Signaryx.Avalonia` and `Signaryx.Maui` hold only the address of the API and the signer's own token. |
+| A signer token is read on the network | `Signaryx.Avalonia` and `Signaryx.Maui` refuse an address without HTTPS, except on the same device. |
 | A vendor key leaks | Keys come from the application, and are never stored. They are sent over HTTPS, or to the same machine, and never to a redirected address. |
 
 ## What the application must do
@@ -78,9 +78,9 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
   trail is not stored.
 - A download from the signing vendor has no size limit.
 - `Signaryx.Pdf` relies on PDFsharp and SimpleSign to read untrusted PDFs. SimpleSign is new, so follow its updates.
-- `Signaryx.Avalonia` draws the PDF on the signer's device with PDFium, which is native code. Update the package when
-  PDFium gets security fixes.
-- The address of a signing vendor's page lets whoever has it sign. `Signaryx.Avalonia` can open it in the browser, which
+- `Signaryx.Avalonia` and `Signaryx.Maui` draw the PDF on the signer's device with PDFium, which is native code. Update
+  them when PDFium gets security fixes.
+- The address of a signing vendor's page lets whoever has it sign. Both apps' packages can open it in the browser, which
   may keep it in its history.
 - Never tried: webhooks from a real DocuSeal account, a public timestamp server, and a certificate from a public issuer.
 
