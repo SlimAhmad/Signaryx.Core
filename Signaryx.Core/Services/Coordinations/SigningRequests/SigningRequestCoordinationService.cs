@@ -251,5 +251,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 await this.signatureFieldOrchestrationService.StampSignatureFieldsAsync(
                     content, signatureFields, cancellationToken);
         }
+
+        public ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
+            Guid tenantId,
+            SigningSessionStatus status,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
