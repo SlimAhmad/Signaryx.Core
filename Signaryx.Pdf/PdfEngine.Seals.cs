@@ -40,11 +40,35 @@ namespace Signaryx.Pdf
             return new MemoryStream(signingResult.SignedArtifact);
         });
 
+        public ValueTask<Stream> RenewPdfSealAsync(
+            Stream content,
+            CancellationToken cancellationToken = default) =>
+        TryCatch<Stream>(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateCanRenewSeal();
+            byte[] pdf = await ReadPdfAsync(content, cancellationToken);
+
+            List<PdfSignature> pdfSignatures = await FindPdfSignaturesAsync(pdf, cancellationToken);
+            ValidateHasSignature(pdfSignatures);
+            ValidateSignaturesAreValid(pdfSignatures);
+
+            // Only adds to the end of the file, so the signatures stay intact.
+            PadesAugmentationResult renewal = await PadesAugmenter.Document(pdf)
+                .WithHttpClientProvider(this.httpClientProvider)
+                .WithTimestamp(new TimestampOptions(this.sealOptions.TimestampServer))
+                .WithTrustAnchors(new PdfTrustAnchorProvider(GetIssuerCertificates()))
+                .RenewArchive()
+                .AugmentAsync(cancellationToken);
+
+            ValidateRenewalLevel(renewal);
+
+            return new MemoryStream(renewal.Document);
+        });
+
         private PadesSignerBuilder CreateSigner(byte[] pdf, PdfInspectionResult inspection)
         {
-            // For a long-term seal the library only finds the timestamp server's issuers among the signer's.
-            List<X509Certificate2> issuerCertificates =
-                [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates];
+            List<X509Certificate2> issuerCertificates = GetIssuerCertificates();
 
             PadesSignerBuilder signer = PadesSigner.Document(pdf)
                 .WithHttpClientProvider(this.httpClientProvider)
@@ -64,6 +88,10 @@ namespace Signaryx.Pdf
                 : signer.AsCertification(CertificationLevel.NoChanges);
         }
 
+        // For a long-term seal the library only finds the timestamp server's issuers among the signer's.
+        private List<X509Certificate2> GetIssuerCertificates() =>
+            [.. this.sealOptions.IssuerCertificates, .. this.sealOptions.TimestampIssuerCertificates];
+
         private AdesBaselineProfile CreateLevel()
         {
             return this.sealOptions.Level switch
@@ -71,6 +99,10 @@ namespace Signaryx.Pdf
                 PdfSealLevel.Basic => AdesBaselineProfile.Basic(),
 
                 PdfSealLevel.LongTerm => AdesBaselineProfile.LongTerm(
+                    new TimestampOptions(this.sealOptions.TimestampServer),
+                    new LongTermValidationOptions()),
+
+                PdfSealLevel.Archive => AdesBaselineProfile.Archive(
                     new TimestampOptions(this.sealOptions.TimestampServer),
                     new LongTermValidationOptions()),
 

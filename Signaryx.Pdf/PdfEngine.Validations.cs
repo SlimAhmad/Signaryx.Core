@@ -11,6 +11,8 @@ using System.Security.Cryptography.X509Certificates;
 using PdfSharp.Pdf;
 using Signaryx.Abstractions.Pdfs;
 using Signaryx.Abstractions.Pdfs.Exceptions.Engines;
+using SimpleSign.Core.Signing;
+using SimpleSign.PAdES;
 using SimpleSign.PAdES.Inspection;
 using SimpleSign.PAdES.Signing;
 
@@ -97,6 +99,34 @@ namespace Signaryx.Pdf
             }
         }
 
+        private static void ValidateHasSignature(List<PdfSignature> pdfSignatures)
+        {
+            if (pdfSignatures.Count == 0)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF has no signature to renew.");
+            }
+        }
+
+        // A new timestamp would make a signature look better proven than it is.
+        private static void ValidateSignaturesAreValid(List<PdfSignature> pdfSignatures)
+        {
+            if (pdfSignatures.Exists(pdfSignature => pdfSignature.Status is not PdfSignatureStatus.Valid))
+            {
+                throw new InvalidPdfException(
+                    message: "PDF has a signature that can't be confirmed, so it can't be renewed.");
+            }
+        }
+
+        private static void ValidateRenewalLevel(PadesAugmentationResult renewal)
+        {
+            if (renewal.Level is not AdesBaselineLevel.Archive)
+            {
+                throw new InvalidOperationException(
+                    message: "The renewed seal is weaker than an archive seal.");
+            }
+        }
+
         // Signing a password protected PDF would damage it, and signing one that an earlier signature
         // locked would break that signature.
         private static void ValidateCanBeSealed(PdfInspectionResult inspection)
@@ -124,6 +154,16 @@ namespace Signaryx.Pdf
             {
                 throw new InvalidPdfSealOptionsException(
                     message: "The certificate to seal with has expired or is not valid yet.");
+            }
+        }
+
+        // Renewing needs no certificate, so one that expired does not matter here.
+        private void ValidateCanRenewSeal()
+        {
+            if (this.sealOptions?.TimestampServer is null)
+            {
+                throw new InvalidPdfSealOptionsException(
+                    message: "PDF engine has no timestamp server to renew with.");
             }
         }
 

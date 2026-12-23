@@ -21,6 +21,12 @@ namespace Signaryx.Abstractions.Pdfs
         /// <summary>
         /// No timestamp server (PAdES B-B). The seal can't be confirmed once the certificate expires.
         /// </summary>
-        Basic
+        Basic,
+
+        /// <summary>
+        /// Also puts a second timestamp over that evidence, so the seal can still be checked after the first
+        /// timestamp server's certificate expires (PAdES B-LTA). Renewing the seal in time extends it again.
+        /// </summary>
+        Archive
     }
 }

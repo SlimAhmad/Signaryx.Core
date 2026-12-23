@@ -30,6 +30,14 @@ namespace Signaryx.Pdf
         {
             cancellationToken.ThrowIfCancellationRequested();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
+
+            return await FindPdfSignaturesAsync(pdf, cancellationToken);
+        });
+
+        private async ValueTask<List<PdfSignature>> FindPdfSignaturesAsync(
+            byte[] pdf,
+            CancellationToken cancellationToken)
+        {
             PdfInspectionResult inspection = await InspectPdfAsync(pdf, cancellationToken);
             ValidateIsNotEncrypted(inspection);
 
@@ -48,10 +56,21 @@ namespace Signaryx.Pdf
             IReadOnlyList<SignatureValidationResult> results =
                 await validator.ValidateAsync(new MemoryStream(pdf), cancellationToken: cancellationToken);
 
+            // Names can repeat, because timestamps are named after the second they were made in. Both lists have the
+            // same order, but only the results also hold fields that nobody signed.
+            Dictionary<SignatureValidationResult, SignatureFieldInfo> signatures =
+                results.Where(result => inspection.Signatures.Any(signature => signature.FieldName == result.FieldName))
+                    .Zip(inspection.Signatures)
+                        .ToDictionary(pair => pair.First, pair => pair.Second);
+
+            bool hasEvidence = inspection.Document.SecurityStore is { IsPresent: true };
+
             return results.Where(result => result.IsDocumentTimestamp is false)
-                .Select(CreatePdfSignature)
-                    .ToList();
-        });
+                .Select(result => CreatePdfSignature(
+                    result,
+                    renewBeforeDate: FindRenewBeforeDate(result, signatures, hasEvidence)))
+                        .ToList();
+        }
 
         // By default the library only warns when a PDF was changed in a way that its signature forbids.
         private static ValidationPolicy CreateStrictPolicy()
@@ -106,7 +125,54 @@ namespace Signaryx.Pdf
             return pdf.ToArray();
         }
 
-        private static PdfSignature CreatePdfSignature(SignatureValidationResult result)
+        // The evidence lasts as long as the certificate of the newest timestamp that covers it. Without
+        // evidence inside the PDF, the signer's own certificate has to be valid too.
+        private static DateTimeOffset? FindRenewBeforeDate(
+            SignatureValidationResult result,
+            Dictionary<SignatureValidationResult, SignatureFieldInfo> signatures,
+            bool hasEvidence)
+        {
+            if (result.Indication is not SignatureIndication.Valid)
+            {
+                return null;
+            }
+
+            SignatureFieldInfo signature = signatures[result];
+
+            SignatureValidationResult archiveTimestamp = signatures.Keys
+                .Where(IsTrustedDocumentTimestamp)
+                    .Where(other => GetSignedLength(signatures[other]) > GetSignedLength(signature))
+                        .MaxBy(other => GetSignedLength(signatures[other]));
+
+            DateTimeOffset certificateExpiryDate = result.SignerCertificate.NotAfter;
+
+            DateTimeOffset? timestampExpiryDate =
+                archiveTimestamp?.SignerCertificate.NotAfter ?? signature.Timestamp?.TsaCertificate?.NotAfter;
+
+            return timestampExpiryDate is null
+                || (hasEvidence is false && certificateExpiryDate < timestampExpiryDate)
+                    ? certificateExpiryDate
+                    : timestampExpiryDate;
+        }
+
+        // The newest timestamp has no revocation evidence in the PDF until the next renewal, so its status can be
+        // unconfirmed. The library relies on such a timestamp too, as long as it is intact and trusted.
+        private static bool IsTrustedDocumentTimestamp(SignatureValidationResult result)
+        {
+            return result.IsDocumentTimestamp
+                && result.IsIntegrityValid
+                && result.IsSignatureValid
+                && result.IsCertificateChainValid
+                && result.Indication is not SignatureIndication.Invalid;
+        }
+
+        // A later signature or timestamp covers more of the file than an earlier one.
+        private static long GetSignedLength(SignatureFieldInfo signature) =>
+            signature.ByteRange.Offset2 + signature.ByteRange.Length2;
+
+        private static PdfSignature CreatePdfSignature(
+            SignatureValidationResult result,
+            DateTimeOffset? renewBeforeDate)
         {
             return new PdfSignature
             {
@@ -122,7 +188,8 @@ namespace Signaryx.Pdf
 
                 StatusReason = result.SubIndication?.ToString(),
                 SignedDate = result.SigningTime,
-                HasTrustedTimestamp = result.HasValidTimestamp is true && result.IsTsaTrusted is true
+                HasTrustedTimestamp = result.HasValidTimestamp is true && result.IsTsaTrusted is true,
+                RenewBeforeDate = renewBeforeDate
             };
         }
     }

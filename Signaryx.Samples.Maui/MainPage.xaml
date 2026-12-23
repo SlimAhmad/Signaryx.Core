@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Signaryx.Samples.Maui.MainPage"
+             Title="Open a signer link">
+
+    <VerticalStackLayout Padding="16" MaximumWidthRequest="600" Spacing="12">
+        <Label Text="Address of the API" />
+        <Entry x:Name="ApiAddressBox" Keyboard="Url" />
+        <Label Text="Signer token" />
+        <Entry x:Name="SignerTokenBox" IsPassword="True" />
+        <Label x:Name="ProblemText" IsVisible="False" />
+        <Button Clicked="OnOpenClicked" Text="Open the document" />
+    </VerticalStackLayout>
+</ContentPage>

@@ -18,12 +18,12 @@ using Signaryx.Avalonia.Views.Pages;
 namespace Signaryx.Core.Tests.Acceptance.Brokers
 {
     // The signing screen as a person uses it, in a window that isn't shown.
-    public sealed class ScreenBroker
+    public sealed class AvaloniaScreenBroker : IScreenBroker
     {
         // Every call has to see the same window, so the calls share one application.
         private static readonly Lazy<HeadlessUnitTestSession> session =
             new(() => HeadlessUnitTestSession.StartNew(
-                typeof(ScreenApplication), AvaloniaTestIsolationLevel.PerAssembly));
+                typeof(AvaloniaScreenApplication), AvaloniaTestIsolationLevel.PerAssembly));
 
         private Window window;
         private SigningViewState? state;
@@ -59,8 +59,8 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             await RunAsync(() => ((TextBox)Find(name)).Text = text, cancellationToken);
         }
 
-        public async ValueTask WaitForStateAsync(SigningViewState expectedState) =>
-            await WaitForAsync(() => this.state == expectedState, expectedState.ToString());
+        public async ValueTask WaitForStateAsync(string expectedState) =>
+            await WaitForAsync(() => this.state.ToString() == expectedState, expectedState);
 
         public async ValueTask CloseAsync(CancellationToken cancellationToken) =>
             await RunAsync(() => this.window.Close(), cancellationToken);

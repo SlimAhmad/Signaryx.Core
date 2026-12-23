@@ -50,6 +50,21 @@ namespace Signaryx.Abstractions.Pdfs
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Adds fresh evidence and a new timestamp to a signed PDF, so that its signatures can still be checked
+        /// after the certificates of its earlier timestamps expire, and returns the new PDF at its start. The
+        /// given content is not changed, and the new PDF must begin with it. No certificate is needed.
+        /// </summary>
+        /// <exception cref="Exceptions.PdfEngineValidationException">
+        /// The PDF can't be read, has no signature, or has a signature that can't be confirmed now.
+        /// </exception>
+        /// <exception cref="Exceptions.PdfEngineDependencyException">
+        /// The engine has no timestamp server, a service it needs could not be reached, or it failed.
+        /// </exception>
+        ValueTask<Stream> RenewPdfSealAsync(
+            Stream content,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Checks every digital signature in a PDF. The list is empty when the PDF has none. A change made
         /// after signing must make a signature invalid, unless the signature allows it.
         /// </summary>
