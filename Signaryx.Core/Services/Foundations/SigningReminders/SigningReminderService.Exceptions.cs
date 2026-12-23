@@ -5,6 +5,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningReminders.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningReminders.Exceptions;
 using Xeptions;
 
@@ -30,6 +31,17 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             {
                 throw await CreateAndLogValidationExceptionAsync(invalidSigningReminderException);
             }
+            catch (SigningReminderSenderValidationException signingReminderSenderValidationException)
+            {
+                var refusedSigningReminderException =
+                    new RefusedSigningReminderException(
+                        message: "Signing reminder was refused, fix the errors and try again.",
+                        innerException: signingReminderSenderValidationException,
+                        data: signingReminderSenderValidationException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    refusedSigningReminderException);
+            }
         }
 
         private async ValueTask<SigningReminderValidationException>
@@ -43,6 +55,19 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             await this.loggingBroker.LogErrorAsync(signingReminderValidationException);
 
             return signingReminderValidationException;
+        }
+
+        private async ValueTask<SigningReminderDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var signingReminderDependencyValidationException =
+                new SigningReminderDependencyValidationException(
+                    message: "Signing reminder dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingReminderDependencyValidationException);
+
+            return signingReminderDependencyValidationException;
         }
     }
 }
