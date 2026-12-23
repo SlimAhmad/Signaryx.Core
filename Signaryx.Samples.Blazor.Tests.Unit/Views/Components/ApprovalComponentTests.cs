@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Moq;
@@ -71,6 +72,24 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
 
             // then
             component.Find("[role=alert]").TextContent.Should().Contain("PageNumber: Click the page");
+        }
+
+        [Fact]
+        public async Task ShouldMoveAndResizeSignatureAsync()
+        {
+            // given
+            IRenderedComponent<ApprovalComponent> component = Render<ApprovalComponent>(parameters => parameters
+                .Add(approval => approval.DocumentName, "Offer letter.pdf")
+                .Add(approval => approval.Content, ReadSamplePdf()));
+
+            await component.Find(".page").ClickAsync(new MouseEventArgs { OffsetX = 308, OffsetY = 0 });
+
+            // when
+            await ChangeMarkAsync(component, index: 0, left: 0.1, top: 0.2, width: 0.4, height: 0.1);
+
+            // then
+            component.Find(".mark").GetAttribute("style")
+                .Should().StartWith("left:10%;top:20%;width:40%;height:10%;");
         }
 
         private IRenderedComponent<ApprovalComponent> RenderComponent()

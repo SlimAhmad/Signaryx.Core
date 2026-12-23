@@ -6,11 +6,13 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Samples.Blazor.Models.Views.AgreementViews;
+using Signaryx.Samples.Blazor.Views.Bases;
 using Xeptions;
 
 namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
@@ -62,6 +64,22 @@ namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
             innerException.UpsertDataList(key, reason);
 
             return new Xeption(message: "Validation error occurred.", innerException);
+        }
+
+        // Does what the page's script does when a person lets go of a box.
+        protected static async Task ChangeMarkAsync<T>(
+            IRenderedComponent<T> component,
+            int index,
+            double left,
+            double top,
+            double width,
+            double height)
+                where T : class, IComponent
+        {
+            PdfPagesBase pdfPages = component.FindComponent<PdfPagesBase>().Instance;
+
+            await component.InvokeAsync(() =>
+                pdfPages.ChangeMarkAsync(index, left, top, width, height));
         }
 
         protected static IElement FindButton<T>(IRenderedComponent<T> component, string label)

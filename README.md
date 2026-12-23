@@ -381,7 +381,8 @@ exception and can be repeated.
 one-time codes, reminders, declines, the audit trail, the sealed PDF and its certificate check, approvals with a saved
 signature, and DocuSeal. Its pages are examples to copy from. They are not part of any package.
 
-Choose who signs, in what order, and where:
+Choose who signs, in what order, and where. Click the page to place a signature, drag its box to move it, and drag the
+corner to resize it:
 
 ![Two signers and the places for their signatures on an offer letter](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/place-signatures.png)
 

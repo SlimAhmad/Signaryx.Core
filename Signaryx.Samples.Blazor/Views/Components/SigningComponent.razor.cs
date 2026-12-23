@@ -116,13 +116,13 @@ namespace Signaryx.Samples.Blazor.Views.Components
             [
                 new PageMark
                 {
+                    Index = Agreement.Signers.IndexOf(Signer),
                     PageNumber = Signer.PageNumber,
                     Left = Signer.Left,
                     Top = Signer.Top,
                     Width = Signer.Width,
                     Height = Signer.Height,
-                    Label = "Sign here",
-                    ColorIndex = Agreement.Signers.IndexOf(Signer)
+                    Label = "Sign here"
                 }
             ];
         }
