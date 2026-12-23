@@ -54,5 +54,9 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             Guid tenantId,
             SigningSessionStatus status,
             CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> ExpireSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }
