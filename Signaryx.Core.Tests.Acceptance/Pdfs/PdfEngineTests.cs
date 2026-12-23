@@ -141,6 +141,18 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 && int.Abs(first.Blue - second.Blue) < 60;
         }
 
+        // Checks without a network, as if every server had gone by then.
+        private IPdfEngine CreateOfflinePdfEngine(params CertificateAuthorityBroker[] certificateAuthorityBrokers)
+        {
+            return CreatePdfEngine(
+                checkOptions: new PdfCheckOptions
+                {
+                    TrustedRoots = certificateAuthorityBrokers
+                        .Select(broker => X509CertificateLoader.LoadCertificate(broker.RootCertificate.RawData))
+                            .ToList()
+                });
+        }
+
         private IPdfEngine CreateSealingPdfEngine(
             PdfSealLevel level = PdfSealLevel.Timestamped,
             X509Certificate2 certificate = null,
@@ -162,7 +174,7 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
                 },
                 new PdfCheckOptions
                 {
-                    TrustedRoots = [rootCertificate],
+                    TrustedRoots = [rootCertificate, timestampRootCertificate ?? rootCertificate],
                     PrivateAddresses = [this.certificateAuthorityBroker.Address]
                 });
         }

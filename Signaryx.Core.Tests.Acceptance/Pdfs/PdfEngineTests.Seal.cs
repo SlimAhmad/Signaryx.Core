@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
@@ -223,6 +224,45 @@ namespace Signaryx.Core.Tests.Acceptance.Pdfs
             // then
             List<PdfSignature> actualPdfSignatures =
                 await otherPdfEngine.CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
+
+            PdfSignature actualPdfSignature =
+                actualPdfSignatures.Should().ContainSingle().Subject;
+
+            actualPdfSignature.Status.Should().Be(PdfSignatureStatus.Valid);
+            actualPdfSignature.HasTrustedTimestamp.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ShouldKeepArchiveSealValidAfterCertificatesExpireAsync()
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            using var content = new MemoryStream(CreatePdf());
+            TimeSpan lifetime = TimeSpan.FromSeconds(4);
+
+            using CertificateAuthorityBroker expiringAuthorityBroker =
+                CertificateAuthorityBroker.CreateWithTimestampLifetime(lifetime);
+
+            IPdfEngine sealingPdfEngine = CreateSealingPdfEngine(
+                PdfSealLevel.Archive,
+                certificate: this.certificateAuthorityBroker.IssueCertificate("Acme", lifetime),
+                timestampServer: expiringAuthorityBroker.TimestampServer,
+                timestampRootCertificate: expiringAuthorityBroker.RootCertificate);
+
+            IPdfEngine offlinePdfEngine =
+                CreateOfflinePdfEngine(this.certificateAuthorityBroker, expiringAuthorityBroker);
+
+            // when
+            await using Stream sealedPdf =
+                await sealingPdfEngine.SealPdfAsync(content, cancellationToken);
+
+            await Task.Delay(lifetime, cancellationToken);
+
+            // then
+            List<PdfSignature> actualPdfSignatures =
+                await offlinePdfEngine.CheckPdfSignaturesAsync(sealedPdf, cancellationToken);
 
             PdfSignature actualPdfSignature =
                 actualPdfSignatures.Should().ContainSingle().Subject;
