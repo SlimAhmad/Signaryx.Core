@@ -31,6 +31,7 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningRequest(signingRequest);
             ValidateSigners(signingRequest.Signers);
             ValidateContentIsNotNull(content);
