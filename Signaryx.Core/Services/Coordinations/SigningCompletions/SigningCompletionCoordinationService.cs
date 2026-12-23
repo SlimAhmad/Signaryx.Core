@@ -135,6 +135,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(documentId, cancellationToken);
 
+            ValidateTenant(document, tenantId);
+
             List<Document> documentVersions =
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
