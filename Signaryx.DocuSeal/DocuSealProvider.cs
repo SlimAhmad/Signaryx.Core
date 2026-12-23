@@ -331,6 +331,8 @@ namespace Signaryx.DocuSeal
                 TryReadExternalId(submitter.ExternalId, out _, out Guid submitterId)
                     && submitterId == participantId);
 
+            ValidateSubmitter(submitter);
+
             return CreateSigningPage(account, submitter.Slug);
         });
 
