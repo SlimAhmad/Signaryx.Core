@@ -41,11 +41,14 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<List<Participant>> RemindSignersAsync(
+        public ValueTask<List<Participant>> RemindSignersAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateIds(tenantId, signingSessionId);
+
             SigningSession signingSession =
                 await this.signingSessionService.RetrieveSigningSessionByIdAsync(
                     signingSessionId, cancellationToken);
@@ -81,7 +84,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             }
 
             return remindedParticipants;
-        }
+        }, cancellationToken);
 
         // Everyone with the lowest order that is still pending can sign now.
         private static List<Participant> FindSigners(List<Participant> participants)
