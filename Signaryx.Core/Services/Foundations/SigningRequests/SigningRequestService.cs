@@ -96,7 +96,7 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateSigningWebhookIsNotNull(signingWebhook);
+            ValidateSigningWebhook(tenantId, signingWebhook);
 
             return await this.signingProviderBroker.ReadSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
