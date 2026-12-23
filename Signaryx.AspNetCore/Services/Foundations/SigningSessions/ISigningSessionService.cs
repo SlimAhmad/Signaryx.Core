@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -22,6 +23,11 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
             CancellationToken cancellationToken = default);
 
         ValueTask<List<Participant>> RetrieveParticipantsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);

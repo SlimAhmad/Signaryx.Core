@@ -54,6 +54,11 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
                 CreateInvalidException(("tenantId", "Id is required"), ("signingSessionId", "Id is required")));
 
             await AssertValidationExceptionAsync(
+                () => this.signingSessionService.RetrieveSignatureFieldsAsync(
+                    Guid.Empty, Guid.Empty, TestToken).AsTask(),
+                CreateInvalidException(("tenantId", "Id is required"), ("signingSessionId", "Id is required")));
+
+            await AssertValidationExceptionAsync(
                 () => this.signingSessionService.RetrieveSigningPageAsync(
                     Guid.Empty, Guid.Empty, Guid.Empty, TestToken).AsTask(),
                 CreateInvalidException(

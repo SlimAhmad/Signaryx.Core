@@ -11,6 +11,7 @@ using Signaryx.Abstractions.SigningProviders;
 using Signaryx.AspNetCore.Brokers.Loggings;
 using Signaryx.AspNetCore.Brokers.Signaryxes;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
@@ -56,6 +57,21 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
                 (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)));
 
             return await this.signaryxBroker.RetrieveParticipantsAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }, cancellationToken);
+
+        public ValueTask<List<SignatureField>> RetrieveSignatureFieldsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)));
+
+            return await this.signaryxBroker.RetrieveSignatureFieldsAsync(
                 tenantId, signingSessionId, cancellationToken);
         }, cancellationToken);
 

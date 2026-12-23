@@ -125,6 +125,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
             firstSigning.IsTurn.Should().BeTrue();
             firstSigning.RequiresCode.Should().BeTrue();
             firstSigning.ConfirmedDate.Should().BeNull();
+            firstSigning.Fields.Should().ContainSingle().Which.PageNumber.Should().BePositive();
             waitingSigning.IsTurn.Should().BeFalse();
             unconfirmedResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             codeResponse.StatusCode.Should().Be(HttpStatusCode.Created);
