@@ -38,6 +38,18 @@ namespace Signaryx.Core.Clients.ProviderSignings
             {
                 throw CreateDependencyException(providerSigningCoordinationServiceException);
             }
+            catch (Exception exception)
+            {
+                var failedProviderSigningClientServiceException =
+                    new FailedProviderSigningClientServiceException(
+                        message: "Failed provider signing client service error occurred, contact support.",
+                        innerException: exception,
+                        data: exception.Data);
+
+                throw new ProviderSigningClientServiceException(
+                    message: "Provider signing client service error occurred, contact support.",
+                    innerException: failedProviderSigningClientServiceException);
+            }
         }
 
         private static ProviderSigningClientValidationException CreateValidationException(Xeption exception)
