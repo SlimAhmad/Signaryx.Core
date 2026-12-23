@@ -15,6 +15,9 @@ namespace Signaryx.DocuSeal
 {
     public partial class DocuSealProvider
     {
+        // PDF readers accept a few other bytes before the header.
+        private const int MaximumPdfHeaderPosition = 1024;
+
         private static void ValidateAccount(DocuSealAccount account)
         {
             if (string.IsNullOrWhiteSpace(account?.ApiKey))
@@ -50,6 +53,17 @@ namespace Signaryx.DocuSeal
             {
                 throw new InvalidDocuSealRequestException(
                     message: "Signers are required, and each needs a place to sign.");
+            }
+        }
+
+        // DocuSeal accepts any file and emails the signers, so a wrong file has to stop here.
+        private static void ValidateFileIsPdf(byte[] file)
+        {
+            ReadOnlySpan<byte> start = file.AsSpan(0, Math.Min(file.Length, MaximumPdfHeaderPosition));
+
+            if (start.IndexOf("%PDF-"u8) < 0)
+            {
+                throw new InvalidDocuSealRequestException(message: "Document must be a PDF.");
             }
         }
 

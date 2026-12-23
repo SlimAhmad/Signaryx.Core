@@ -286,8 +286,8 @@ DocuSeal can email the signers and collect their signatures on its own pages. Yo
 DocuSeal server. DocuSeal charges for its production API, so check
 [its prices](https://www.docuseal.com/pricing) first.
 
-> This was built from DocuSeal's documentation and tested against a stand-in server. It has not been tried with a real
-> DocuSeal account yet, so test it with yours before relying on it.
+> Sending, tracking, declining, cancelling and downloading were tried with a test account on docuseal.com. Webhooks were
+> only tested against a stand-in server, so try them with your own account before relying on them.
 
 Reference `Signaryx.DocuSeal` and give your API key to the client:
 
@@ -348,6 +348,8 @@ Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocu
 - `CancelSigningSessionAsync` on `ProviderSignings` cancels the request at DocuSeal too.
 - DocuSeal checks who the signer is and sends its own reminders. One-time codes and reminders from Signaryx don't apply
   to these sessions, and nobody can sign them inside Signaryx.
+- Check that every signature field is on a page that the document has. DocuSeal accepts a field on a missing page, and
+  the session then completes without a visible signature.
 - Signaryx stores DocuSeal's PDF as it is. It does not store DocuSeal's own audit log.
 - Use separate DocuSeal accounts for testing and production. A message about a session that the database doesn't have
   is refused, and DocuSeal keeps repeating it.

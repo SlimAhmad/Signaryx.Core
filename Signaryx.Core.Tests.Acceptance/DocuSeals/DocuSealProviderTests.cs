@@ -35,7 +35,7 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             TestContext.Current.CancellationToken;
 
         private static byte[] CreateRandomContent() =>
-            RandomNumberGenerator.GetBytes(count: 500);
+            [.. "%PDF-1.7\n"u8, .. RandomNumberGenerator.GetBytes(count: 500)];
 
         private static SigningRequest CreateSigningRequest(params int[] signingOrders)
         {
