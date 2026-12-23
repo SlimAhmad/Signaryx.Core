@@ -172,6 +172,22 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         private static void ValidateTenantId(Guid tenantId) =>
             Validate((Rule: IsInvalid(tenantId), Parameter: nameof(SigningAction.TenantId)));
 
+        private async ValueTask ValidateIsPastExpirationAsync(SigningSession signingSession)
+        {
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            Validate(
+                (Rule: IsNotExpired(signingSession.ExpirationDate, currentDate),
+                Parameter: nameof(SigningSession.ExpirationDate)));
+        }
+
+        private static dynamic IsNotExpired(DateTimeOffset? expirationDate, DateTimeOffset currentDate) => new
+        {
+            Condition = expirationDate is null || expirationDate > currentDate,
+            Message = "Signing session is not expired yet"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningSessionOrchestrationException =
