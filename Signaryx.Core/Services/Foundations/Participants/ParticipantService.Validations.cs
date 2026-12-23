@@ -171,6 +171,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsChangedOnCompletion(participant, storageParticipant),
                 Parameter: nameof(Participant.ConfirmedDate)),
 
+                (Rule: IsRemindedDateChanged(participant, storageParticipant),
+                Parameter: nameof(Participant.RemindedDate)),
+
                 (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
                 Parameter: nameof(Participant.CreatedDate)),
 
@@ -256,6 +259,16 @@ namespace Signaryx.Core.Services.Foundations.Participants
         {
             Condition = participant.Status != ParticipantStatus.Pending
                 && participant.ConfirmedDate != storageParticipant.ConfirmedDate,
+
+            Message = "Must not change"
+        };
+
+        private static dynamic IsRemindedDateChanged(
+            Participant participant,
+            Participant storageParticipant) => new
+        {
+            Condition = IsReminder(participant) is false
+                && participant.RemindedDate != storageParticipant.RemindedDate,
 
             Message = "Must not change"
         };
