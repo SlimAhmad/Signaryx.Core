@@ -88,6 +88,32 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 }).ToArray());
         }
 
+        private static void ValidateProviderCanSign(
+            SigningSession signingSession,
+            List<Participant> participants,
+            List<SignatureField> signatureFields)
+        {
+            if (signingSession.ProviderName is null)
+            {
+                return;
+            }
+
+            Validate(
+                (Rule: IsMissing(signatureFields, participants),
+                Parameter: nameof(SignatureField.ParticipantId)));
+        }
+
+        private static dynamic IsMissing(
+            List<SignatureField> signatureFields,
+            List<Participant> participants) => new
+        {
+            Condition = participants.Exists(participant =>
+                signatureFields.Exists(signatureField =>
+                    signatureField.ParticipantId == participant.Id) is false),
+
+            Message = "Every participant needs one when a provider handles the signing"
+        };
+
         private static dynamic IsNotSameSession(Guid signatureFieldValue, Guid signingSessionValue) => new
         {
             Condition = signatureFieldValue != signingSessionValue,
