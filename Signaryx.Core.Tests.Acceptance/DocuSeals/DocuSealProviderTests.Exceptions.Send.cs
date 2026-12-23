@@ -63,5 +63,23 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             // then
             actualException.SameExceptionAs(expectedException).Should().BeTrue();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfDocuSealCanNotBeReachedAsync()
+        {
+            // given
+            var account = new DocuSealAccount { ApiKey = "key", ApiAddress = "http://127.0.0.1:1" };
+            var provider = new DocuSealProvider(account);
+            using var content = new MemoryStream(CreateRandomContent());
+
+            // when
+            var actualException = await Assert.ThrowsAsync<SigningProviderDependencyException>(
+                () => provider.SendSigningRequestAsync(
+                    CreateSigningRequest(signingOrders: 1), content, TestToken).AsTask());
+
+            // then
+            actualException.InnerException.Should().BeOfType<FailedDocuSealException>()
+                .Which.InnerException.Should().BeOfType<HttpRequestException>();
+        }
     }
 }
