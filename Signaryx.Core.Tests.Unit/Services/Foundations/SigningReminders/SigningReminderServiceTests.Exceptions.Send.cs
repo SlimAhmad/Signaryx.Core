@@ -1,0 +1,72 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Abstractions.SigningReminders;
+using Signaryx.Abstractions.SigningReminders.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningReminders.Exceptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningReminders
+{
+    public partial class SigningReminderServiceTests
+    {
+        [Fact]
+        public async Task ShouldThrowDependencyValidationExceptionOnSendIfSenderValidationErrorOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningReminder someMessage = CreateRandomSigningReminder();
+            var signingReminderSenderValidationException =
+                new SigningReminderSenderValidationException(message: GetRandomString());
+
+            signingReminderSenderValidationException.Data.Add("ErrorCode", new List<string> { "SigningReminderSenderValidationException" });
+
+            var refusedSigningReminderException =
+                new RefusedSigningReminderException(
+                    message: "Signing reminder was refused, fix the errors and try again.",
+                    innerException: signingReminderSenderValidationException,
+                    data: signingReminderSenderValidationException.Data);
+
+            var expectedException =
+                new SigningReminderDependencyValidationException(
+                    message: "Signing reminder dependency validation error occurred, fix the errors and try again.",
+                    innerException: refusedSigningReminderException);
+
+            this.signingReminderSenderBrokerMock.Setup(broker =>
+                broker.SendSigningReminderAsync(someMessage, randomCancellationToken))
+                    .ThrowsAsync(signingReminderSenderValidationException);
+
+            // when
+            ValueTask<SigningReminder> sendSigningReminderTask =
+                this.signingReminderService.SendSigningReminderAsync(
+                    someMessage, randomCancellationToken);
+
+            SigningReminderDependencyValidationException actualException =
+                await Assert.ThrowsAsync<SigningReminderDependencyValidationException>(
+                    sendSigningReminderTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingReminderSenderBrokerMock.Verify(broker =>
+                broker.SendSigningReminderAsync(someMessage, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
