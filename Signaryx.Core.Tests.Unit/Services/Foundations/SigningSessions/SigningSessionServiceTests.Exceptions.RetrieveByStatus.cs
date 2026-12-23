@@ -217,5 +217,27 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRetrieveByStatusIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someTenantId = Guid.NewGuid();
+            SigningSessionStatus someStatus = SigningSessionStatus.InProgress;
+
+            // when
+            ValueTask<List<SigningSession>> retrieveSigningSessionsByStatusTask =
+                this.signingSessionService.RetrieveSigningSessionsByStatusAsync(
+                    someTenantId, someStatus, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                retrieveSigningSessionsByStatusTask.AsTask);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
