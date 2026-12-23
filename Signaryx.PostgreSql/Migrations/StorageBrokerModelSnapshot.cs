@@ -173,8 +173,7 @@ namespace Signaryx.PostgreSql.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SigningSessionId")
-                        .IsUnique();
+                    b.HasIndex("SigningSessionId");
 
                     b.HasIndex("TenantId");
 

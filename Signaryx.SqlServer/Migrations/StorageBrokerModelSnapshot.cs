@@ -170,9 +170,7 @@ namespace Signaryx.SqlServer.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SigningSessionId")
-                        .IsUnique()
-                        .HasFilter("[SigningSessionId] IS NOT NULL");
+                    b.HasIndex("SigningSessionId");
 
                     b.HasIndex("TenantId");
 
