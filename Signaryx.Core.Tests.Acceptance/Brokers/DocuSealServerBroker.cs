@@ -33,10 +33,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         public DocuSealServerBroker()
         {
-            this.address = $"http://127.0.0.1:{GetFreePort()}/";
-            this.httpListener = new HttpListener();
-            this.httpListener.Prefixes.Add(this.address);
-            this.httpListener.Start();
+            (this.httpListener, this.address) = StartListener();
             _ = AnswerRequestsAsync();
         }
 
@@ -315,6 +312,28 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
 
         private static string FormatNow() =>
             DateTimeOffset.UtcNow.ToString("O");
+
+        // Another program can take a free port before the listener does, so a taken port means trying again.
+        private static (HttpListener, string) StartListener()
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                string address = $"http://127.0.0.1:{GetFreePort()}/";
+                var httpListener = new HttpListener();
+                httpListener.Prefixes.Add(address);
+
+                try
+                {
+                    httpListener.Start();
+
+                    return (httpListener, address);
+                }
+                catch (HttpListenerException) when (attempt < 10)
+                {
+                    httpListener.Close();
+                }
+            }
+        }
 
         private static int GetFreePort()
         {
