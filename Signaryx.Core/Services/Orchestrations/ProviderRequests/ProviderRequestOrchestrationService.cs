@@ -245,6 +245,13 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             Guid signingSessionId,
             Guid participantId,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            ProviderRequest providerRequest =
+                await RetrieveSentProviderRequestAsync(signingSessionId, cancellationToken);
+
+            return await this.signingRequestService.RetrieveSigningPageAsync(
+                providerRequest.TenantId, providerRequest.Reference, participantId, cancellationToken);
+        }, cancellationToken);
     }
 }
