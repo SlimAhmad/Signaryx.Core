@@ -4,7 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <NoWarn>CS1998</NoWarn>
+    <NoWarn>CS1998;CS1591</NoWarn>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Signaryx.PostgreSql</PackageId>
     <Title>Signaryx.PostgreSql</Title>
     <Authors>SlimAhmad</Authors>
@@ -20,6 +21,9 @@
     <PackageProjectUrl>https://github.com/SlimAhmad/Signaryx.Core</PackageProjectUrl>
     <RepositoryUrl>https://github.com/SlimAhmad/Signaryx.Core</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageTags>signing;pdf;electronic-signature;digital-signature</PackageTags>
   </PropertyGroup>
 
@@ -41,5 +45,14 @@
   <ItemGroup>
     <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
   </ItemGroup>
+
+  <!-- This package uses the internals of Signaryx.Core, so it only works with the same version. -->
+  <Target Name="RequireSameCoreVersion" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)">
+        <ProjectVersion>[%(ProjectVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
 
 </Project>

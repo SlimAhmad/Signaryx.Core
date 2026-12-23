@@ -411,6 +411,26 @@ cd Signaryx.Infrastructure/bin/Debug/net10.0
 dotnet Signaryx.Infrastructure.dll
 ```
 
+## Publish the packages
+
+Every package has the same version. `Signaryx.SqlServer` and `Signaryx.PostgreSql` accept only the
+`Signaryx.Core` of their own version, because they use its internals.
+
+1. Set the new version in every packable project, and remove the note at the top of this file that there is no
+   NuGet package yet.
+2. Build and test, then create the packages:
+
+   ```
+   dotnet pack Signaryx.slnx -c Release -o packages -p:ContinuousIntegrationBuild=true
+   ```
+
+3. Try them in a separate application, with the `packages` folder as a NuGet source.
+4. Push them. A published version can be hidden, but never replaced or deleted:
+
+   ```
+   dotnet nuget push "packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key <key>
+   ```
+
 ## Vendor licences
 
 Signaryx ships no vendor keys. An adapter for a licensed product takes the user's own key.
