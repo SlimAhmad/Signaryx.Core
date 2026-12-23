@@ -53,6 +53,26 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingCodeMessageDependencyValidationException);
             }
+            catch (SigningCodeDependencyException signingCodeDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingCodeDependencyException);
+            }
+            catch (SigningCodeServiceException signingCodeServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingCodeServiceException);
+            }
+            catch (CodeServiceException codeServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(codeServiceException);
+            }
+            catch (SigningCodeMessageDependencyException signingCodeMessageDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingCodeMessageDependencyException);
+            }
+            catch (SigningCodeMessageServiceException signingCodeMessageServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingCodeMessageServiceException);
+            }
         }
 
         private async ValueTask<SigningCodeOrchestrationValidationException>
@@ -79,6 +99,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationDependencyValidationException);
 
             return signingCodeOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<SigningCodeOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingCodeOrchestrationDependencyException =
+                new SigningCodeOrchestrationDependencyException(
+                    message: "Signing code orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationDependencyException);
+
+            return signingCodeOrchestrationDependencyException;
         }
     }
 }
