@@ -195,5 +195,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnRemindIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingReminderOrchestrationService.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                remindSignersTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
