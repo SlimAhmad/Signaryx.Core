@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Codes.Exceptions;
@@ -73,6 +74,17 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingCodeMessageServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedSigningCodeOrchestrationServiceException =
+                    new FailedSigningCodeOrchestrationServiceException(
+                        message: "Failed signing code orchestration service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedSigningCodeOrchestrationServiceException);
+            }
         }
 
         private async ValueTask<SigningCodeOrchestrationValidationException>
@@ -112,6 +124,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationDependencyException);
 
             return signingCodeOrchestrationDependencyException;
+        }
+
+        private async ValueTask<SigningCodeOrchestrationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var signingCodeOrchestrationServiceException =
+                new SigningCodeOrchestrationServiceException(
+                    message: "Signing code orchestration service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingCodeOrchestrationServiceException);
+
+            return signingCodeOrchestrationServiceException;
         }
     }
 }
