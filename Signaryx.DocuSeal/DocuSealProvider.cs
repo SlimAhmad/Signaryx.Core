@@ -141,7 +141,12 @@ namespace Signaryx.DocuSeal
             Guid tenantId,
             SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return ReadSigningSessionId(signingWebhook.Body);
+        });
 
         private async ValueTask<DocuSealAccount> RetrieveAccountAsync(
             Guid tenantId,
