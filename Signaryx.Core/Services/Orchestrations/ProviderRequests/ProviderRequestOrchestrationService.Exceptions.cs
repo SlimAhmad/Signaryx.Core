@@ -82,6 +82,11 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             {
                 throw await CreateAndLogDependencyExceptionAsync(signingRequestServiceException);
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedProviderRequestOrchestrationServiceException =
