@@ -288,5 +288,24 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return signingSession;
         }, cancellationToken);
+
+        public ValueTask<Participant> RetrieveSignerAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionWithParticipant(signingAction);
+
+            SigningSession signingSession =
+                await RetrieveSigningSessionAsync(signingAction, cancellationToken);
+
+            ValidateIsInProgress(signingSession, SigningSessionStatus.InProgress);
+
+            await ValidateIsNotExpiredAsync(signingSession);
+
+            return await this.participantProcessingService.RetrieveSignerAsync(
+                signingSession.Id, signingAction.ParticipantId.Value, cancellationToken);
+        }, cancellationToken);
     }
 }
