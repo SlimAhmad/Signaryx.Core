@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             {
                 throw await CreateAndLogValidationExceptionAsync(nullSigningCodeOrchestrationException);
             }
+            catch (InvalidSigningCodeOrchestrationException invalidSigningCodeOrchestrationException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidSigningCodeOrchestrationException);
+            }
         }
 
         private async ValueTask<SigningCodeOrchestrationValidationException>

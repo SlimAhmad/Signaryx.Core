@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Abstractions.SigningCodes;
@@ -46,12 +47,14 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
         {
             ValidateParticipantIsNotNull(participant);
 
-            await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
-                participant.Id, cancellationToken);
+            List<SigningCode> signingCodes =
+                await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
+                    participant.Id, cancellationToken);
 
             DateTimeOffset currentDate =
                 await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
 
+            ValidateCanSend(signingCodes, currentDate);
             string code = await this.codeService.GenerateCodeAsync(cancellationToken);
             string hash = await this.codeService.HashCodeAsync(code, cancellationToken);
             SigningCode signingCode = CreateSigningCode(participant, hash, currentDate);
