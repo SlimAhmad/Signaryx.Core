@@ -4,7 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <NoWarn>CS1998</NoWarn>
+    <NoWarn>CS1998;CS1591</NoWarn>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Signaryx.Pdf</PackageId>
     <Title>Signaryx.Pdf</Title>
     <Authors>SlimAhmad</Authors>
@@ -20,6 +21,9 @@
     <PackageProjectUrl>https://github.com/SlimAhmad/Signaryx.Core</PackageProjectUrl>
     <RepositoryUrl>https://github.com/SlimAhmad/Signaryx.Core</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageTags>signing;pdf;electronic-signature;digital-signature</PackageTags>
   </PropertyGroup>
 
