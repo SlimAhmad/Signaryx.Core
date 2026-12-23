@@ -44,6 +44,7 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return await this.signingProviderBroker.GetProviderNameAsync(cancellationToken);
         }, cancellationToken);
     }
