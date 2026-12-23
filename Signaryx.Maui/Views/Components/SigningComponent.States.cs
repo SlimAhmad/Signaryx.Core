@@ -44,8 +44,13 @@ namespace Signaryx.Maui.Views.Components
             SendCodeButton.Text = this.codeExpirationDate is null ? "Send me a code" : "Send me a new code";
             SendCodeButton.IsEnabled = this.isBusy is false;
             SignPanel.IsVisible = canSign && this.isDeclining is false;
-            SignPanel.IsEnabled = this.isBusy is false;
+
+            // Disabling the panel would leave the text of the name box gray on Android afterwards.
+            SignPanel.InputTransparent = this.isBusy;
             SignButton.IsEnabled = Pad.IsEmpty is false && this.isBusy is false;
+            ClearButton.IsEnabled = this.isBusy is false;
+            DeclineButton.IsEnabled = this.isBusy is false;
+            NewCodeButton.IsEnabled = this.isBusy is false;
             NewCodeButton.IsVisible = this.signingView is { RequiresCode: true };
             DeclinePanel.IsVisible = canSign && this.isDeclining;
             ConfirmDeclineButton.IsEnabled = CanUse(ReasonBox);
