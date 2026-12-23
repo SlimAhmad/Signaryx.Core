@@ -99,6 +99,7 @@ namespace Signaryx.DocuSeal
             CancellationToken cancellationToken)
         {
             DocuSealAccount account = await this.retrieveAccountAsync(tenantId, cancellationToken);
+            ValidateAccount(account);
 
             return account;
         }

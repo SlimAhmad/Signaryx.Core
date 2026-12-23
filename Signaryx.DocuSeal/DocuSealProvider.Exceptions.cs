@@ -25,6 +25,10 @@ namespace Signaryx.DocuSeal
             {
                 throw CreateValidationException(invalidDocuSealRequestException);
             }
+            catch (InvalidDocuSealAccountException invalidDocuSealAccountException)
+            {
+                throw CreateDependencyException(invalidDocuSealAccountException);
+            }
             catch (FailedDocuSealException failedDocuSealException)
             {
                 throw CreateDependencyException(failedDocuSealException);
