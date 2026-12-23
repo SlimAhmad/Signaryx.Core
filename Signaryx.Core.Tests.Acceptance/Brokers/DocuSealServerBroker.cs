@@ -60,6 +60,17 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             }
         }
 
+        public string FindReference(Guid signingSessionId)
+        {
+            lock (this.gate)
+            {
+                return this.submissions.Single(submission =>
+                    submission.Value["submitters"].AsArray().Any(submitter =>
+                        ((string)submitter["external_id"]).Contains(signingSessionId.ToString())))
+                            .Key.ToString();
+            }
+        }
+
         public string RetrieveArchiveDate(string reference) =>
             (string)this.submissions[long.Parse(reference)]["archived_at"];
 
