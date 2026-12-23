@@ -204,5 +204,69 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnAddIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+            ProviderRequest someProviderRequest = CreateRandomProviderRequest(randomDateTimeOffset);
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutProviderRequestException =
+                new TimeoutProviderRequestException(
+                    message: "Failed provider request timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedProviderRequestDependencyException =
+                new ProviderRequestDependencyException(
+                    message: "Provider request dependency error occurred, contact support.",
+                    innerException: timeoutProviderRequestException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.storageBrokerMock.Setup(broker =>
+                broker.InsertProviderRequestAsync(someProviderRequest, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<ProviderRequest> addProviderRequestTask =
+                this.providerRequestService.AddProviderRequestAsync(
+                    someProviderRequest, randomCancellationToken);
+
+            ProviderRequestDependencyException actualProviderRequestDependencyException =
+                await Assert.ThrowsAsync<ProviderRequestDependencyException>(
+                    addProviderRequestTask.AsTask);
+
+            // then
+            actualProviderRequestDependencyException.Should()
+                .BeEquivalentTo(expectedProviderRequestDependencyException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertProviderRequestAsync(someProviderRequest, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedProviderRequestDependencyException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }
