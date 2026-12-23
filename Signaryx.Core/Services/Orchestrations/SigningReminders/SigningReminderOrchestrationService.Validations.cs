@@ -41,13 +41,23 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
                 Parameter: nameof(SigningSession.Status)),
 
                 (Rule: IsExpired(signingSession.ExpirationDate, currentDate),
-                Parameter: nameof(SigningSession.ExpirationDate)));
+                Parameter: nameof(SigningSession.ExpirationDate)),
+
+                (Rule: IsHandledByProvider(signingSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)));
         }
 
         private static dynamic IsNotInProgress(SigningSessionStatus status) => new
         {
             Condition = status != SigningSessionStatus.InProgress,
             Message = $"Signing session is {status}"
+        };
+
+        // Only the provider knows where this person signs.
+        private static dynamic IsHandledByProvider(string providerName) => new
+        {
+            Condition = providerName is not null,
+            Message = $"Signing session is handled by {providerName}"
         };
 
         private static dynamic IsExpired(DateTimeOffset? expirationDate, DateTimeOffset currentDate) => new
