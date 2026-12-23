@@ -59,7 +59,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task ShouldThrowValidationExceptionOnExpireIfSigningActionIsInvalidAndLogItAsync(string invalidText)
+        public async Task ShouldThrowValidationExceptionOnExpireIfSigningActionIsInvalidAndLogItAsync(
+            string invalidText)
         {
             // given
             CancellationToken randomCancellationToken =
@@ -167,7 +168,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
         [Theory]
         [InlineData(null)]
         [InlineData(1)]
-        public async Task ShouldThrowValidationExceptionOnExpireIfSigningSessionIsNotExpiredAndLogItAsync(int? secondsLeft)
+        public async Task ShouldThrowValidationExceptionOnExpireIfSigningSessionIsNotExpiredAndLogItAsync(
+            int? secondsLeft)
         {
             // given
             CancellationToken randomCancellationToken =
