@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -110,6 +111,86 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 Name = participant.Name,
                 Email = participant.Email,
                 SigningOrder = participant.SigningOrder
+            };
+        }
+
+        public ValueTask<SigningSession> RefreshSigningSessionAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            ValidateHasProvider(signingSession);
+            ValidateIsSent(signingSession);
+
+            if (signingSession.Status is SigningSessionStatus.Expired or SigningSessionStatus.Cancelled)
+            {
+                return signingSession;
+            }
+
+            SigningReport signingReport =
+                await this.providerRequestOrchestrationService.RetrieveSigningReportAsync(
+                    signingSession.Id, cancellationToken);
+
+            foreach (SignerReport signerReport in FindSigned(signingReport, signingSession))
+            {
+                signingSession =
+                    await this.signingSessionOrchestrationService.SignDocumentAsync(
+                        CreateProviderAction(signingSession, signerReport.ParticipantId), cancellationToken);
+            }
+
+            SignerReport declined =
+                signingReport.Signers.Find(signerReport => signerReport.DeclinedDate is not null);
+
+            if (declined is not null && signingSession.Status is not SigningSessionStatus.Completed)
+            {
+                return await this.signingSessionOrchestrationService.DeclineDocumentAsync(
+                    CreateProviderAction(signingSession, declined.ParticipantId), cancellationToken);
+            }
+
+            return (signingSession.Status, signingReport.Status) switch
+            {
+                (SigningSessionStatus.InProgress, SigningReportStatus.Expired) =>
+                    await this.signingSessionOrchestrationService.ExpireSigningSessionAsync(
+                        CreateProviderAction(signingSession), cancellationToken),
+
+                (SigningSessionStatus.InProgress, SigningReportStatus.Cancelled) =>
+                    await this.signingSessionOrchestrationService.CancelSigningSessionAsync(
+                        CreateProviderAction(signingSession), cancellationToken),
+
+                _ => signingSession
+            };
+        }, cancellationToken);
+
+        // Signed people come in the order in which they signed, because the session checks whose turn it is.
+        private static IEnumerable<SignerReport> FindSigned(
+            SigningReport signingReport,
+            SigningSession signingSession)
+        {
+            // A declined session takes no more signatures.
+            if (signingSession.Status is SigningSessionStatus.Declined)
+            {
+                return [];
+            }
+
+            return signingReport.Signers.Where(signerReport => signerReport.SignedDate is not null)
+                .OrderBy(signerReport => signerReport.SignedDate);
+        }
+
+        private static SigningAction CreateProviderAction(SigningSession signingSession, Guid? participantId = null)
+        {
+            return new SigningAction
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participantId,
+                ActorId = signingSession.ProviderName,
+                ProviderName = signingSession.ProviderName
             };
         }
     }

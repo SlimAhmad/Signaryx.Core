@@ -67,6 +67,15 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             Message = "Must be a PDF"
         };
 
+        private static void ValidateIsSent(SigningSession signingSession) =>
+            Validate((Rule: IsNotSent(signingSession.Status), Parameter: nameof(SigningSession.Status)));
+
+        private static dynamic IsNotSent(SigningSessionStatus status) => new
+        {
+            Condition = status is SigningSessionStatus.Created,
+            Message = "Signing session is not sent yet"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidProviderSigningCoordinationException =

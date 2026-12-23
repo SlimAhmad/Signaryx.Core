@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
@@ -14,6 +15,11 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
     {
         ValueTask<SigningSession> SendSigningSessionAsync(
             SigningAction signingAction,
+            CancellationToken cancellationToken = default);
+
+        ValueTask<SigningSession> RefreshSigningSessionAsync(
+            Guid tenantId,
+            Guid signingSessionId,
             CancellationToken cancellationToken = default);
     }
 }
