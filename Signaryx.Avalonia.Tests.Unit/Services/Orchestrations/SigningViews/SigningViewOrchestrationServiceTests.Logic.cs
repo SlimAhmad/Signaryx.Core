@@ -30,6 +30,7 @@ namespace Signaryx.Avalonia.Tests.Unit.Services.Orchestrations.SigningViews
                 SignerName = signing.SignerName,
                 ExpirationDate = signing.ExpirationDate,
                 RequiresCode = true,
+                HasDocument = true,
                 State = SigningViewState.Signing
             };
 
@@ -101,6 +102,31 @@ namespace Signaryx.Avalonia.Tests.Unit.Services.Orchestrations.SigningViews
 
             // then
             actualSigningView.State.Should().Be(expectedState);
+        }
+
+        [Theory]
+        [InlineData(SigningStatus.Created, false)]
+        [InlineData(SigningStatus.InProgress, true)]
+        [InlineData(SigningStatus.Completed, true)]
+        [InlineData(SigningStatus.Declined, false)]
+        [InlineData(SigningStatus.Expired, false)]
+        [InlineData(SigningStatus.Cancelled, false)]
+        public async Task ShouldSayWhetherTheDocumentCanBeReadAsync(object status, bool expectedAnswer)
+        {
+            // given
+            Signing signing = CreateRandomSigning();
+            signing.Status = (SigningStatus)status;
+
+            this.signingServiceMock.Setup(service =>
+                service.RetrieveSigningAsync(TestToken))
+                    .ReturnsAsync(signing);
+
+            // when
+            SigningView actualSigningView =
+                await this.signingViewOrchestrationService.RetrieveSigningViewAsync(TestToken);
+
+            // then
+            actualSigningView.HasDocument.Should().Be(expectedAnswer);
         }
 
         [Fact]

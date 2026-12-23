@@ -18,6 +18,10 @@ namespace Signaryx.Avalonia.Models.Views.SigningViews
 
         public DateTimeOffset? ExpirationDate { get; set; }
         public bool RequiresCode { get; set; }
+
+        /// <summary>Whether the document can be read now.</summary>
+        public bool HasDocument { get; set; }
+
         public SigningViewState State { get; set; }
     }
 }
