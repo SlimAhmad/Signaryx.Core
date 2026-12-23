@@ -3,6 +3,8 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Models.Services.Foundations.SigningRequests.Exceptions;
@@ -27,6 +29,61 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 throw new NullSigningRequestException(
                     message: "Content is null.");
             }
+        }
+
+        private static void ValidateSigningRequest(SigningRequest signingRequest)
+        {
+            ValidateSigningRequestIsNotNull(signingRequest);
+
+            Validate(
+                (Rule: IsInvalid(signingRequest.TenantId),
+                Parameter: nameof(SigningRequest.TenantId)),
+
+                (Rule: IsInvalid(signingRequest.SigningSessionId),
+                Parameter: nameof(SigningRequest.SigningSessionId)),
+
+                (Rule: IsInvalid(signingRequest.DocumentName),
+                Parameter: nameof(SigningRequest.DocumentName)),
+
+                (Rule: IsInvalid(signingRequest.Signers),
+                Parameter: nameof(SigningRequest.Signers)));
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(List<SigningRequestSigner> signers) => new
+        {
+            Condition = signers is null || signers.Count == 0,
+            Message = "At least one is required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidSigningRequestException =
+                new InvalidSigningRequestException(
+                    message: "Signing request is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidSigningRequestException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidSigningRequestException.ThrowIfContainsErrors();
         }
     }
 }
