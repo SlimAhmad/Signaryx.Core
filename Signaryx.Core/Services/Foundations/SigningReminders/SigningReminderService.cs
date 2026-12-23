@@ -24,14 +24,17 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<SigningReminder> SendSigningReminderAsync(
+        public ValueTask<SigningReminder> SendSigningReminderAsync(
             SigningReminder signingReminder,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateSigningReminderIsNotNull(signingReminder);
+
             await this.signingReminderSenderBroker.SendSigningReminderAsync(
                 signingReminder, cancellationToken);
 
             return signingReminder;
-        }
+        }, cancellationToken);
     }
 }
