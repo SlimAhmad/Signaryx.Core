@@ -1,0 +1,22 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+
+namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
+{
+    internal interface IProviderRequestOrchestrationService
+    {
+        ValueTask<ProviderRequest> SendSigningRequestAsync(
+            string providerName,
+            SigningRequest signingRequest,
+            Stream content,
+            CancellationToken cancellationToken = default);
+    }
+}
