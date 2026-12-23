@@ -42,8 +42,11 @@ namespace Signaryx.Core.Clients.ProviderSignings
         public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.ProcessSigningWebhookAsync(tenantId, signingWebhook, cancellationToken));
+        }
 
         public async ValueTask<SigningSession> CancelSigningSessionAsync(
             SigningAction signingAction,
