@@ -99,6 +99,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SigningSessions
                 values: "Does not match the existing signing session");
 
             invalidSigningSessionProcessingException.AddData(
+                key: nameof(SigningSession.ProviderName),
+                values: "Does not match the existing signing session");
+
+            invalidSigningSessionProcessingException.AddData(
                 key: nameof(SigningSession.CreatedBy),
                 values: "Does not match the existing signing session");
 
