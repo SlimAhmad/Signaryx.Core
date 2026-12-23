@@ -49,6 +49,7 @@ namespace Signaryx.DocuSeal
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningRequest(signingRequest, content);
             using var limitedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limitedSource.CancelAfter(sendingLimit);
