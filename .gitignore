@@ -427,3 +427,6 @@ FodyWeavers.xsd
 
 # Files that the sample stores
 Signaryx.Samples.Blazor/App_Data/
+
+# Files that the Aspire command line writes
+aspire.config.json

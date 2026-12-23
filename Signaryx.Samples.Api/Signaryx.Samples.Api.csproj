@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>CS1998</NoWarn>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RESTFulSense" Version="3.2.0" />
+    <PackageReference Include="Xeption" Version="2.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
+    <ProjectReference Include="..\Signaryx.DocuSeal\Signaryx.DocuSeal.csproj" />
+    <ProjectReference Include="..\Signaryx.FileSystem\Signaryx.FileSystem.csproj" />
+    <ProjectReference Include="..\Signaryx.Pdf\Signaryx.Pdf.csproj" />
+    <ProjectReference Include="..\Signaryx.PostgreSql\Signaryx.PostgreSql.csproj" />
+  </ItemGroup>
+
+</Project>
