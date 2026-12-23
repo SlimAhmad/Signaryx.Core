@@ -19,5 +19,10 @@ namespace Signaryx.Core.Brokers.Storages
         ValueTask<ProviderRequest> SelectProviderRequestByIdAsync(
             Guid providerRequestId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<ProviderRequest> UpdateProviderRequestAsync(
+            ProviderRequest providerRequest,
+            ProviderRequest storageProviderRequest,
+            CancellationToken cancellationToken = default);
     }
 }
