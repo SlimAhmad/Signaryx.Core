@@ -278,6 +278,10 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningSessions
                 values: "Must not change");
 
             invalidSigningSessionException.AddData(
+                key: nameof(SigningSession.ProviderName),
+                values: "Must not change");
+
+            invalidSigningSessionException.AddData(
                 key: nameof(SigningSession.CreatedBy),
                 values: "Must not change");
 
