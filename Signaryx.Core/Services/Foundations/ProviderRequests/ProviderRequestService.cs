@@ -28,12 +28,15 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             this.loggingBroker = loggingBroker;
         }
 
-        public async ValueTask<ProviderRequest> AddProviderRequestAsync(
+        public ValueTask<ProviderRequest> AddProviderRequestAsync(
             ProviderRequest providerRequest,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateProviderRequestIsNotNull(providerRequest);
+
             return await this.storageBroker.InsertProviderRequestAsync(
                 providerRequest, cancellationToken);
-        }
+        }, cancellationToken);
     }
 }
