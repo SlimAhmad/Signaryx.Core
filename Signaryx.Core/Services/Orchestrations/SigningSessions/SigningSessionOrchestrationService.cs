@@ -360,6 +360,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             SigningSession signingSession =
                 await RetrieveSigningSessionAsync(signingAction, cancellationToken);
 
+            await ValidateIsPastExpirationAsync(signingSession);
+
             signingSession =
                 await this.signingSessionProcessingService.ChangeSigningSessionStatusAsync(
                     signingSession.Id, SigningSessionStatus.Expired, cancellationToken);
