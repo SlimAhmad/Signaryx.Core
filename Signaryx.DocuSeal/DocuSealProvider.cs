@@ -75,7 +75,19 @@ namespace Signaryx.DocuSeal
             Guid tenantId,
             string reference,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateReference(reference);
+            DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
+            Submission submission = await RetrieveSubmissionAsync(account, reference, cancellationToken);
+
+            return new SigningReport
+            {
+                Status = MapStatus(submission),
+                Signers = submission.Submitters.SelectMany(MapSigner).ToList()
+            };
+        });
 
         public ValueTask CancelSigningRequestAsync(
             Guid tenantId,
@@ -199,5 +211,59 @@ namespace Signaryx.DocuSeal
 
         private static string FormatDate(DateTimeOffset? date) =>
             date?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
+
+        private static ValueTask<Submission> RetrieveSubmissionAsync(
+            DocuSealAccount account,
+            string reference,
+            CancellationToken cancellationToken)
+        {
+            return SendAsync<Submission>(
+                account,
+                HttpMethod.Get,
+                relativeUrl: $"submissions/{reference}",
+                body: null,
+                cancellationToken);
+        }
+
+        private static SigningReportStatus MapStatus(Submission submission)
+        {
+            return submission.Status switch
+            {
+                CompletedStatus => SigningReportStatus.Completed,
+                "declined" => SigningReportStatus.Declined,
+                _ when submission.ArchivedAt is not null => SigningReportStatus.Cancelled,
+                "expired" => SigningReportStatus.Expired,
+                "pending" => SigningReportStatus.InProgress,
+                _ => throw new FailedDocuSealException(message: "DocuSeal returned an unknown status.")
+            };
+        }
+
+        private static IEnumerable<SignerReport> MapSigner(Submitter submitter)
+        {
+            if (TryReadExternalId(submitter.ExternalId, out _, out Guid participantId))
+            {
+                yield return new SignerReport
+                {
+                    ParticipantId = participantId,
+                    SignedDate = submitter.CompletedAt,
+                    DeclinedDate = submitter.DeclinedAt
+                };
+            }
+        }
+
+        private static bool TryReadExternalId(
+            string externalId,
+            out Guid signingSessionId,
+            out Guid participantId)
+        {
+            signingSessionId = Guid.Empty;
+            participantId = Guid.Empty;
+            string[] parts = externalId?.Split(':') ?? [];
+
+            return parts.Length == 3
+                && parts[0] == "signaryx"
+                && Guid.TryParse(parts[1], out signingSessionId)
+                && Guid.TryParse(parts[2], out participantId);
+        }
     }
 }
