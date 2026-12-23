@@ -229,5 +229,72 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnConfirmSignerIfSigningSessionIsExpiredAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+
+            SigningSession retrievedSigningSession =
+                CreateRandomSigningSession(SigningSessionStatus.InProgress);
+
+            retrievedSigningSession.ExpirationDate = randomDateTimeOffset;
+            SigningAction someAction = CreateRandomSigningAction(retrievedSigningSession);
+
+            var invalidSigningSessionOrchestrationException =
+                new InvalidSigningSessionOrchestrationException(
+                    message: "Signing session is invalid, fix the errors and try again.");
+
+            invalidSigningSessionOrchestrationException.AddData(
+                key: nameof(SigningSession.ExpirationDate),
+                values: "Signing session is expired");
+
+            var sequence = new MockSequence();
+
+            var expectedException =
+                new SigningSessionOrchestrationValidationException(
+                    message: "Signing session orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningSessionOrchestrationException);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            // when
+            ValueTask<Participant> confirmSignerTask =
+                this.signingSessionOrchestrationService.ConfirmSignerAsync(
+                    someAction, randomCancellationToken);
+
+            SigningSessionOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningSessionOrchestrationValidationException>(
+                    confirmSignerTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
+            this.signingSessionProcessingServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
