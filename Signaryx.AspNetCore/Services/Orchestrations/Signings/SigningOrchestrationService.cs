@@ -81,7 +81,17 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
         public ValueTask<Uri> RetrieveSigningPageAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
+            return await this.signingSessionService.RetrieveSigningPageAsync(
+                signingAction.TenantId,
+                signingAction.SigningSessionId,
+                signingAction.ParticipantId.GetValueOrDefault(),
+                cancellationToken);
+        }, cancellationToken);
 
         public ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
