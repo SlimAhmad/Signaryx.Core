@@ -31,7 +31,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
                 new NullSigningOrchestrationException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
-                () => this.signingOrchestrationService.RetrieveSigningDocumentAsync(signingAction: null, TestToken).AsTask(),
+                () => this.signingOrchestrationService.RetrieveSigningDocumentAsync(
+                    signingAction: null, TestToken).AsTask(),
                 new NullSigningOrchestrationException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
@@ -39,7 +40,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
                 new NullSigningOrchestrationException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(
-                () => this.signingOrchestrationService.ConfirmSigningCodeAsync(signingAction: null, "123456", TestToken).AsTask(),
+                () => this.signingOrchestrationService.ConfirmSigningCodeAsync(
+                    signingAction: null, "123456", TestToken).AsTask(),
                 new NullSigningOrchestrationException(message: "Signing action is null."));
 
             await AssertValidationExceptionAsync(

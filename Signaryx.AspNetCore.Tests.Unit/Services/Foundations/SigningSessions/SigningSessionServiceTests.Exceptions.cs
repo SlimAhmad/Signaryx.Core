@@ -164,7 +164,8 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Foundations.SigningSessions
 
             // when
             ValueTask<SigningSession> canceledTask =
-                this.signingSessionService.RetrieveSigningSessionByIdAsync(Guid.NewGuid(), Guid.NewGuid(), canceledToken);
+                this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    Guid.NewGuid(), Guid.NewGuid(), canceledToken);
 
             // then
             await Assert.ThrowsAsync<OperationCanceledException>(
