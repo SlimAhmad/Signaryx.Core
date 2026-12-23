@@ -11,6 +11,7 @@ using Signaryx.Core.Models.Services.Foundations.Documents.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.Participants.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningCodes.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions.Exceptions;
+using Signaryx.Core.Models.Services.Processings.Participants.Exceptions;
 
 namespace Signaryx.AspNetCore.Controllers
 {
@@ -46,6 +47,8 @@ namespace Signaryx.AspNetCore.Controllers
             {
                 NotFoundSigningOrchestrationException => NotFound(exception),
                 NotFoundSigningSessionException => NotFound(exception),
+                NotFoundDocumentException => NotFound(exception),
+                NotFoundParticipantProcessingException => NotFound(exception),
                 LockedSigningSessionException => Locked(exception),
                 LockedParticipantException => Locked(exception),
                 LockedSigningCodeException => Locked(exception),
