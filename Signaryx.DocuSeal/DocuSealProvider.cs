@@ -314,5 +314,12 @@ namespace Signaryx.DocuSeal
                 && Guid.TryParse(parts[1], out signingSessionId)
                 && Guid.TryParse(parts[2], out participantId);
         }
+
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            string reference,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

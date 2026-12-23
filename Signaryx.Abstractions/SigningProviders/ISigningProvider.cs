@@ -86,5 +86,20 @@ namespace Signaryx.Abstractions.SigningProviders
             Guid tenantId,
             SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Finds the page on which one person signs. Whoever has the address can sign for that person.
+        /// </summary>
+        /// <exception cref="Exceptions.SigningProviderValidationException">
+        /// The vendor does not know the request or the person.
+        /// </exception>
+        /// <exception cref="Exceptions.SigningProviderDependencyException">
+        /// The vendor failed or refused the credentials.
+        /// </exception>
+        ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            string reference,
+            Guid participantId,
+            CancellationToken cancellationToken = default);
     }
 }
