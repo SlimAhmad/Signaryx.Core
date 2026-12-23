@@ -39,7 +39,7 @@ namespace Signaryx.DocuSeal
                 }
             }
 
-            throw new NotImplementedException();
+            return null;
         }
     }
 }
