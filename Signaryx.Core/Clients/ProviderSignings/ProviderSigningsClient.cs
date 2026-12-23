@@ -27,7 +27,7 @@ namespace Signaryx.Core.Clients.ProviderSignings
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.SendSigningSessionAsync(signingAction, cancellationToken));
+                service.SendSigningSessionAsync(signingAction, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<SigningSession> RefreshSigningSessionAsync(
@@ -36,7 +36,7 @@ namespace Signaryx.Core.Clients.ProviderSignings
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.RefreshSigningSessionAsync(tenantId, signingSessionId, cancellationToken));
+                service.RefreshSigningSessionAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
@@ -45,7 +45,7 @@ namespace Signaryx.Core.Clients.ProviderSignings
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.ProcessSigningWebhookAsync(tenantId, signingWebhook, cancellationToken));
+                service.ProcessSigningWebhookAsync(tenantId, signingWebhook, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<SigningSession> CancelSigningSessionAsync(
@@ -53,7 +53,7 @@ namespace Signaryx.Core.Clients.ProviderSignings
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.CancelSigningSessionAsync(signingAction, cancellationToken));
+                service.CancelSigningSessionAsync(signingAction, cancellationToken), cancellationToken);
         }
 
         public async ValueTask<Document> CreateSignedDocumentAsync(
@@ -62,19 +62,24 @@ namespace Signaryx.Core.Clients.ProviderSignings
             CancellationToken cancellationToken = default)
         {
             return await ExecuteAsync(service =>
-                service.CreateSignedDocumentAsync(tenantId, signingSessionId, cancellationToken));
+                service.CreateSignedDocumentAsync(tenantId, signingSessionId, cancellationToken), cancellationToken);
         }
 
         // Every call gets its own services and database context, so one client can serve many requests at once.
-        private async ValueTask<T> ExecuteAsync<T>(Func<IProviderSigningCoordinationService, ValueTask<T>> operation)
+        private async ValueTask<T> ExecuteAsync<T>(
+            Func<IProviderSigningCoordinationService, ValueTask<T>> operation,
+            CancellationToken cancellationToken)
         {
-            await using AsyncServiceScope serviceScope =
-                this.serviceScopeFactory.CreateAsyncScope();
+            return await TryCatch(async () =>
+            {
+                await using AsyncServiceScope serviceScope =
+                    this.serviceScopeFactory.CreateAsyncScope();
 
-            IProviderSigningCoordinationService providerSigningCoordinationService =
-                serviceScope.ServiceProvider.GetRequiredService<IProviderSigningCoordinationService>();
+                IProviderSigningCoordinationService providerSigningCoordinationService =
+                    serviceScope.ServiceProvider.GetRequiredService<IProviderSigningCoordinationService>();
 
-            return await operation(providerSigningCoordinationService);
+                return await operation(providerSigningCoordinationService);
+            }, cancellationToken);
         }
     }
 }
