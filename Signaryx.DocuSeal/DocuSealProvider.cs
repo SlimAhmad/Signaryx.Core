@@ -133,6 +133,7 @@ namespace Signaryx.DocuSeal
                 body: null,
                 cancellationToken);
 
+            ValidateDocuments(submissionDocuments, account);
             return await DownloadAsync(submissionDocuments.Documents.Single().Url, cancellationToken);
         });
 

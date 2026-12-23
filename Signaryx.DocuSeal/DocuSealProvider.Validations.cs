@@ -76,5 +76,21 @@ namespace Signaryx.DocuSeal
                 throw new InvalidDocuSealRequestException(message: "Submission is not completed yet.");
             }
         }
+
+        private static void ValidateDocuments(SubmissionDocuments submissionDocuments, DocuSealAccount account)
+        {
+            if (submissionDocuments.Documents?.Count != 1)
+            {
+                throw new FailedDocuSealException(message: "DocuSeal did not return exactly one document.");
+            }
+
+            bool isAddress = Uri.TryCreate(
+                submissionDocuments.Documents.Single().Url, UriKind.Absolute, out Uri documentAddress);
+
+            if (isAddress is false || IsSecure(documentAddress) is false)
+            {
+                throw new FailedDocuSealException(message: "DocuSeal returned an address that is not secure.");
+            }
+        }
     }
 }
