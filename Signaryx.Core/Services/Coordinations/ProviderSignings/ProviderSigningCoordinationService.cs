@@ -271,7 +271,7 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
 
             // A repeated request finds the signed document. Its id is no proof, because applications choose ids too.
             Document signedDocument =
-                documentVersions.Find(documentVersion => documentVersion.SigningSessionId == signingSession.Id);
+                FindNewestSignedDocument(documentVersions, signingSession.Id);
 
             if (signedDocument is not null)
             {
@@ -289,6 +289,14 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             return await this.documentOrchestrationService.AddDocumentAsync(
                 newDocument, signedContent, cancellationToken);
         }, cancellationToken);
+
+        // Renewing the seal of a signed document adds another version for the same session.
+        private static Document FindNewestSignedDocument(List<Document> documentVersions, Guid signingSessionId)
+        {
+            return documentVersions
+                .Where(documentVersion => documentVersion.SigningSessionId == signingSessionId)
+                    .MaxBy(documentVersion => documentVersion.Version);
+        }
 
         private async ValueTask<Document> CreateNextVersionAsync(
             Document document,
