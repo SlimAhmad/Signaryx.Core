@@ -49,6 +49,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsNotEmpty(participant.ConfirmedDate),
                 Parameter: nameof(Participant.ConfirmedDate)),
 
+                (Rule: IsNotEmpty(participant.RemindedDate),
+                Parameter: nameof(Participant.RemindedDate)),
+
                 (Rule: IsNotEmpty(participant.CompletedDate),
                 Parameter: nameof(Participant.CompletedDate)));
 
