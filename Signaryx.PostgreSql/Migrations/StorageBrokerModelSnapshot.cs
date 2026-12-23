@@ -412,6 +412,10 @@ namespace Signaryx.PostgreSql.Migrations
                         .HasPrecision(6)
                         .HasColumnType("timestamptz");
 
+                    b.Property<string>("ProviderName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
                         .IsRequired()

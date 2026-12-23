@@ -27,6 +27,9 @@ namespace Signaryx.Core.Brokers.Storages
                 .HasMaxLength(20)
                 .IsConcurrencyToken();
 
+            model.Property(signingSession => signingSession.ProviderName)
+                .HasMaxLength(100);
+
             model.Property(signingSession => signingSession.CreatedBy)
                 .IsRequired()
                 .HasMaxLength(255);

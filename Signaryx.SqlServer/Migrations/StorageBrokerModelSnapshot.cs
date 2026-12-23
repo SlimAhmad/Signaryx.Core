@@ -395,6 +395,10 @@ namespace Signaryx.SqlServer.Migrations
                     b.Property<DateTimeOffset?>("ExpirationDate")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("ProviderName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
                         .IsRequired()
