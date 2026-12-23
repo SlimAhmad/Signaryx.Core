@@ -99,6 +99,15 @@ namespace Signaryx.Pdf
             }
         }
 
+        private static void ValidateHasSignature(List<PdfSignature> pdfSignatures)
+        {
+            if (pdfSignatures.Count == 0)
+            {
+                throw new InvalidPdfException(
+                    message: "PDF has no signature to renew.");
+            }
+        }
+
         private static void ValidateRenewalLevel(PadesAugmentationResult renewal)
         {
             if (renewal.Level is not AdesBaselineLevel.Archive)

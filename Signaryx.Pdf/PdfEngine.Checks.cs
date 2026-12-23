@@ -30,6 +30,14 @@ namespace Signaryx.Pdf
         {
             cancellationToken.ThrowIfCancellationRequested();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
+
+            return await FindPdfSignaturesAsync(pdf, cancellationToken);
+        });
+
+        private async ValueTask<List<PdfSignature>> FindPdfSignaturesAsync(
+            byte[] pdf,
+            CancellationToken cancellationToken)
+        {
             PdfInspectionResult inspection = await InspectPdfAsync(pdf, cancellationToken);
             ValidateIsNotEncrypted(inspection);
 
@@ -51,7 +59,7 @@ namespace Signaryx.Pdf
             return results.Where(result => result.IsDocumentTimestamp is false)
                 .Select(CreatePdfSignature)
                     .ToList();
-        });
+        }
 
         // By default the library only warns when a PDF was changed in a way that its signature forbids.
         private static ValidationPolicy CreateStrictPolicy()

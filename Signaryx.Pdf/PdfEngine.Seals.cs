@@ -48,6 +48,9 @@ namespace Signaryx.Pdf
             cancellationToken.ThrowIfCancellationRequested();
             byte[] pdf = await ReadPdfAsync(content, cancellationToken);
 
+            List<PdfSignature> pdfSignatures = await FindPdfSignaturesAsync(pdf, cancellationToken);
+            ValidateHasSignature(pdfSignatures);
+
             // Only adds to the end of the file, so the signatures stay intact.
             PadesAugmentationResult renewal = await PadesAugmenter.Document(pdf)
                 .WithHttpClientProvider(this.httpClientProvider)
