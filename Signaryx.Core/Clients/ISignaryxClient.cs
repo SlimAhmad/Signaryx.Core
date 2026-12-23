@@ -7,6 +7,7 @@ using Signaryx.Core.Clients.Approvals;
 using Signaryx.Core.Clients.Documents;
 using Signaryx.Core.Clients.SignatureIdentities;
 using Signaryx.Core.Clients.SignedDocuments;
+using Signaryx.Core.Clients.SigningCodes;
 using Signaryx.Core.Clients.SigningSessions;
 
 namespace Signaryx.Core.Clients
@@ -27,5 +28,8 @@ namespace Signaryx.Core.Clients
 
         /// <summary>Signed documents of completed signing sessions.</summary>
         ISignedDocumentsClient SignedDocuments { get; }
+
+        /// <summary>Sends one-time codes to signers and checks them.</summary>
+        ISigningCodesClient SigningCodes { get; }
     }
 }
