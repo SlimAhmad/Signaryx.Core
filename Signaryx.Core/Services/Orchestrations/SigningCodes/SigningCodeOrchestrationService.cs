@@ -45,6 +45,7 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateParticipantIsNotNull(participant);
 
             List<SigningCode> signingCodes =
