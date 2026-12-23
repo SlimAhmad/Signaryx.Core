@@ -28,7 +28,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningReminders
             var signingReminderSenderValidationException =
                 new SigningReminderSenderValidationException(message: GetRandomString());
 
-            signingReminderSenderValidationException.Data.Add("ErrorCode", new List<string> { "SigningReminderSenderValidationException" });
+            signingReminderSenderValidationException.Data.Add(
+                key: "ErrorCode",
+                value: new List<string> { "SigningReminderSenderValidationException" });
 
             var refusedSigningReminderException =
                 new RefusedSigningReminderException(
@@ -81,7 +83,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningReminders
             var signingReminderSenderDependencyException =
                 new SigningReminderSenderDependencyException(message: GetRandomString());
 
-            signingReminderSenderDependencyException.Data.Add("ErrorCode", new List<string> { "SigningReminderSenderDependencyException" });
+            signingReminderSenderDependencyException.Data.Add(
+                key: "ErrorCode",
+                value: new List<string> { "SigningReminderSenderDependencyException" });
 
             var failedSigningReminderSenderException =
                 new FailedSigningReminderSenderException(
