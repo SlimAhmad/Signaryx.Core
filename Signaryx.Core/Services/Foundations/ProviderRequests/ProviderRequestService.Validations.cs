@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 
@@ -10,6 +11,20 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
 {
     internal partial class ProviderRequestService
     {
+        private static void ValidateProviderRequestOnAdd(ProviderRequest providerRequest)
+        {
+            ValidateProviderRequestIsNotNull(providerRequest);
+
+            Validate(
+                (Rule: IsInvalid(providerRequest.Id), Parameter: nameof(ProviderRequest.Id)),
+                (Rule: IsInvalid(providerRequest.TenantId),
+                Parameter: nameof(ProviderRequest.TenantId)),
+                (Rule: IsInvalid(providerRequest.ProviderName),
+                Parameter: nameof(ProviderRequest.ProviderName)),
+                (Rule: IsInvalid(providerRequest.CreatedDate),
+                Parameter: nameof(ProviderRequest.CreatedDate)));
+        }
+
         private static void ValidateProviderRequestIsNotNull(ProviderRequest providerRequest)
         {
             if (providerRequest is null)
@@ -17,6 +32,43 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 throw new NullProviderRequestException(
                     message: "Provider request is null.");
             }
+        }
+
+        private static dynamic IsInvalid(Guid id) => new
+        {
+            Condition = id == Guid.Empty,
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(string text) => new
+        {
+            Condition = String.IsNullOrWhiteSpace(text),
+            Message = "Required"
+        };
+
+        private static dynamic IsInvalid(DateTimeOffset date) => new
+        {
+            Condition = date == default,
+            Message = "Required"
+        };
+
+        private static void Validate(params (dynamic Rule, string Parameter)[] validations)
+        {
+            var invalidProviderRequestException =
+                new InvalidProviderRequestException(
+                    message: "Provider request is invalid, fix the errors and try again.");
+
+            foreach ((dynamic rule, string parameter) in validations)
+            {
+                if (rule.Condition)
+                {
+                    invalidProviderRequestException.UpsertDataList(
+                        key: parameter,
+                        value: rule.Message);
+                }
+            }
+
+            invalidProviderRequestException.ThrowIfContainsErrors();
         }
     }
 }

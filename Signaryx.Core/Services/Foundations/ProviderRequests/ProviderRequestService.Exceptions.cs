@@ -26,6 +26,10 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             {
                 throw await CreateAndLogValidationExceptionAsync(nullProviderRequestException);
             }
+            catch (InvalidProviderRequestException invalidProviderRequestException)
+            {
+                throw await CreateAndLogValidationExceptionAsync(invalidProviderRequestException);
+            }
         }
 
         private async ValueTask<ProviderRequestValidationException>
