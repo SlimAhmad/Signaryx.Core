@@ -84,6 +84,7 @@ namespace Signaryx.Core.Services.Foundations.SigningSessions
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateTenantId(tenantId);
 
             return await this.storageBroker.SelectSigningSessionsByStatusAsync(
