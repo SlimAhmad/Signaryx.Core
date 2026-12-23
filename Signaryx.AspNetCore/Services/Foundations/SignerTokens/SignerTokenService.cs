@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.AspNetCore.Brokers.Loggings;
@@ -25,15 +26,25 @@ namespace Signaryx.AspNetCore.Services.Foundations.SignerTokens
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<string> AddSignerTokenAsync(
+        public async ValueTask<string> AddSignerTokenAsync(
             Signer signer,
             DateTimeOffset expirationDate,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            string signerText = JsonSerializer.Serialize(signer);
 
-        public ValueTask<Signer> RetrieveSignerByTokenAsync(
+            return await this.protectionBroker.ProtectAsync(
+                signerText, expirationDate, cancellationToken);
+        }
+
+        public async ValueTask<Signer> RetrieveSignerByTokenAsync(
             string signerToken,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            string signerText =
+                await this.protectionBroker.UnprotectAsync(signerToken, cancellationToken);
+
+            return JsonSerializer.Deserialize<Signer>(signerText);
+        }
     }
 }
