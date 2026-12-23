@@ -55,6 +55,7 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateReference(tenantId, reference);
 
             return await this.signingProviderBroker.RetrieveSigningReportAsync(
