@@ -376,7 +376,7 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 TestContext.Current.CancellationToken;
 
             ISignaryxClient signaryxClient =
-                this.clientBroker.CreateClientWithoutSigningCodeSender(databaseName);
+                this.clientBroker.CreateClientWithoutSenders(databaseName);
 
             SigningAction signingAction =
                 await StartSigningSessionWithCodeAsync(signaryxClient, cancellationToken);
