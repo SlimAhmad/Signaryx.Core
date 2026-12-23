@@ -195,5 +195,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnConfirmIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            Guid someParticipantId = Guid.NewGuid();
+            string someCode = GetRandomString();
+
+            // when
+            ValueTask<SigningCode> confirmSigningCodeTask =
+                this.signingCodeOrchestrationService.ConfirmSigningCodeAsync(
+                    someParticipantId, someCode, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                confirmSigningCodeTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
