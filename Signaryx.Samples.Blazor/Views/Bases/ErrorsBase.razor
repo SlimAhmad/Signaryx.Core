@@ -1,0 +1,9 @@
+@if (Errors.Count > 0)
+{
+    <ul role="alert">
+        @foreach (string error in Errors)
+        {
+            <li>@error</li>
+        }
+    </ul>
+}

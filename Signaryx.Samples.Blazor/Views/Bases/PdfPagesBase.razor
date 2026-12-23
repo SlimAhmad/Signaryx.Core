@@ -1,0 +1,16 @@
+@using Signaryx.Samples.Blazor.Models.Bases
+
+<div class="pages">
+    @foreach (PdfPageImage page in this.pages)
+    {
+        <div class="page @(OnPagePicked.HasDelegate ? "pickable" : "")"
+             style="@FormatPageStyle(page)"
+             @onclick="mouseEventArgs => PickPointAsync(page, mouseEventArgs)">
+            <img src="@(page.Source)" alt="Page @(page.Number)" />
+            @foreach (PageMark mark in Marks.Where(mark => mark.PageNumber == page.Number))
+            {
+                <div class="mark" style="@FormatMarkStyle(mark)"><span>@mark.Label</span></div>
+            }
+        </div>
+    }
+</div>

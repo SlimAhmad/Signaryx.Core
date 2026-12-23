@@ -1,0 +1,22 @@
+label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+label:focus-within {
+    outline: 3px solid #9db6f5;
+}
+
+label ::deep input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
