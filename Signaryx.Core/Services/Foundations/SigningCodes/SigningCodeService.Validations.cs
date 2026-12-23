@@ -27,6 +27,9 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 (Rule: IsInvalid(signingCode.ParticipantId),
                 Parameter: nameof(SigningCode.ParticipantId)),
 
+                (Rule: IsLessThanOne(signingCode.SendNumber),
+                Parameter: nameof(SigningCode.SendNumber)),
+
                 (Rule: IsInvalid(signingCode.Hash), Parameter: nameof(SigningCode.Hash)),
 
                 (Rule: IsInvalid(signingCode.ExpirationDate),
@@ -149,6 +152,12 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
         {
             Condition = expirationDate != default && expirationDate <= createdDate,
             Message = $"Must be after {nameof(SigningCode.CreatedDate)}"
+        };
+
+        private static dynamic IsLessThanOne(int sendNumber) => new
+        {
+            Condition = sendNumber < 1,
+            Message = "Must be 1 or more"
         };
 
         private static dynamic IsNotZero(int failedAttempts) => new
