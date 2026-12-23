@@ -178,11 +178,14 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
                 tenantId, signingSessionId, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<List<Participant>> RetrieveParticipantsAsync(
+        public async ValueTask<List<Participant>> RetrieveParticipantsAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingSessionOrchestrationService.RetrieveParticipantsAsync(
+                tenantId, signingSessionId, cancellationToken);
+        }
 
         // A trial stamp finds missing pages and files that cannot be stamped before anyone is asked to sign.
         private async ValueTask ValidateSignatureFieldsFitAsync(
