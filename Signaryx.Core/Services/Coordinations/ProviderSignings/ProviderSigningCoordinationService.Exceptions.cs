@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Coordinations.ProviderSignings.Exceptions;
@@ -81,6 +82,17 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             {
                 throw await CreateAndLogDependencyExceptionAsync(providerRequestOrchestrationServiceException);
             }
+            catch (Exception serviceException)
+            {
+                var failedProviderSigningCoordinationServiceException =
+                    new FailedProviderSigningCoordinationServiceException(
+                        message: "Failed provider signing coordination service error occurred, contact support.",
+                        innerException: serviceException,
+                        data: serviceException.Data);
+
+                throw await CreateAndLogServiceExceptionAsync(
+                    failedProviderSigningCoordinationServiceException);
+            }
         }
 
         private async ValueTask<ProviderSigningCoordinationValidationException>
@@ -120,6 +132,19 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             await this.loggingBroker.LogErrorAsync(providerSigningCoordinationDependencyException);
 
             return providerSigningCoordinationDependencyException;
+        }
+
+        private async ValueTask<ProviderSigningCoordinationServiceException>
+            CreateAndLogServiceExceptionAsync(Xeption exception)
+        {
+            var providerSigningCoordinationServiceException =
+                new ProviderSigningCoordinationServiceException(
+                    message: "Provider signing coordination service error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(providerSigningCoordinationServiceException);
+
+            return providerSigningCoordinationServiceException;
         }
     }
 }
