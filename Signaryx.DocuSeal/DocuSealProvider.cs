@@ -118,7 +118,21 @@ namespace Signaryx.DocuSeal
             Guid tenantId,
             string reference,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateReference(reference);
+            DocuSealAccount account = await RetrieveAccountAsync(tenantId, cancellationToken);
+
+            SubmissionDocuments submissionDocuments = await SendAsync<SubmissionDocuments>(
+                account,
+                HttpMethod.Get,
+                relativeUrl: $"submissions/{reference}/documents",
+                body: null,
+                cancellationToken);
+
+            return await DownloadAsync(submissionDocuments.Documents.Single().Url, cancellationToken);
+        });
 
         public ValueTask<Guid?> ReadSigningWebhookAsync(
             Guid tenantId,
