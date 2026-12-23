@@ -174,6 +174,9 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 (Rule: IsRemindedDateChanged(participant, storageParticipant),
                 Parameter: nameof(Participant.RemindedDate)),
 
+                (Rule: IsAlreadyReminded(participant, storageParticipant),
+                Parameter: nameof(Participant.RemindedDate)),
+
                 (Rule: IsChanged(participant.CreatedDate, storageParticipant.CreatedDate),
                 Parameter: nameof(Participant.CreatedDate)),
 
@@ -271,6 +274,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
                 && participant.RemindedDate != storageParticipant.RemindedDate,
 
             Message = "Must not change"
+        };
+
+        // Another request can record a reminder after this one read the participant.
+        private static dynamic IsAlreadyReminded(
+            Participant participant,
+            Participant storageParticipant) => new
+        {
+            Condition = IsReminder(participant)
+                && storageParticipant.RemindedDate > participant.RemindedDate.Value.AddHours(-23),
+
+            Message = "Already reminded in the last 23 hours"
         };
 
         private static dynamic IsChanged<T>(T value, T storageValue) => new
