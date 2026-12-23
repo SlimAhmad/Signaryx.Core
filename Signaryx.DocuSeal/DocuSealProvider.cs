@@ -47,7 +47,21 @@ namespace Signaryx.DocuSeal
             SigningRequest signingRequest,
             Stream content,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            using var limitedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limitedSource.CancelAfter(sendingLimit);
+            DocuSealAccount account = await RetrieveAccountAsync(signingRequest.TenantId, limitedSource.Token);
+
+            Submission submission = await SendAsync<Submission>(
+                account,
+                HttpMethod.Post,
+                relativeUrl: "submissions/pdf",
+                body: await CreateSubmissionBodyAsync(signingRequest, content, limitedSource.Token),
+                limitedSource.Token);
+
+            return FormatReference(submission.Id);
+        });
 
         public ValueTask<SigningReport> RetrieveSigningReportAsync(
             Guid tenantId,
@@ -72,5 +86,88 @@ namespace Signaryx.DocuSeal
             SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        private async ValueTask<DocuSealAccount> RetrieveAccountAsync(
+            Guid tenantId,
+            CancellationToken cancellationToken)
+        {
+            DocuSealAccount account = await this.retrieveAccountAsync(tenantId, cancellationToken);
+
+            return account;
+        }
+
+        private static async ValueTask<object> CreateSubmissionBodyAsync(
+            SigningRequest signingRequest,
+            Stream content,
+            CancellationToken cancellationToken)
+        {
+            using var file = new MemoryStream();
+            await content.CopyToAsync(file, cancellationToken);
+
+            List<int> signingOrders = signingRequest.Signers
+                .Select(signer => signer.SigningOrder)
+                .Distinct()
+                .Order()
+                .ToList();
+
+            return new
+            {
+                Name = signingRequest.DocumentName,
+                Order = "preserved",
+                RemoveTags = false,
+                ExpireAt = FormatDate(signingRequest.ExpirationDate),
+                Documents = new[]
+                {
+                    new
+                    {
+                        Name = signingRequest.DocumentName,
+                        File = Convert.ToBase64String(file.ToArray()),
+                        Fields = signingRequest.Signers.SelectMany(CreateFields)
+                    }
+                },
+                Submitters = signingRequest.Signers.Select((signer, index) => new
+                {
+                    Role = FormatRole(index),
+                    signer.Name,
+                    signer.Email,
+                    ExternalId = FormatExternalId(signingRequest.SigningSessionId, signer.ParticipantId),
+                    Order = signingOrders.IndexOf(signer.SigningOrder)
+                })
+            };
+        }
+
+        private static IEnumerable<object> CreateFields(SigningRequestSigner signer, int index)
+        {
+            return signer.Fields.Select((field, fieldIndex) => new
+            {
+                Name = $"{FormatRole(index)} signature {fieldIndex + 1}",
+                Type = "signature",
+                Role = FormatRole(index),
+                Required = true,
+                Areas = new[]
+                {
+                    new
+                    {
+                        X = field.Left,
+                        Y = field.Top,
+                        W = field.Width,
+                        H = field.Height,
+                        Page = field.PageNumber
+                    }
+                }
+            });
+        }
+
+        private static string FormatRole(int index) =>
+            $"Signer {index + 1}";
+
+        private static string FormatExternalId(Guid signingSessionId, Guid participantId) =>
+            $"signaryx:{signingSessionId}:{participantId}";
+
+        private static string FormatReference(long submissionId) =>
+            submissionId.ToString(CultureInfo.InvariantCulture);
+
+        private static string FormatDate(DateTimeOffset? date) =>
+            date?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
     }
 }
