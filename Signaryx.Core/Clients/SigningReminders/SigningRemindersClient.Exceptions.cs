@@ -26,7 +26,9 @@ namespace Signaryx.Core.Clients.SigningReminders
             {
                 throw CreateValidationException(signingReminderOrchestrationValidationException);
             }
-            catch (SigningReminderOrchestrationDependencyValidationException signingReminderOrchestrationDependencyValidationException)
+            catch (
+                SigningReminderOrchestrationDependencyValidationException
+                    signingReminderOrchestrationDependencyValidationException)
             {
                 throw CreateValidationException(signingReminderOrchestrationDependencyValidationException);
             }
