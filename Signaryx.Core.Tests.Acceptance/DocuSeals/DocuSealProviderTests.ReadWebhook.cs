@@ -35,5 +35,22 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             formSessionId.Should().Be(signingRequest.SigningSessionId);
             submissionSessionId.Should().Be(signingRequest.SigningSessionId);
         }
+
+        [Theory]
+        [InlineData("""{"event_type":"template.created","data":{"id":1}}""")]
+        [InlineData("""{"event_type":"form.completed","data":{"external_id":"customer-7"}}""")]
+        [InlineData("""{"event_type":"form.completed","data":{"external_id":null}}""")]
+        public async Task ShouldReturnNullOnReadIfWebhookIsAboutSomethingElseAsync(string body)
+        {
+            // given
+            SigningWebhook signingWebhook = this.docuSealServerBroker.SignWebhook(body);
+
+            // when
+            Guid? signingSessionId = await this.signingProvider.ReadSigningWebhookAsync(
+                Guid.NewGuid(), signingWebhook, TestToken);
+
+            // then
+            signingSessionId.Should().BeNull();
+        }
     }
 }
