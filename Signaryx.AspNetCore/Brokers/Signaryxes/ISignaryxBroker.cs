@@ -68,5 +68,11 @@ namespace Signaryx.AspNetCore.Brokers.Signaryxes
             Guid tenantId,
             Guid signingSessionId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default);
     }
 }

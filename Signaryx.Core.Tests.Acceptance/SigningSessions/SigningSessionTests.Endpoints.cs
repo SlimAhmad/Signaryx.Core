@@ -285,6 +285,12 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 await CreateSignerTokenAsync(apiBroker, signingSession, participants[0], cancellationToken);
 
             // when
+            using HttpResponseMessage pageResponse =
+                await apiBroker.GetSigningAsync(signerToken, "/page", cancellationToken);
+
+            SigningPage signingPage =
+                await pageResponse.Content.ReadFromJsonAsync<SigningPage>(cancellationToken);
+
             using HttpResponseMessage forgedResponse =
                 await apiBroker.PostSigningWebhookAsync(signingSession.TenantId, forgedWebhook, cancellationToken);
 
@@ -303,10 +309,16 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                     HttpStatusCode.OK,
                     cancellationToken);
 
+            using HttpResponseMessage closedPageResponse =
+                await apiBroker.GetSigningAsync(signerToken, "/page", cancellationToken);
+
             byte[] signedContent =
                 await ReadDocumentAsync(apiBroker, signerToken, cancellationToken);
 
             // then
+            pageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            signingPage.Address.AbsolutePath.Should().Be($"/s/slug{reference}x0");
+            closedPageResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             forgedResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             openSigning.Status.Should().Be(SigningSessionStatus.InProgress);
             openSigning.IsTurn.Should().BeFalse();

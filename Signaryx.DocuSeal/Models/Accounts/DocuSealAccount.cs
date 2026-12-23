@@ -15,6 +15,12 @@ namespace Signaryx.DocuSeal.Models.Accounts
         /// </summary>
         public string ApiAddress { get; set; } = "https://api.docuseal.com";
 
+        /// <summary>
+        /// Where people open DocuSeal's signing pages. Only needed when that is not the usual place for the API
+        /// address, such as when your DocuSeal account has its own domain.
+        /// </summary>
+        public string SigningAddress { get; set; }
+
         /// <summary>The whole signing secret of the webhook, only needed when you receive webhooks.</summary>
         public string WebhookSecret { get; set; }
     }

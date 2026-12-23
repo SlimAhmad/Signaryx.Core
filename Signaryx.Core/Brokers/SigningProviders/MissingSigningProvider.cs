@@ -48,6 +48,13 @@ namespace Signaryx.Core.Brokers.SigningProviders
             CancellationToken cancellationToken = default) =>
             throw CreateException();
 
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            string reference,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            throw CreateException();
+
         private static SigningProviderDependencyException CreateException()
         {
             return new SigningProviderDependencyException(

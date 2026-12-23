@@ -50,5 +50,13 @@ namespace Signaryx.Core.Brokers.SigningProviders
             SigningWebhook signingWebhook,
             CancellationToken cancellationToken = default) =>
             await this.signingProvider.ReadSigningWebhookAsync(tenantId, signingWebhook, cancellationToken);
+
+        public async ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            string reference,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+            await this.signingProvider.RetrieveSigningPageAsync(
+                tenantId, reference, participantId, cancellationToken);
     }
 }

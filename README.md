@@ -345,6 +345,8 @@ Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocu
     tenantId, updatedSession.Id, cancellationToken);
 ```
 
+- `RetrieveSigningPageAsync` finds the page on which one participant signs, so that an app can open it. If your account
+  has its own domain for signing pages, set `SigningAddress` on `DocuSealAccount`.
 - `updatedSession` is null when the message is about something that Signaryx did not send.
 - `RefreshSigningSessionAsync` asks DocuSeal for the latest state. Call it from your daily job, in case a message
   is lost.
@@ -394,6 +396,7 @@ request as `Authorization: Bearer <signer token>`.
 |---|---|---|
 | `GET api/signaryx/v1/signings/current` | What the signer sees: the document's name, whose turn it is and the status | |
 | `GET api/signaryx/v1/signings/current/document` | The PDF. Once everyone has signed, the signed PDF | |
+| `GET api/signaryx/v1/signings/current/page` | The address of the signing vendor's page for this signer | |
 | `POST api/signaryx/v1/signings/current/codes` | Sends a one-time code | |
 | `POST api/signaryx/v1/signings/current/confirmations` | Confirms the code | `{ "code": "123456" }` |
 | `POST api/signaryx/v1/signings/current/signatures` | Signs | `{ "image": "<PNG or JPEG in Base64>" }` |
@@ -410,7 +413,8 @@ A refused request gets 400, 404, 409 or 423, a missing or expired token gets 401
 - **Name your own default sign-in scheme**, as in `AddAuthentication("Cookies")`. ASP.NET Core picks one by itself only
   while there is a single scheme, and this package adds another.
 - **Limit requests** for each address, for example with ASP.NET Core's rate limiter.
-- **For DocuSeal sessions** the endpoints show the status and the document. The person signs on DocuSeal's own page.
+- **For DocuSeal sessions** the endpoints show the status, the document and the address of DocuSeal's page, where the
+  person signs. Whoever has that address can sign, so give it only to that person.
 
 ### What your application must do
 

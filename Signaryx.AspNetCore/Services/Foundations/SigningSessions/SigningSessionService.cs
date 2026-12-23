@@ -97,5 +97,23 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
             return await this.signaryxBroker.ProcessSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)),
+                (Rule: IsInvalid(participantId), Parameter: nameof(participantId)));
+
+            return await this.signaryxBroker.RetrieveSigningPageAsync(
+                tenantId, signingSessionId, participantId, cancellationToken);
+        }, cancellationToken);
     }
 }

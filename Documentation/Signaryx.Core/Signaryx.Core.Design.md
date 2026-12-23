@@ -131,7 +131,7 @@ controllers. It uses nothing internal to `Signaryx.Core`.
   request creates the signed document if nothing else did.
 - Requests are limited to 2 MB, and webhooks to 1 MB. Responses are never cached.
 - The webhook endpoint needs no sign-in, because the vendor's signature is checked. It returns no data.
-- The address of a signing vendor's own signing page is not available yet, so an app can't open that page.
+- `page` returns the address of the signing vendor's page, only while the session is in progress.
 
 ## Providers
 
@@ -282,6 +282,7 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   two minutes, and the provider looks for a request that the vendor already accepted before it sends a new one.
 - A webhook is never trusted for its content. The provider checks its signature, and Signaryx then asks the vendor for
   the current state. Late, repeated or reordered messages therefore do no harm.
+- The address of a signing page is asked from the vendor each time and is never stored or logged.
 - Refreshing records signatures in the order in which people signed. The session's own rules about turns still apply.
 - Cancelling happens at the vendor first. If the vendor refuses because everyone signed, the session stays open and
   refreshing completes it.

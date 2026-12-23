@@ -92,6 +92,22 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             Message = "Signing session is not completed"
         };
 
+        private static void ValidateIsAtProvider(SigningSession signingSession)
+        {
+            Validate(
+                (Rule: IsMissing(signingSession.ProviderName),
+                Parameter: nameof(SigningSession.ProviderName)),
+
+                (Rule: IsNotInProgress(signingSession.Status),
+                Parameter: nameof(SigningSession.Status)));
+        }
+
+        private static dynamic IsNotInProgress(SigningSessionStatus status) => new
+        {
+            Condition = status is not SigningSessionStatus.InProgress,
+            Message = "Signing session is not in progress"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidProviderSigningCoordinationException =

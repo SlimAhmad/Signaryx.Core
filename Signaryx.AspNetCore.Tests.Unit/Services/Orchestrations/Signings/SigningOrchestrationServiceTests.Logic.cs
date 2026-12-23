@@ -241,5 +241,28 @@ namespace Signaryx.AspNetCore.Tests.Unit.Services.Orchestrations.Signings
                 ConfirmedDate = signer.ConfirmedDate
             };
         }
+
+        [Fact]
+        public async Task ShouldRetrieveSigningPageAsync()
+        {
+            // given
+            SigningSession signingSession = CreateSigningSession();
+            Participant signer = CreateParticipant(signingOrder: 1);
+            var expectedSigningPage = new Uri("https://example.com/s/some-page");
+
+            this.signingSessionServiceMock.Setup(service =>
+                service.RetrieveSigningPageAsync(
+                    signingSession.TenantId, signingSession.Id, signer.Id, TestToken))
+                        .ReturnsAsync(expectedSigningPage);
+
+            // when
+            Uri actualSigningPage =
+                await this.signingOrchestrationService.RetrieveSigningPageAsync(
+                    CreateSigningAction(signingSession, signer), TestToken);
+
+            // then
+            actualSigningPage.Should().BeSameAs(expectedSigningPage);
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
     }
 }

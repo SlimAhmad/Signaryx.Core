@@ -307,5 +307,24 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
             };
         }
+
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            Guid participantId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            ValidateIsAtProvider(signingSession);
+
+            return await this.providerRequestOrchestrationService.RetrieveSigningPageAsync(
+                signingSession.Id, participantId, cancellationToken);
+        }, cancellationToken);
     }
 }

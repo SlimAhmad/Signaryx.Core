@@ -78,6 +78,21 @@ namespace Signaryx.AspNetCore.Services.Orchestrations.Signings
             };
         }, cancellationToken);
 
+        public ValueTask<Uri> RetrieveSigningPageAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionIsNotNull(signingAction);
+
+            return await this.signingSessionService.RetrieveSigningPageAsync(
+                signingAction.TenantId,
+                signingAction.SigningSessionId,
+                signingAction.ParticipantId.GetValueOrDefault(),
+                cancellationToken);
+        }, cancellationToken);
+
         public ValueTask<DateTimeOffset> AddSigningCodeAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default) =>

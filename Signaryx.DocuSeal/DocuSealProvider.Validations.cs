@@ -32,6 +32,19 @@ namespace Signaryx.DocuSeal
                 throw new InvalidDocuSealAccountException(
                     message: "DocuSeal API address must start with https.");
             }
+
+            if (account.SigningAddress is null)
+            {
+                return;
+            }
+
+            bool isSigningAddress = Uri.TryCreate(account.SigningAddress, UriKind.Absolute, out Uri signingAddress);
+
+            if (isSigningAddress is false || IsSecure(signingAddress) is false)
+            {
+                throw new InvalidDocuSealAccountException(
+                    message: "DocuSeal signing address must start with https.");
+            }
         }
 
         private static bool IsSecure(Uri address)
@@ -88,6 +101,22 @@ namespace Signaryx.DocuSeal
             if (submission.Status != CompletedStatus)
             {
                 throw new InvalidDocuSealRequestException(message: "Submission is not completed yet.");
+            }
+        }
+
+        private static void ValidateSubmitter(Submitter submitter)
+        {
+            if (submitter is null)
+            {
+                throw new InvalidDocuSealRequestException(message: "This person is not a signer of the submission.");
+            }
+
+            bool isSlug = string.IsNullOrEmpty(submitter.Slug) is false
+                && submitter.Slug.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+
+            if (isSlug is false)
+            {
+                throw new FailedDocuSealException(message: "DocuSeal did not return a signing page.");
             }
         }
 
