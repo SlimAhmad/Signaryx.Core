@@ -6,9 +6,11 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningCodes;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningCodes;
 using Signaryx.Core.Services.Foundations.Codes;
 using Signaryx.Core.Services.Foundations.SigningCodeMessages;
 using Signaryx.Core.Services.Foundations.SigningCodes;
@@ -37,9 +39,65 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<DateTimeOffset> SendSigningCodeAsync(
+        public async ValueTask<DateTimeOffset> SendSigningCodeAsync(
             Participant participant,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            await this.signingCodeService.RetrieveSigningCodesByParticipantIdAsync(
+                participant.Id, cancellationToken);
+
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            string code = await this.codeService.GenerateCodeAsync(cancellationToken);
+            string hash = await this.codeService.HashCodeAsync(code, cancellationToken);
+            SigningCode signingCode = CreateSigningCode(participant, hash, currentDate);
+
+            // Stored first, so every code that reaches a signer can be checked.
+            await this.signingCodeService.AddSigningCodeAsync(
+                signingCode, cancellationToken);
+
+            await this.signingCodeMessageService.SendSigningCodeMessageAsync(
+                CreateSigningCodeMessage(participant, code, signingCode.ExpirationDate), cancellationToken);
+
+            return signingCode.ExpirationDate;
+        }
+
+        private static SigningCode CreateSigningCode(
+            Participant participant,
+            string hash,
+            DateTimeOffset currentDate)
+        {
+            return new SigningCode
+            {
+                Id = Guid.NewGuid(),
+                TenantId = participant.TenantId,
+                SigningSessionId = participant.SigningSessionId,
+                ParticipantId = participant.Id,
+                Hash = hash,
+                FailedAttempts = 0,
+                Status = SigningCodeStatus.Pending,
+                AttemptedDate = null,
+                ExpirationDate = currentDate.AddMinutes(10),
+                CreatedDate = currentDate
+            };
+        }
+
+        private static SigningCodeMessage CreateSigningCodeMessage(
+            Participant participant,
+            string code,
+            DateTimeOffset expirationDate)
+        {
+            return new SigningCodeMessage
+            {
+                TenantId = participant.TenantId,
+                SigningSessionId = participant.SigningSessionId,
+                ParticipantId = participant.Id,
+                Name = participant.Name,
+                Email = participant.Email,
+                Code = code,
+                ExpirationDate = expirationDate
+            };
+        }
     }
 }
