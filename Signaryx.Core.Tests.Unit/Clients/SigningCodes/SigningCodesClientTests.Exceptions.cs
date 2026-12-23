@@ -83,5 +83,44 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningCodes
             // then
             actualException.Should().BeEquivalentTo(expectedException);
         }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnSendIfExceptionOccursAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someSigningAction = new SigningAction();
+            var serviceException = new Exception(message: GetRandomString());
+
+            var failedSigningCodeClientServiceException =
+                new FailedSigningCodeClientServiceException(
+                    message: "Failed signing code client service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new SigningCodeClientServiceException(
+                    message: "Signing code client service error occurred, contact support.",
+                    innerException: failedSigningCodeClientServiceException);
+
+            this.signingCodeCoordinationServiceMock.Setup(service =>
+                service.SendSigningCodeAsync(
+                    someSigningAction, randomCancellationToken))
+                        .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<DateTimeOffset> sendSigningCodeTask =
+                this.signingCodesClient.SendSigningCodeAsync(
+                    someSigningAction, randomCancellationToken);
+
+            SigningCodeClientServiceException actualException =
+                await Assert.ThrowsAsync<SigningCodeClientServiceException>(
+                    sendSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
     }
 }
