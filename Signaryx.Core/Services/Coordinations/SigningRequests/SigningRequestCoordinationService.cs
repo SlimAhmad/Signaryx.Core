@@ -57,6 +57,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             ValidateParticipantsAreNotNull(participants);
             ValidateSignatureFieldsAreNotNull(signatureFields);
             ValidateSignatureFields(signingSession, participants, signatureFields);
+            ValidateProviderCanSign(signingSession, participants, signatureFields);
 
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
