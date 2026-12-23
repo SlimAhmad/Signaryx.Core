@@ -1,0 +1,19 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.Threading;
+using System.Threading.Tasks;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
+using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
+
+namespace Signaryx.Core.Services.Coordinations.ProviderSignings
+{
+    internal interface IProviderSigningCoordinationService
+    {
+        ValueTask<SigningSession> SendSigningSessionAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
+    }
+}
