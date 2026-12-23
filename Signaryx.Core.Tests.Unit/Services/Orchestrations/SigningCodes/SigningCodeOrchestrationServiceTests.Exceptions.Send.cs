@@ -157,5 +157,39 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldRethrowOperationCanceledExceptionOnSendIfCanceledAsync()
+        {
+            // given
+            using var cancellationTokenSource = new CancellationTokenSource();
+            CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Participant someParticipant = CreateRandomParticipant();
+            var operationCanceledException = new OperationCanceledException();
+            OperationCanceledException expectedException = operationCanceledException;
+
+            this.signingCodeServiceMock.Setup(service =>
+                service.RetrieveSigningCodesByParticipantIdAsync(someParticipant.Id, inputCancellationToken))
+                    .Callback(cancellationTokenSource.Cancel)
+                    .ThrowsAsync(operationCanceledException);
+
+            // when
+            ValueTask<DateTimeOffset> sendSigningCodeTask =
+                this.signingCodeOrchestrationService.SendSigningCodeAsync(
+                    someParticipant, inputCancellationToken);
+
+            OperationCanceledException actualException =
+                await Assert.ThrowsAsync<OperationCanceledException>(
+                    sendSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should().BeSameAs(expectedException);
+
+            this.signingCodeServiceMock.Verify(service =>
+                service.RetrieveSigningCodesByParticipantIdAsync(someParticipant.Id, inputCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
