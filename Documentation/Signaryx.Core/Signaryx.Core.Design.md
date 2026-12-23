@@ -31,6 +31,7 @@ supports review and does not replace it.
 | `SigningSessionService` | `IStorageBroker` |
 | `ParticipantService` | `IStorageBroker` |
 | `SignatureFieldService` | `IStorageBroker` |
+| `SigningCodeService` | `IStorageBroker` |
 | `SignatureIdentityService` | `IStorageBroker` |
 | `ApprovalService` | `IStorageBroker` |
 | `AuditEventService` | `IStorageBroker` |
@@ -38,6 +39,8 @@ supports review and does not replace it.
 | `ProviderEventService` | `IStorageBroker` |
 | `FileService` | `IFileBroker` |
 | `HashService` | `IHashBroker` |
+| `CodeService` | `ICodeBroker` |
+| `SigningCodeMessageService` | `ISigningCodeSenderBroker` |
 | `SigningProviderService` | `ISigningProviderBroker` |
 | `PdfService` | `IPdfEngineBroker` |
 
@@ -46,7 +49,7 @@ supports review and does not replace it.
 | Service | Foundation | Logic |
 |---|---|---|
 | `SigningSessionProcessingService` | `SigningSessionService` | Allowed status changes, idempotent creation |
-| `ParticipantProcessingService` | `ParticipantService` | Signing order, all-signed check |
+| `ParticipantProcessingService` | `ParticipantService` | Signing order, confirmed code check, all-signed check |
 | `SignatureIdentityProcessingService` | `SignatureIdentityService` | Adds and revokes a saved signature |
 | `AuditEventProcessingService` | `AuditEventService` | Links each audit event to the one before it |
 
@@ -60,6 +63,7 @@ supports review and does not replace it.
 | `ProviderEventOrchestrationService` | ProviderAccount, SigningProvider, ProviderEvent foundations | Verifies and stores a webhook |
 | `StampingOrchestrationService` | Approval, SignatureIdentity, Pdf foundations | Applies an approved company signature |
 | `SignatureFieldOrchestrationService` | SignatureField, Pdf foundations | Saves where participants sign and draws their signatures |
+| `SigningCodeOrchestrationService` | SigningCode, Code, SigningCodeMessage foundations | Issues, sends and checks one-time codes |
 
 ### Coordinations
 
@@ -67,6 +71,7 @@ supports review and does not replace it.
 |---|---|---|
 | `SigningRequestCoordinationService` | Document, SigningSession, SignatureField | Checks the document and signatures, then runs its signing session |
 | `SigningCompletionCoordinationService` | Document, SigningSession, SignatureField | Creates and stores the signed document |
+| `SigningCodeCoordinationService` | SigningSession, SigningCode | Confirms a participant with a one-time code |
 | `ApprovalCoordinationService` | Document, Stamping, later SigningSession | Records an approval and stores the stamped version |
 | `ProviderEventCoordinationService` | ProviderEvent, SigningSession | Applies a stored webhook to its session |
 
@@ -89,11 +94,13 @@ Both signing coordinations have three dependencies, so signing providers need a 
 | `SignatureIdentities` | `SignatureIdentityProcessingService` |
 | `Approvals` | `ApprovalCoordinationService` |
 | `SigningSessions` | `SigningRequestCoordinationService` |
+| `SigningCodes` | `SigningCodeCoordinationService` |
 | `SignedDocuments` | `SigningCompletionCoordinationService` |
 | `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
 | `ProviderEvents` (not built) | `ProviderEventManagementService` |
 
-- The application creates one `SignaryxClient` with its database, file storage and PDF engine, and shares it.
+- The application creates one `SignaryxClient` with its database, file storage, PDF engine and, if it uses
+  codes, code sender, and shares it.
 - Every call opens its own dependency injection scope, so two calls never share a database context.
 - The constructor applies missing migrations, as EventHighway does.
 - A client maps errors to three public exceptions: validation, dependency and service. The services below it have
@@ -200,6 +207,25 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - The first seal allows no later changes to the PDF. Checking uses the same strict rule, so a sealed PDF that was
   extended is reported as invalid.
 - `CheckDocumentSignaturesAsync` refuses a document of another tenant.
+
+### One-time codes
+
+- A participant with `RequiresCode` can sign or decline only within 30 minutes of confirming a code.
+  `ParticipantProcessingService` checks this, so no path to signing skips it.
+- Codes are sent and checked only for a participant whose turn it is, in a session that is in progress and not
+  expired.
+- A `SigningCode` row holds a PBKDF2 hash with its own salt. Six digits can still be guessed from a stolen hash, so the
+  real protection is the short life, the five attempts and the sending limits.
+- The code is stored before it is sent, so a person never receives a code that Signaryx does not know. If sending
+  fails, a new code can be requested after a minute.
+- Two sending requests at the same moment can both send a code, and only the later one works.
+- An attempt is recorded before its result is returned. Of two attempts at the same moment, only one is recorded and
+  the other is refused, so guessing in parallel gives no extra attempts.
+- A code is used up before the participant is marked as confirmed. If the second step fails, the person asks for a
+  new code.
+- The audit trail records a participant's first confirmation. Every code sent and its attempts stay in the
+  `SigningCodes` table.
+- Without a code sender everything else works, and sending a code reports a dependency error.
 
 ### Audit trail
 
