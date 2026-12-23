@@ -134,6 +134,15 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                         CreateProviderAction(signingSession, signerReport.ParticipantId), cancellationToken);
             }
 
+            SignerReport declined =
+                signingReport.Signers.Find(signerReport => signerReport.DeclinedDate is not null);
+
+            if (declined is not null && signingSession.Status is not SigningSessionStatus.Completed)
+            {
+                return await this.signingSessionOrchestrationService.DeclineDocumentAsync(
+                    CreateProviderAction(signingSession, declined.ParticipantId), cancellationToken);
+            }
+
             return signingSession;
         }
 
