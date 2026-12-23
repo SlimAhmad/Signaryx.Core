@@ -6,6 +6,7 @@
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using EFxceptions.Models.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 using Xeptions;
 
@@ -42,6 +43,17 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 throw await CreateAndLogCriticalDependencyExceptionAsync(
                     failedStorageProviderRequestException);
             }
+            catch (DuplicateKeyException duplicateKeyException)
+            {
+                var alreadyExistsProviderRequestException =
+                    new AlreadyExistsProviderRequestException(
+                        message: "Provider request with the same id already exists.",
+                        innerException: duplicateKeyException,
+                        data: duplicateKeyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsProviderRequestException);
+            }
         }
 
         private async ValueTask<ProviderRequestValidationException>
@@ -68,6 +80,19 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             await this.loggingBroker.LogCriticalAsync(providerRequestDependencyException);
 
             return providerRequestDependencyException;
+        }
+
+        private async ValueTask<ProviderRequestDependencyValidationException>
+            CreateAndLogDependencyValidationExceptionAsync(Xeption exception)
+        {
+            var providerRequestDependencyValidationException =
+                new ProviderRequestDependencyValidationException(
+                    message: "Provider request dependency validation error occurred, fix the errors and try again.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(providerRequestDependencyValidationException);
+
+            return providerRequestDependencyValidationException;
         }
     }
 }
