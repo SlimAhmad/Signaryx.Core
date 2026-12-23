@@ -26,7 +26,9 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 (Rule: IsLongerThan(providerRequest.ProviderName, maxLength: 100),
                 Parameter: nameof(ProviderRequest.ProviderName)),
                 (Rule: IsNotEmpty(providerRequest.Reference),
-                Parameter: nameof(ProviderRequest.Reference)));
+                Parameter: nameof(ProviderRequest.Reference)),
+                (Rule: IsNotSame(providerRequest.UpdatedDate, providerRequest.CreatedDate),
+                Parameter: nameof(ProviderRequest.UpdatedDate)));
         }
 
         private static void ValidateProviderRequestIsNotNull(ProviderRequest providerRequest)
@@ -66,6 +68,12 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         {
             Condition = reference is not null,
             Message = "Must be empty when added"
+        };
+
+        private static dynamic IsNotSame(DateTimeOffset updatedDate, DateTimeOffset createdDate) => new
+        {
+            Condition = updatedDate != createdDate,
+            Message = $"Must be the same as {nameof(ProviderRequest.CreatedDate)}"
         };
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
