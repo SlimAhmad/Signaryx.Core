@@ -29,6 +29,7 @@ namespace Signaryx.DocuSeal
 
         // The API key travels in a header that HttpClient would repeat to another host on a redirect.
         private static readonly HttpClient apiClient = CreateHttpClient(allowRedirects: false);
+        private static readonly HttpClient downloadClient = CreateHttpClient(allowRedirects: true);
 
         private static HttpClient CreateHttpClient(bool allowRedirects)
         {
@@ -67,6 +68,17 @@ namespace Signaryx.DocuSeal
 
             return await response.Content.ReadFromJsonAsync<T>(serializerOptions, cancellationToken)
                 ?? throw new FailedDocuSealException(message: "DocuSeal returned an empty answer.");
+        }
+
+        private static async ValueTask<Stream> DownloadAsync(string url, CancellationToken cancellationToken)
+        {
+            using HttpResponseMessage response = await downloadClient.GetAsync(url, cancellationToken);
+            await ValidateResponseAsync(response, cancellationToken);
+            var content = new MemoryStream();
+            await response.Content.CopyToAsync(content, cancellationToken);
+            content.Position = 0;
+
+            return content;
         }
 
         private static async ValueTask ValidateResponseAsync(
