@@ -85,7 +85,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
         {
             Condition = signingCode is null
                 || signingCode.Status != SigningCodeStatus.Pending
-                || signingCode.ExpirationDate <= currentDate,
+                || signingCode.ExpirationDate <= currentDate
+                || signingCode.FailedAttempts >= 5,
 
             Message = "Ask for a new code"
         };
