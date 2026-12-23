@@ -63,7 +63,7 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
-            ValidateProviderRequestOnModify(providerRequest);
+            await ValidateProviderRequestOnModifyAsync(providerRequest);
 
             ProviderRequest storageProviderRequest =
                 await this.storageBroker.SelectProviderRequestByIdAsync(
