@@ -53,5 +53,60 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnSendIfSigningSessionHasNoProviderAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession = CreateRandomSigningSession(SigningSessionStatus.InProgress);
+            retrievedSigningSession.ProviderName = null;
+            SigningAction someAction = CreateRandomSigningAction(retrievedSigningSession);
+
+            var invalidProviderSigningCoordinationException =
+                new InvalidProviderSigningCoordinationException(
+                    message: "Provider signing is invalid, fix the errors and try again.");
+
+            invalidProviderSigningCoordinationException.AddData(
+                key: nameof(SigningSession.ProviderName),
+                values: "Signing session has no provider");
+
+            var expectedException =
+                new ProviderSigningCoordinationValidationException(
+                    message: "Provider signing coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidProviderSigningCoordinationException);
+
+            this.signingSessionOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            // when
+            ValueTask<SigningSession> sendSigningSessionTask =
+                this.providerSigningCoordinationService.SendSigningSessionAsync(
+                    someAction, randomCancellationToken);
+
+            ProviderSigningCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<ProviderSigningCoordinationValidationException>(
+                    sendSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
