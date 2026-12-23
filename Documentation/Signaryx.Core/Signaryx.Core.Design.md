@@ -18,8 +18,8 @@ This is the target design. Services are added one operation at a time, test firs
   The Standard and EventHighway.
 - A layer is added only when a flow needs it. No flow needs an UberManagement service today.
 
-`ServiceRulesTests` checks these rules against every service in `Signaryx.Core`, `Signaryx.AspNetCore` and
-`Signaryx.Avalonia` on each build. It supports review and does not replace it.
+`ServiceRulesTests` checks these rules against every service in `Signaryx.Core`, `Signaryx.AspNetCore`,
+`Signaryx.Avalonia` and `Signaryx.Maui` on each build. It supports review and does not replace it.
 
 ## Services
 
@@ -154,6 +154,16 @@ Signaryx, so no database address, vendor key or certificate can reach that devic
 - PDFtoImage draws the pages. It is pinned to 5.2.1, because later versions need SkiaSharp 4 and Avalonia 12 uses 3.
 - Where the web view is missing, the vendor's page opens in the browser. The screen then asks the person to come back
   and checks the status.
+
+## .NET MAUI package
+
+`Signaryx.Maui` has the same services and views for .NET MAUI. The two packages share no code, so neither depends on the
+other's framework. The differences are:
+
+- `SigningPage` is a page that the app opens, not a control.
+- The package targets plain .NET, so building it needs no MAUI workload. The app brings the parts for its platform.
+- The screen checks the status again when the person returns to the app.
+- While the screen is busy it blocks touches instead of disabling the name box, whose text would stay gray on Android.
 
 ## Providers
 
@@ -345,7 +355,8 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
 - Provider packages are tested here too, because they need the real resource.
 - The endpoints of `Signaryx.AspNetCore` are tested over HTTP, on a real web server that `ApiBroker` starts.
-- The screen of `Signaryx.Avalonia` is tested in a window that isn't shown. `ScreenBroker` types and clicks as a person
-  does, against the real endpoints.
+- The screens of `Signaryx.Avalonia` and `Signaryx.Maui` are tested against the real endpoints, without showing a
+  window. `AvaloniaScreenBroker` and `MauiScreenBroker` type and click in place of a person. The .NET MAUI tests don't
+  run on a device, so they don't cover how a platform draws the screen.
 - `StampingTests` builds `StampingOrchestrationService` itself, to check it apart from storing the document.
 - Each branch and pull request covers one operation and is titled `CATEGORY: Description`.
