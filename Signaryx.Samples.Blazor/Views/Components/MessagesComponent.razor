@@ -1,0 +1,17 @@
+@inherits ViewComponentBase
+
+<section class="panel">
+    <h2>Messages</h2>
+    <p class="quiet">What your application would email. This sample only shows them here.</p>
+    @if (this.messages.Count == 0)
+    {
+        <p class="quiet">Nothing sent yet.</p>
+    }
+    @foreach (Message message in this.messages)
+    {
+        <article>
+            <b>@message.Subject</b> <span class="quiet">to @message.Email</span>
+            <p>@message.Body</p>
+        </article>
+    }
+</section>

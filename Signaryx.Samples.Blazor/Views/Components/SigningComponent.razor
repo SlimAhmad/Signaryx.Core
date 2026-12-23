@@ -1,0 +1,59 @@
+@inherits ViewComponentBase
+
+<div class="split">
+    <div class="stack">
+        <section class="panel">
+            <h2>@Signer.Name, please sign @Agreement.DocumentName</h2>
+
+            @if (this.isAnswered)
+            {
+                <p class="done">Thank you. Your answer is recorded.</p>
+            }
+            else if (Signer.RequiresCode && this.isConfirmed is false)
+            {
+                <p class="quiet">First confirm that you can read messages sent to @Signer.Email.</p>
+                @if (this.codeExpirationDate is null)
+                {
+                    <ButtonBase Label="Send me a code" IsPrimary="true" IsDisabled="IsBusy" OnClick="SendCodeAsync" />
+                }
+                else
+                {
+                    <div class="row code">
+                        <TextBoxBase Label="6-digit code" @bind-Value="this.code" />
+                        <ButtonBase Label="Confirm" IsPrimary="true" IsDisabled="IsBusy" OnClick="ConfirmCodeAsync" />
+                        <ButtonBase Label="Send a new code" IsDisabled="IsBusy" OnClick="SendCodeAsync" />
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="row fields">
+                    <TextBoxBase Label="Type your name, or draw below" @bind-Value="this.typedName" />
+                    <ButtonBase Label="Write it" OnClick="WriteNameAsync" />
+                </div>
+                @if (this.uploadedImage is null)
+                {
+                    <div class="pad"><SignatureCanvasBase @ref="this.signatureCanvas" /></div>
+                }
+                else
+                {
+                    <p class="pad">Using your picture, @this.uploadedName.</p>
+                }
+                <div class="row">
+                    <ButtonBase Label="Clear" OnClick="ClearAsync" />
+                    <FilePickerBase Label="Upload a picture" Accept="image/png,image/jpeg"
+                                    MaximumSize="1048576" OnPicked="UseImage" />
+                    <ButtonBase Label="@(IsBusy ? "Signing…" : "Sign document")"
+                                IsPrimary="true" IsDisabled="IsBusy" OnClick="SignAsync" />
+                </div>
+                <div class="row decline">
+                    <TextBoxBase Label="Or say why you decline" @bind-Value="this.declineReason" />
+                    <ButtonBase Label="Decline" IsDisabled="IsBusy" OnClick="DeclineAsync" />
+                </div>
+            }
+        </section>
+        <ErrorsBase Errors="Errors" />
+    </div>
+
+    <PdfPagesBase Content="Agreement.Content" Marks="CreateMarks()" />
+</div>

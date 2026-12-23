@@ -1,0 +1,72 @@
+@inherits ViewComponentBase
+
+<section class="panel">
+    @if (this.trackingView is null && Errors.Count == 0)
+    {
+        <p class="quiet">Loading…</p>
+    }
+    else if (this.trackingView is not null)
+    {
+        <div class="row head">
+            <h2>@Agreement.DocumentName</h2>
+            <span class="status @this.trackingView.Status">@FormatStatus(this.trackingView.Status)</span>
+        </div>
+        @if (this.trackingView.Status == SigningSessionStatus.InProgress)
+        {
+            <p class="quiet">Sign before @Agreement.ExpirationDate.ToString("d MMMM yyyy").</p>
+        }
+
+        <ol class="signers">
+            @foreach (SignerTrackingView signer in this.trackingView.Signers)
+            {
+                <li class="@signer.Status">
+                    <span class="order">@signer.SigningOrder</span>
+                    <span class="who"><b>@signer.Name</b><br /><span class="quiet">@signer.Email</span></span>
+                    <span class="state">@FormatSignerStatus(signer)</span>
+                </li>
+            }
+        </ol>
+
+        <div class="row">
+            <ButtonBase Label="@(Agreement.ProviderName is null ? "Refresh" : $"Ask {Agreement.ProviderName} for news")"
+                        IsDisabled="IsBusy" OnClick="RefreshAsync" />
+            @if (this.trackingView.Status == SigningSessionStatus.InProgress)
+            {
+                @if (Agreement.ProviderName is null)
+                {
+                    <ButtonBase Label="Send reminders" IsDisabled="IsBusy" OnClick="RemindAsync" />
+                }
+                <ButtonBase Label="Cancel agreement" IsDisabled="IsBusy" OnClick="CancelAsync" />
+            }
+        </div>
+
+        @if (this.reminderResult is not null)
+        {
+            <p class="result" role="status">@this.reminderResult</p>
+        }
+
+        <h2 class="trail">Audit trail</h2>
+        <table>
+            <thead><tr><th>#</th><th>What happened</th><th>By</th><th>When (UTC)</th><th>Hash</th></tr></thead>
+            <tbody>
+                @foreach (AuditEventView auditEvent in this.trackingView.AuditEvents)
+                {
+                    <tr>
+                        <td>@auditEvent.SequenceNumber</td>
+                        <td>
+                            @auditEvent.Description
+                            @if (string.IsNullOrWhiteSpace(auditEvent.Detail) is false)
+                            {
+                                <span class="quiet">: “@auditEvent.Detail”</span>
+                            }
+                        </td>
+                        <td>@auditEvent.ActorId</td>
+                        <td>@auditEvent.CreatedDate.ToString("d MMM HH:mm:ss")</td>
+                        <td><code title="@auditEvent.Hash">@auditEvent.Hash[..8]</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <ErrorsBase Errors="Errors" />
+</section>

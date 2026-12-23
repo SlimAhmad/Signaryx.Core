@@ -1,0 +1,50 @@
+@inherits ViewComponentBase
+
+<div class="split">
+    <section class="panel">
+        <h2>Signed document</h2>
+        @if (this.signedDocumentView is null)
+        {
+            <p class="quiet">Everyone signed. Create the final PDF and check its seal.</p>
+            <ButtonBase Label="@(IsBusy ? "Creating…" : "Create signed PDF")"
+                        IsPrimary="true" IsDisabled="IsBusy" OnClick="CreateAsync" />
+        }
+        else
+        {
+            <dl>
+                <dt>Name</dt><dd>@this.signedDocumentView.Name</dd>
+                <dt>Version</dt><dd>@this.signedDocumentView.Version (the original is kept as version 1)</dd>
+                <dt>SHA-256</dt><dd><code>@this.signedDocumentView.Hash</code></dd>
+            </dl>
+
+            <h2>Certificate check</h2>
+            @if (this.signedDocumentView.Signatures.Count == 0)
+            {
+                <p class="quiet">This PDF has no certificate signature.</p>
+            }
+            @foreach (PdfSignature signature in this.signedDocumentView.Signatures)
+            {
+                <article class="@signature.Status">
+                    <b>@FormatStatus(signature.Status)</b>
+                    <dl>
+                        <dt>Sealed by</dt><dd>@signature.SignerName</dd>
+                        <dt>When</dt><dd>@signature.SignedDate?.ToString("d MMM yyyy HH:mm:ss") UTC</dd>
+                        <dt>Timestamp</dt>
+                        <dd>@FormatTimestamp(signature.HasTrustedTimestamp)</dd>
+                        @if (signature.StatusReason is not null)
+                        {
+                            <dt>Reason</dt><dd>@signature.StatusReason</dd>
+                        }
+                    </dl>
+                </article>
+            }
+            <a download="@this.signedDocumentView.Name" href="@this.downloadAddress">Download the PDF</a>
+        }
+        <ErrorsBase Errors="Errors" />
+    </section>
+
+    @if (this.signedDocumentView is not null)
+    {
+        <PdfPagesBase Content="this.signedDocumentView.Content" />
+    }
+</div>
