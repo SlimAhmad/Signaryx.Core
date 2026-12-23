@@ -18,6 +18,13 @@ namespace Signaryx.Core.Models.Services.Foundations.Documents
         public string FileReference { get; set; }
         public string Hash { get; set; }
         public long Size { get; set; }
+
+        /// <summary>
+        /// The signing session that this version is the signed document of. Only Signaryx sets it, so a document
+        /// that an application adds can never pass for a signed one.
+        /// </summary>
+        public Guid? SigningSessionId { get; internal set; }
+
         public DateTimeOffset CreatedDate { get; set; }
     }
 }

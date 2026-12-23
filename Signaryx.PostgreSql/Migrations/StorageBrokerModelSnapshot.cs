@@ -159,6 +159,9 @@ namespace Signaryx.PostgreSql.Migrations
                     b.Property<Guid>("OriginalDocumentId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SigningSessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<long>("Size")
                         .HasColumnType("bigint");
 
@@ -169,6 +172,9 @@ namespace Signaryx.PostgreSql.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SigningSessionId")
+                        .IsUnique();
 
                     b.HasIndex("TenantId");
 

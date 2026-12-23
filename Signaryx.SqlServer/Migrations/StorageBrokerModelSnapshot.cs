@@ -156,6 +156,9 @@ namespace Signaryx.SqlServer.Migrations
                     b.Property<Guid>("OriginalDocumentId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SigningSessionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<long>("Size")
                         .HasColumnType("bigint");
 
@@ -166,6 +169,10 @@ namespace Signaryx.SqlServer.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SigningSessionId")
+                        .IsUnique()
+                        .HasFilter("[SigningSessionId] IS NOT NULL");
 
                     b.HasIndex("TenantId");
 

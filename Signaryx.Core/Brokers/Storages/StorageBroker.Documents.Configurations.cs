@@ -37,6 +37,10 @@ namespace Signaryx.Core.Brokers.Storages
 
             model.HasIndex(document => new { document.OriginalDocumentId, document.Version })
                 .IsUnique();
+
+            // A signing session has one signed document.
+            model.HasIndex(document => document.SigningSessionId)
+                .IsUnique();
         }
     }
 }
