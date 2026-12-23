@@ -30,7 +30,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 
             var expectedException =
                 new ProviderRequestOrchestrationDependencyValidationException(
-                    message: "Provider request orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Provider request orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.providerRequestServiceMock.Setup(service =>
