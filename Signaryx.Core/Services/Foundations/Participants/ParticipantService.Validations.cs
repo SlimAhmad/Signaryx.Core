@@ -69,7 +69,7 @@ namespace Signaryx.Core.Services.Foundations.Participants
 
             if (IsReminder(participant))
             {
-                ValidateReminder(participant);
+                await ValidateReminderAsync(participant);
             }
             else if (participant.Status is ParticipantStatus.Pending)
             {
@@ -90,13 +90,17 @@ namespace Signaryx.Core.Services.Foundations.Participants
                     || participant.RemindedDate > participant.ConfirmedDate);
         }
 
-        private static void ValidateReminder(Participant participant)
+        private async ValueTask ValidateReminderAsync(Participant participant)
         {
             Validate(
                 (Rule: IsInvalid(participant.Id), Parameter: nameof(Participant.Id)),
 
                 (Rule: IsTooEarly(participant.CompletedDate),
                 Parameter: nameof(Participant.CompletedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(participant.RemindedDate.Value),
+                Parameter: nameof(Participant.RemindedDate)));
         }
 
         private async ValueTask ValidateConfirmationAsync(Participant participant)
