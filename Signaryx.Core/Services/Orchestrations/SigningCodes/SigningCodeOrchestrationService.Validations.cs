@@ -78,6 +78,15 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             Message = "Required"
         };
 
+        private static void ValidateIsUsable(SigningCode signingCode, DateTimeOffset currentDate, string code) =>
+            Validate((Rule: IsNotUsable(signingCode, currentDate), Parameter: nameof(code)));
+
+        private static dynamic IsNotUsable(SigningCode signingCode, DateTimeOffset currentDate) => new
+        {
+            Condition = signingCode is null,
+            Message = "Ask for a new code"
+        };
+
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
             var invalidSigningCodeOrchestrationException =

@@ -126,6 +126,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningCodes
             SigningCode signingCode =
                 signingCodes.MaxBy(sentSigningCode => sentSigningCode.CreatedDate);
 
+            ValidateIsUsable(signingCode, currentDate, code);
+
             bool isCorrect =
                 await this.codeService.VerifyCodeAsync(
                     code, signingCode.Hash, cancellationToken);
