@@ -18,16 +18,22 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
 
             Validate(
                 (Rule: IsInvalid(providerRequest.Id), Parameter: nameof(ProviderRequest.Id)),
+
                 (Rule: IsInvalid(providerRequest.TenantId),
                 Parameter: nameof(ProviderRequest.TenantId)),
+
                 (Rule: IsInvalid(providerRequest.ProviderName),
                 Parameter: nameof(ProviderRequest.ProviderName)),
+
                 (Rule: IsInvalid(providerRequest.CreatedDate),
                 Parameter: nameof(ProviderRequest.CreatedDate)),
+
                 (Rule: IsLongerThan(providerRequest.ProviderName, maxLength: 100),
                 Parameter: nameof(ProviderRequest.ProviderName)),
+
                 (Rule: IsNotEmpty(providerRequest.Reference),
                 Parameter: nameof(ProviderRequest.Reference)),
+
                 (Rule: IsNotSame(providerRequest.UpdatedDate, providerRequest.CreatedDate),
                 Parameter: nameof(ProviderRequest.UpdatedDate)));
 
