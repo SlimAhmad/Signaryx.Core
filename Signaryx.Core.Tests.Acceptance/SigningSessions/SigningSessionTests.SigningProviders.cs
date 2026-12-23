@@ -266,6 +266,50 @@ namespace Signaryx.Core.Tests.Acceptance.SigningSessions
                 .Should().Be(1);
         }
 
+        // DocuSeal accepts a field on a missing page, and then completes without a visible signature.
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldRefuseProviderSessionIfSignatureFieldIsOnMissingPageAsync(string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            ISignaryxClient signaryxClient =
+                this.clientBroker.GetClient(databaseName);
+
+            SigningSession signingSession =
+                await CreateSigningSessionAsync(signaryxClient, cancellationToken);
+
+            signingSession.ProviderName = "DocuSeal";
+            List<Participant> participants = CreateParticipants(signingSession, signingOrders: [1, 2]);
+
+            List<SignatureField> signatureFields =
+                CreateSignatureFields(signingSession, participants);
+
+            signatureFields[1].PageNumber = 2;
+
+            // when
+            ValueTask<SigningSession> createSigningSessionTask =
+                signaryxClient.SigningSessions.CreateSigningSessionAsync(
+                    signingSession, participants, signatureFields, cancellationToken);
+
+            await Assert.ThrowsAsync<SigningSessionClientValidationException>(
+                createSigningSessionTask.AsTask);
+
+            ValueTask<SigningSession> sendSigningSessionTask =
+                signaryxClient.ProviderSignings.SendSigningSessionAsync(
+                    CreateSigningAction(signingSession), cancellationToken);
+
+            await Assert.ThrowsAsync<ProviderSigningClientValidationException>(
+                sendSigningSessionTask.AsTask);
+
+            // then
+            this.clientBroker.DocuSealServerBroker.CountSubmissions(signingSession.Id)
+                .Should().Be(0);
+        }
+
         private static async ValueTask<(SigningSession, List<Participant>)> SendSigningSessionAsync(
             ISignaryxClient signaryxClient,
             CancellationToken cancellationToken)

@@ -286,8 +286,8 @@ DocuSeal can email the signers and collect their signatures on its own pages. Yo
 DocuSeal server. DocuSeal charges for its production API, so check
 [its prices](https://www.docuseal.com/pricing) first.
 
-> This was built from DocuSeal's documentation and tested against a stand-in server. It has not been tried with a real
-> DocuSeal account yet, so test it with yours before relying on it.
+> Sending, tracking, declining, cancelling and downloading were tried with a test account on docuseal.com. Webhooks were
+> only tested against a stand-in server, so try them with your own account before relying on them.
 
 Reference `Signaryx.DocuSeal` and give your API key to the client:
 

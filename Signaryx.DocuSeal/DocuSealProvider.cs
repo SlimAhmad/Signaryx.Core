@@ -51,6 +51,8 @@ namespace Signaryx.DocuSeal
         {
             cancellationToken.ThrowIfCancellationRequested();
             ValidateSigningRequest(signingRequest, content);
+            byte[] file = await ReadFileAsync(content, cancellationToken);
+            ValidateFileIsPdf(file);
             using var limitedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limitedSource.CancelAfter(sendingLimit);
             DocuSealAccount account = await RetrieveAccountAsync(signingRequest.TenantId, limitedSource.Token);
@@ -65,7 +67,7 @@ namespace Signaryx.DocuSeal
                 account,
                 HttpMethod.Post,
                 relativeUrl: "submissions/pdf",
-                body: await CreateSubmissionBodyAsync(signingRequest, content, limitedSource.Token),
+                body: CreateSubmissionBody(signingRequest, file),
                 limitedSource.Token);
 
             return FormatReference(submission.Id);
@@ -183,14 +185,16 @@ namespace Signaryx.DocuSeal
                 .SubmissionId;
         }
 
-        private static async ValueTask<object> CreateSubmissionBodyAsync(
-            SigningRequest signingRequest,
-            Stream content,
-            CancellationToken cancellationToken)
+        private static async ValueTask<byte[]> ReadFileAsync(Stream content, CancellationToken cancellationToken)
         {
             using var file = new MemoryStream();
             await content.CopyToAsync(file, cancellationToken);
 
+            return file.ToArray();
+        }
+
+        private static object CreateSubmissionBody(SigningRequest signingRequest, byte[] file)
+        {
             List<int> signingOrders = signingRequest.Signers
                 .Select(signer => signer.SigningOrder)
                 .Distinct()
@@ -208,7 +212,7 @@ namespace Signaryx.DocuSeal
                     new
                     {
                         Name = signingRequest.DocumentName,
-                        File = Convert.ToBase64String(file.ToArray()),
+                        File = Convert.ToBase64String(file),
                         Fields = signingRequest.Signers.SelectMany(CreateFields)
                     }
                 },

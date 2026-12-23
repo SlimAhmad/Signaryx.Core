@@ -69,7 +69,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
   trail is not stored.
 - A download from the signing vendor has no size limit.
 - `Signaryx.Pdf` relies on PDFsharp and SimpleSign to read untrusted PDFs. SimpleSign is new, so follow its updates.
-- Never tried: a real DocuSeal account, a public timestamp server, and a certificate from a public issuer.
+- Never tried: webhooks from a real DocuSeal account, a public timestamp server, and a certificate from a public issuer.
 
 Signaryx does not decide whether a signature is legally valid. That depends on the country and the kind of document.
 
