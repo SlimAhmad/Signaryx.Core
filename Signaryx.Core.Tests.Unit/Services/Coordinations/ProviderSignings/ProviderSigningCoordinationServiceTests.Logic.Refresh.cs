@@ -353,5 +353,41 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(SigningSessionStatus.Expired)]
+        [InlineData(SigningSessionStatus.Cancelled)]
+        public async Task ShouldNotAskProviderOnRefreshIfSigningSessionIsClosedAsync(SigningSessionStatus closedStatus)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningSession retrievedSigningSession = CreateRandomSigningSession(SigningSessionStatus.InProgress);
+            Guid inputTenantId = retrievedSigningSession.TenantId;
+            Guid inputSigningSessionId = retrievedSigningSession.Id;
+            retrievedSigningSession.Status = closedStatus;
+            SigningSession expectedSigningSession = retrievedSigningSession.DeepClone();
+
+            this.signingSessionOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.providerSigningCoordinationService.RefreshSigningSessionAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    inputTenantId, inputSigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
