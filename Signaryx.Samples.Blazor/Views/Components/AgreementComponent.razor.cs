@@ -114,13 +114,13 @@ namespace Signaryx.Samples.Blazor.Views.Components
             return this.agreementView.Signers.Select((signer, index) =>
                 new PageMark
                 {
+                    Index = index,
                     PageNumber = signer.PageNumber,
                     Left = signer.Left,
                     Top = signer.Top,
                     Width = signer.Width,
                     Height = signer.Height,
-                    Label = signer.Name,
-                    ColorIndex = index
+                    Label = signer.Name
                 }).ToList();
         }
 

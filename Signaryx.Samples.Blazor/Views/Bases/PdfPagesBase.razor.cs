@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using PDFtoImage;
 using Signaryx.Samples.Blazor.Models.Bases;
 using SkiaSharp;
@@ -17,13 +18,19 @@ using SkiaSharp;
 namespace Signaryx.Samples.Blazor.Views.Bases
 {
     /// <summary>Wraps PDFtoImage: shows the pages of a PDF as pictures, with boxes drawn over them.</summary>
-    public partial class PdfPagesBase : ComponentBase
+    public partial class PdfPagesBase : ComponentBase, IAsyncDisposable
     {
         // A fixed width on screen turns the place of a click into a fraction of the page without JavaScript.
         private const int PageWidth = 616;
         private const int ImageWidth = PageWidth * 2;
         private byte[] shownContent;
         private List<PdfPageImage> pages = [];
+        private ElementReference container;
+        private IJSObjectReference module;
+        private DotNetObjectReference<PdfPagesBase> reference;
+
+        [Inject]
+        public IJSRuntime JSRuntime { get; set; }
 
         [Parameter, EditorRequired]
         public byte[] Content { get; set; }
@@ -33,6 +40,59 @@ namespace Signaryx.Samples.Blazor.Views.Bases
 
         [Parameter]
         public EventCallback<PagePoint> OnPagePicked { get; set; }
+
+        /// <summary>Raised when a mark was dragged, resized or only clicked. Without it, marks stay in place.</summary>
+        [Parameter]
+        public EventCallback<PageMark> OnMarkChanged { get; set; }
+
+        [JSInvokable]
+        public async Task ChangeMarkAsync(int index, double left, double top, double width, double height)
+        {
+            PageMark mark = Marks.Single(mark => mark.Index == index);
+
+            await OnMarkChanged.InvokeAsync(
+                new PageMark
+                {
+                    Index = index,
+                    PageNumber = mark.PageNumber,
+                    Left = left,
+                    Top = top,
+                    Width = width,
+                    Height = height,
+                    Label = mark.Label
+                });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                if (this.module is not null)
+                {
+                    await this.module.DisposeAsync();
+                }
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser is gone, and the module with it.
+            }
+
+            this.reference?.Dispose();
+            GC.SuppressFinalize(this);
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (firstRender && OnMarkChanged.HasDelegate)
+            {
+                this.reference = DotNetObjectReference.Create(this);
+
+                this.module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                    "import", "./Views/Bases/PdfPagesBase.razor.js");
+
+                await this.module.InvokeVoidAsync("start", this.container, this.reference);
+            }
+        }
 
         protected override void OnParametersSet()
         {
@@ -82,14 +142,14 @@ namespace Signaryx.Samples.Blazor.Views.Bases
         private static string FormatMarkStyle(PageMark mark)
         {
             FormattableString position =
-                $"left:{100 * mark.Left:0.##}%;top:{100 * mark.Top:0.##}%;";
+                $"left:{100 * mark.Left:0.####}%;top:{100 * mark.Top:0.####}%;";
 
             FormattableString size =
-                $"width:{100 * mark.Width:0.##}%;height:{100 * mark.Height:0.##}%;";
+                $"width:{100 * mark.Width:0.####}%;height:{100 * mark.Height:0.####}%;";
 
             return FormattableString.Invariant(position)
                 + FormattableString.Invariant(size)
-                + $"--mark:var(--signer-{mark.ColorIndex % 3})";
+                + $"--mark:var(--signer-{mark.Index % 3})";
         }
     }
 }

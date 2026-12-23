@@ -34,6 +34,30 @@ img {
     pointer-events: none;
 }
 
+.mark.movable {
+    cursor: move;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+}
+
+.mark.movable:focus-visible {
+    outline: 2px solid var(--mark);
+    outline-offset: 2px;
+}
+
+.handle {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--mark);
+    cursor: nwse-resize;
+}
+
 .mark span {
     position: absolute;
     bottom: 100%;
