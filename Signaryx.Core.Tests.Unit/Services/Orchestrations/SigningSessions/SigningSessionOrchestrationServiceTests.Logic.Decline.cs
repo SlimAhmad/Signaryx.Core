@@ -114,7 +114,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
         [Theory]
         [InlineData(SigningSessionStatus.InProgress)]
         [InlineData(SigningSessionStatus.Declined)]
-        public async Task ShouldDeclineDocumentIfProviderReportsItAfterExpirationAsync(SigningSessionStatus currentStatus)
+        public async Task ShouldDeclineDocumentIfProviderReportsItAfterExpirationAsync(
+            SigningSessionStatus currentStatus)
         {
             // given
             CancellationToken randomCancellationToken =

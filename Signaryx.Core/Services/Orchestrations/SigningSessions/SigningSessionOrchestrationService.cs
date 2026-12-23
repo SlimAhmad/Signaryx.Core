@@ -373,5 +373,24 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
 
             return signingSession;
         }, cancellationToken);
+
+        public ValueTask<List<Participant>> RetrieveParticipantsAsync(
+            Guid tenantId,
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateIds(tenantId, signingSessionId);
+
+            SigningSession signingSession =
+                await this.signingSessionProcessingService.RetrieveSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            ValidateTenant(tenantId, signingSession);
+
+            return await this.participantProcessingService.RetrieveParticipantsAsync(
+                signingSession.Id, cancellationToken);
+        }, cancellationToken);
     }
 }
