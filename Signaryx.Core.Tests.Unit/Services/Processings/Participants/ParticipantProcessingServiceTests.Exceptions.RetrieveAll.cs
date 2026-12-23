@@ -30,7 +30,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.Participants
 
             var expectedException =
                 new ParticipantProcessingDependencyValidationException(
-                    message: "Participant processing dependency validation error occurred, fix the errors and try again.",
+                    message: "Participant processing dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.participantServiceMock.Setup(service =>
