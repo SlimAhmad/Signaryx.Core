@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.SigningCodes
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsSigningCodeException);
             }
+            catch (DuplicateKeyWithUniqueIndexException duplicateKeyWithUniqueIndexException)
+            {
+                var alreadyExistsSigningCodeException =
+                    new AlreadyExistsSigningCodeException(
+                        message: "Another signing code was sent at the same moment.",
+                        innerException: duplicateKeyWithUniqueIndexException,
+                        data: duplicateKeyWithUniqueIndexException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    alreadyExistsSigningCodeException);
+            }
             catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
             {
                 var lockedSigningCodeException =
