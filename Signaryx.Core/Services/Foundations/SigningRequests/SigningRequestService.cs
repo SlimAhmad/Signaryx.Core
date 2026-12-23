@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,10 +25,13 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<string> SendSigningRequestAsync(
+        public async ValueTask<string> SendSigningRequestAsync(
             SigningRequest signingRequest,
             Stream content,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingProviderBroker.SendSigningRequestAsync(
+                signingRequest, content, cancellationToken);
+        }
     }
 }
