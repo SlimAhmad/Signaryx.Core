@@ -81,5 +81,30 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             actualException.InnerException.Should().BeOfType<FailedDocuSealException>()
                 .Which.InnerException.Should().BeOfType<HttpRequestException>();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnSendIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            bool isAccountRetrieved = false;
+
+            var provider = new DocuSealProvider((_, _) =>
+            {
+                isAccountRetrieved = true;
+
+                return ValueTask.FromResult(this.docuSealServerBroker.Account);
+            });
+
+            using var content = new MemoryStream(CreateRandomContent());
+
+            // when
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => provider.SendSigningRequestAsync(
+                    CreateSigningRequest(signingOrders: 1), content, canceledToken).AsTask());
+
+            // then
+            isAccountRetrieved.Should().BeFalse();
+        }
     }
 }
