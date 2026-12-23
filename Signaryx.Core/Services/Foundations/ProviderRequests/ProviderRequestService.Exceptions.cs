@@ -82,6 +82,10 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 throw await CreateAndLogDependencyExceptionAsync(
                     timeoutProviderRequestException);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception serviceException)
             {
                 var failedProviderRequestServiceException =
