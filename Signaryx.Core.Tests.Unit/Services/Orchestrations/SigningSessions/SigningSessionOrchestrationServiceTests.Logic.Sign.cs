@@ -218,5 +218,90 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldSignDocumentIfProviderReportsItAfterExpirationAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            DateTimeOffset randomDateTimeOffset = GetRandomDateTimeOffset();
+
+            SigningSession retrievedSigningSession =
+                CreateRandomSigningSession(SigningSessionStatus.InProgress);
+
+            retrievedSigningSession.ExpirationDate = randomDateTimeOffset.AddDays(-1);
+            retrievedSigningSession.ProviderName = GetRandomString();
+            SigningAction inputAction = CreateRandomSigningAction(retrievedSigningSession);
+            inputAction.ProviderName = retrievedSigningSession.ProviderName;
+            var completedParticipant = new Participant { Status = ParticipantStatus.Signed };
+            SigningSession expectedSigningSession = retrievedSigningSession.DeepClone();
+
+            AuditEvent signAuditEvent =
+                CreateAuditEvent(
+                    retrievedSigningSession,
+                    inputAction,
+                    AuditEventType.ParticipantSigned,
+                    inputAction.ParticipantId);
+
+            this.dateTimeBrokerMock.Setup(broker =>
+                broker.GetCurrentDateTimeOffsetAsync())
+                    .ReturnsAsync(randomDateTimeOffset);
+
+            var sequence = new MockSequence();
+
+            this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(inputAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(retrievedSigningSession);
+
+            this.participantProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.CompleteParticipantAsync(
+                    inputAction.SigningSessionId,
+                    inputAction.ParticipantId.Value,
+                    ParticipantStatus.Signed,
+                    randomCancellationToken))
+                    .ReturnsAsync(completedParticipant);
+
+            this.auditEventProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.RecordAuditEventAsync(
+                    It.Is(SameAuditEventAs(signAuditEvent)), randomCancellationToken))
+                    .ReturnsAsync(signAuditEvent);
+
+            this.participantProcessingServiceMock.InSequence(sequence).Setup(service =>
+                service.HaveAllParticipantsSignedAsync(inputAction.SigningSessionId, randomCancellationToken))
+                    .ReturnsAsync(false);
+
+            // when
+            SigningSession actualSigningSession =
+                await this.signingSessionOrchestrationService.SignDocumentAsync(
+                    inputAction, randomCancellationToken);
+
+            // then
+            actualSigningSession.Should().BeEquivalentTo(expectedSigningSession);
+
+            this.signingSessionProcessingServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(inputAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.participantProcessingServiceMock.Verify(service =>
+                service.CompleteParticipantAsync(
+                    inputAction.SigningSessionId,
+                    inputAction.ParticipantId.Value,
+                    ParticipantStatus.Signed,
+                    randomCancellationToken),
+                    Times.Once);
+
+            this.auditEventProcessingServiceMock.Verify(service =>
+                service.RecordAuditEventAsync(
+                    It.Is(SameAuditEventAs(signAuditEvent)), randomCancellationToken),
+                    Times.Once);
+
+            this.participantProcessingServiceMock.Verify(service =>
+                service.HaveAllParticipantsSignedAsync(inputAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
