@@ -61,7 +61,13 @@ namespace Signaryx.Core.Services.Foundations.Pdfs
         public ValueTask<Stream> RenewPdfSealAsync(
             Stream content,
             CancellationToken cancellationToken = default) =>
-            this.pdfEngineBroker.RenewPdfSealAsync(content, cancellationToken);
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateContent(content);
+
+            return await this.pdfEngineBroker.RenewPdfSealAsync(content, cancellationToken);
+        }, cancellationToken);
 
         public ValueTask<List<PdfSignature>> CheckPdfSignaturesAsync(
             Stream content,
