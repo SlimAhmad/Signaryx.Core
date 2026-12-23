@@ -381,6 +381,22 @@ exception and can be repeated.
 one-time codes, reminders, declines, the audit trail, the sealed PDF and its certificate check, approvals with a saved
 signature, and DocuSeal. Its pages are examples to copy from. They are not part of any package.
 
+Choose who signs, in what order, and where:
+
+![Two signers and the places for their signatures on an offer letter](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/place-signatures.png)
+
+Each person draws, types or uploads a signature:
+
+![A signer draws a signature next to the document](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/draw-signature.png)
+
+Follow who signed, with an audit trail:
+
+![A completed agreement with both signers and its audit trail](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/audit-trail.png)
+
+Get the sealed PDF and check its certificate signature. This one was sealed with a test certificate:
+
+![The signed offer letter and a valid certificate check](https://raw.githubusercontent.com/SlimAhmad/Signaryx.Core/main/Documentation/Signaryx.Core/Images/sealed-pdf.png)
+
 It needs a database:
 
 ```
