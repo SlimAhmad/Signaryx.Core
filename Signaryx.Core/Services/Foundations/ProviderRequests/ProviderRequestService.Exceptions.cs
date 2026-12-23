@@ -60,6 +60,17 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     alreadyExistsProviderRequestException);
             }
+            catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
+            {
+                var lockedProviderRequestException =
+                    new LockedProviderRequestException(
+                        message: "Provider request was changed by another request, try again.",
+                        innerException: dbUpdateConcurrencyException,
+                        data: dbUpdateConcurrencyException.Data);
+
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    lockedProviderRequestException);
+            }
             catch (DbUpdateException dbUpdateException)
             {
                 var failedStorageProviderRequestException =
