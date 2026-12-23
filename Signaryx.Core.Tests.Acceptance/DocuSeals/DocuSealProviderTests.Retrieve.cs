@@ -42,5 +42,27 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             signingReport.Signers[2].SignedDate.Should().BeNull();
             signingReport.Signers[2].DeclinedDate.Should().BeNull();
         }
+
+        [Theory]
+        [InlineData("pending", SigningReportStatus.InProgress)]
+        [InlineData("completed", SigningReportStatus.Completed)]
+        [InlineData("declined", SigningReportStatus.Declined)]
+        [InlineData("expired", SigningReportStatus.Expired)]
+        public async Task ShouldRetrieveStatusOfSigningRequestAsync(
+            string status,
+            SigningReportStatus expectedStatus)
+        {
+            // given
+            SigningRequest signingRequest = CreateSigningRequest(signingOrders: 1);
+            string reference = await SendAsync(signingRequest);
+            this.docuSealServerBroker.SetStatus(reference, status);
+
+            // when
+            SigningReport signingReport = await this.signingProvider.RetrieveSigningReportAsync(
+                signingRequest.TenantId, reference, TestToken);
+
+            // then
+            signingReport.Status.Should().Be(expectedStatus);
+        }
     }
 }
