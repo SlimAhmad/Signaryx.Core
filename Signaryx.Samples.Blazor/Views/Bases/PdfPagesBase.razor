@@ -6,7 +6,7 @@
         <div class="page @(OnPagePicked.HasDelegate ? "pickable" : "")"
              style="@FormatPageStyle(page)"
              @onclick="mouseEventArgs => PickPointAsync(page, mouseEventArgs)">
-            <img src="@(page.Source)" alt="Page @(page.Number)" />
+            <img src="@(page.Source)" alt="Page @(page.Number)" draggable="false" />
             @foreach (PageMark mark in Marks.Where(mark => mark.PageNumber == page.Number))
             {
                 @if (OnMarkChanged.HasDelegate)
