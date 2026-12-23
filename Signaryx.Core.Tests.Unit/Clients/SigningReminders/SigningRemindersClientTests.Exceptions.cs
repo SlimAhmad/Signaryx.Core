@@ -1,0 +1,55 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Core.Models.Clients.SigningReminders.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.Participants;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Clients.SigningReminders
+{
+    public partial class SigningRemindersClientTests
+    {
+        [Theory]
+        [MemberData(nameof(ValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowValidationExceptionOnRemindIfRequestIsInvalidAsync(
+            Xeption validationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid someTenantId = Guid.NewGuid();
+            Guid someSigningSessionId = Guid.NewGuid();
+
+            var expectedException =
+                new SigningReminderClientValidationException(
+                    message: "Signing reminder client validation error occurred, fix the errors and try again.",
+                    innerException: validationException.InnerException as Xeption);
+
+            this.signingReminderOrchestrationServiceMock.Setup(service =>
+                service.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken))
+                        .ThrowsAsync(validationException);
+
+            // when
+            ValueTask<List<Participant>> remindSignersTask =
+                this.signingRemindersClient.RemindSignersAsync(
+                    someTenantId, someSigningSessionId, randomCancellationToken);
+
+            SigningReminderClientValidationException actualException =
+                await Assert.ThrowsAsync<SigningReminderClientValidationException>(
+                    remindSignersTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+        }
+    }
+}
