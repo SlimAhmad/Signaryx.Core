@@ -307,5 +307,34 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
             return await this.participantProcessingService.RetrieveSignerAsync(
                 signingSession.Id, signingAction.ParticipantId.Value, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Participant> ConfirmSignerAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningActionWithParticipant(signingAction);
+
+            SigningSession signingSession =
+                await RetrieveSigningSessionAsync(signingAction, cancellationToken);
+
+            ValidateIsInProgress(signingSession, SigningSessionStatus.InProgress);
+
+            await ValidateIsNotExpiredAsync(signingSession);
+
+            Participant participant =
+                await this.participantProcessingService.ConfirmParticipantAsync(
+                    signingSession.Id, signingAction.ParticipantId.Value, cancellationToken);
+
+            await RecordAsync(
+                signingSession,
+                signingAction,
+                AuditEventType.ParticipantConfirmed,
+                signingAction.ParticipantId,
+                cancellationToken);
+
+            return participant;
+        }, cancellationToken);
     }
 }

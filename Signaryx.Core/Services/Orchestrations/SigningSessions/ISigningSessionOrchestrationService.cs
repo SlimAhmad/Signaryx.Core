@@ -50,5 +50,9 @@ namespace Signaryx.Core.Services.Orchestrations.SigningSessions
         ValueTask<Participant> RetrieveSignerAsync(
             SigningAction signingAction,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Participant> ConfirmSignerAsync(
+            SigningAction signingAction,
+            CancellationToken cancellationToken = default);
     }
 }
