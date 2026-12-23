@@ -98,7 +98,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await CreateSignedContentAsync(content, signatureFields, canSealPdfs, cancellationToken);
 
             Document newDocument =
-                await CreateNextVersionAsync(document, documentVersions, signingSessionId: signingSession.Id);
+                await CreateNextVersionAsync(
+                    document, documentVersions, id: signingSession.Id, signingSessionId: signingSession.Id);
 
             return await this.documentOrchestrationService.AddDocumentAsync(
                 newDocument, signedContent, cancellationToken);
@@ -127,7 +128,33 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             Guid tenantId,
             Guid documentId,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(documentId, cancellationToken);
+
+            List<Document> documentVersions =
+                await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.OriginalDocumentId, cancellationToken);
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(document, cancellationToken);
+
+            await using Stream renewedContent =
+                await this.signatureFieldOrchestrationService.RenewPdfSealAsync(content, cancellationToken);
+
+            Document newDocument =
+                await CreateNextVersionAsync(
+                    document,
+                    documentVersions,
+                    id: Guid.NewGuid(),
+                    signingSessionId: document.SigningSessionId.Value);
+
+            return await this.documentOrchestrationService.AddDocumentAsync(
+                newDocument, renewedContent, cancellationToken);
+        }, cancellationToken);
 
         // Renewing the seal of a signed document adds another version for the same session.
         private static Document FindNewestSignedDocument(List<Document> documentVersions, Guid signingSessionId)
@@ -140,11 +167,12 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
         private async ValueTask<Document> CreateNextVersionAsync(
             Document document,
             List<Document> documentVersions,
+            Guid id,
             Guid signingSessionId)
         {
             return new Document
             {
-                Id = signingSessionId,
+                Id = id,
                 TenantId = document.TenantId,
                 OriginalDocumentId = document.OriginalDocumentId,
                 Version = documentVersions.Max(documentVersion => documentVersion.Version) + 1,
