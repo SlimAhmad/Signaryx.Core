@@ -45,5 +45,11 @@ namespace Signaryx.Core.Services.Coordinations.SigningCodes
             return await this.signingCodeOrchestrationService.SendSigningCodeAsync(
                 signer, cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<Participant> ConfirmSigningCodeAsync(
+            SigningAction signingAction,
+            string code,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
