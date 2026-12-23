@@ -31,7 +31,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
 
             var expectedException =
                 new SigningReminderOrchestrationDependencyValidationException(
-                    message: "Signing reminder orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing reminder orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.signingSessionServiceMock.Setup(service =>

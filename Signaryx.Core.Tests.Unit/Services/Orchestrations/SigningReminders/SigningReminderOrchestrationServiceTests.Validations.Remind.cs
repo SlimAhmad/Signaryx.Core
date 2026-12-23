@@ -130,7 +130,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningReminders
         [InlineData(SigningSessionStatus.Declined)]
         [InlineData(SigningSessionStatus.Expired)]
         [InlineData(SigningSessionStatus.Cancelled)]
-        public async Task ShouldThrowValidationExceptionOnRemindIfSigningSessionIsNotInProgressAndLogItAsync(SigningSessionStatus invalidStatus)
+        public async Task ShouldThrowValidationExceptionOnRemindIfSigningSessionIsNotInProgressAndLogItAsync(
+            SigningSessionStatus invalidStatus)
         {
             // given
             CancellationToken randomCancellationToken =

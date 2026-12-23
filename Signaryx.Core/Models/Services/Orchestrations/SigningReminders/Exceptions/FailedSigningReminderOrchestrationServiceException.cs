@@ -11,7 +11,10 @@ namespace Signaryx.Core.Models.Services.Orchestrations.SigningReminders.Exceptio
 {
     public class FailedSigningReminderOrchestrationServiceException : Xeption
     {
-        public FailedSigningReminderOrchestrationServiceException(string message, Exception innerException, IDictionary data)
+        public FailedSigningReminderOrchestrationServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }

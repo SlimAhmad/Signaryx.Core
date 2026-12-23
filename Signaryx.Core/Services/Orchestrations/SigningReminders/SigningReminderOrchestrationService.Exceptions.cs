@@ -52,7 +52,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             }
             catch (SigningReminderDependencyValidationException signingReminderDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(signingReminderDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    signingReminderDependencyValidationException);
             }
             catch (SigningSessionDependencyException signingSessionDependencyException)
             {
@@ -114,7 +115,8 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
         {
             var signingReminderOrchestrationDependencyValidationException =
                 new SigningReminderOrchestrationDependencyValidationException(
-                    message: "Signing reminder orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing reminder orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(signingReminderOrchestrationDependencyValidationException);
