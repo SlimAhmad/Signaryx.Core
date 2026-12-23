@@ -10,6 +10,7 @@ using FluentAssertions;
 using Force.DeepCloner;
 using Moq;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 
 namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 {
@@ -63,6 +64,39 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
             this.signingRequestServiceMock.Verify(service =>
                 service.CancelSigningRequestAsync(
                     retrievedProviderRequest.TenantId, retrievedProviderRequest.Reference, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldNotCancelSigningRequestIfNothingWasSentAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid inputSigningSessionId = Guid.NewGuid();
+
+            var providerRequestValidationException =
+                new ProviderRequestValidationException(
+                    message: GetRandomString(),
+                    innerException: new NotFoundProviderRequestException(message: GetRandomString()));
+
+            this.providerRequestServiceMock.Setup(service =>
+                service.RetrieveProviderRequestByIdAsync(inputSigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(providerRequestValidationException);
+
+            // when
+            ProviderRequest actualProviderRequest =
+                await this.providerRequestOrchestrationService.CancelSigningRequestAsync(
+                    inputSigningSessionId, randomCancellationToken);
+
+            // then
+            actualProviderRequest.Should().BeNull();
+
+            this.providerRequestServiceMock.Verify(service =>
+                service.RetrieveProviderRequestByIdAsync(inputSigningSessionId, randomCancellationToken),
                     Times.Once);
 
             VerifyNoOtherCalls();
