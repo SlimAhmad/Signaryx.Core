@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 
 namespace Signaryx.Core.Tests.Unit.Clients.SigningCodes
@@ -40,6 +41,38 @@ namespace Signaryx.Core.Tests.Unit.Clients.SigningCodes
             this.signingCodeCoordinationServiceMock.Verify(service =>
                 service.SendSigningCodeAsync(
                     inputSigningAction, randomCancellationToken),
+                        Times.Once);
+
+            this.signingCodeCoordinationServiceMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldConfirmSigningCodeAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var inputSigningAction = new SigningAction();
+            string inputCode = GetRandomString();
+            var expectedParticipant = new Participant();
+
+            this.signingCodeCoordinationServiceMock.Setup(service =>
+                service.ConfirmSigningCodeAsync(
+                    inputSigningAction, inputCode, randomCancellationToken))
+                        .ReturnsAsync(expectedParticipant);
+
+            // when
+            Participant actualParticipant =
+                await this.signingCodesClient.ConfirmSigningCodeAsync(
+                    inputSigningAction, inputCode, randomCancellationToken);
+
+            // then
+            actualParticipant.Should().BeSameAs(expectedParticipant);
+
+            this.signingCodeCoordinationServiceMock.Verify(service =>
+                service.ConfirmSigningCodeAsync(
+                    inputSigningAction, inputCode, randomCancellationToken),
                         Times.Once);
 
             this.signingCodeCoordinationServiceMock.VerifyNoOtherCalls();
