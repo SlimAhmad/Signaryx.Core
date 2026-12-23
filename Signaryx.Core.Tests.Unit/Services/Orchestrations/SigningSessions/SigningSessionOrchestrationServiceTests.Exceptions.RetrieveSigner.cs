@@ -34,7 +34,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningSessions
 
             var expectedException =
                 new SigningSessionOrchestrationDependencyValidationException(
-                    message: "Signing session orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Signing session orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: dependencyValidationException.InnerException as Xeption);
 
             this.signingSessionProcessingServiceMock.InSequence(sequence).Setup(service =>
