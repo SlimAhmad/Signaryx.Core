@@ -151,18 +151,24 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             };
         }
 
-        public async ValueTask<SigningSession> ProcessSigningWebhookAsync(
+        public ValueTask<SigningSession> ProcessSigningWebhookAsync(
             Guid tenantId,
             SigningWebhook signingWebhook,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             Guid? signingSessionId =
                 await this.providerRequestOrchestrationService.ReadSigningWebhookAsync(
                     tenantId, signingWebhook, cancellationToken);
 
+            if (signingSessionId is null)
+            {
+                return null;
+            }
+
             // The message only says that something changed, so Signaryx asks the vendor what is true now.
             return await RefreshAsync(tenantId, signingSessionId.Value, cancellationToken);
-        }
+        }, cancellationToken);
 
         private async ValueTask<SigningSession> RefreshAsync(
             Guid tenantId,
