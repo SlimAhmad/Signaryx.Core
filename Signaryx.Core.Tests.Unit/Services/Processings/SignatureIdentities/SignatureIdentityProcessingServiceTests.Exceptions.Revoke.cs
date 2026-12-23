@@ -26,6 +26,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
+            Guid someTenantId = Guid.NewGuid();
             Guid someSignatureIdentityId = Guid.NewGuid();
 
             var expectedSignatureIdentityProcessingDependencyValidationException =
@@ -42,7 +43,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // when
             ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
                 this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    someSignatureIdentityId, randomCancellationToken);
+                    someTenantId, someSignatureIdentityId, randomCancellationToken);
 
             SignatureIdentityProcessingDependencyValidationException actualException =
                 await Assert.ThrowsAsync<SignatureIdentityProcessingDependencyValidationException>(
@@ -74,6 +75,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
+            Guid someTenantId = Guid.NewGuid();
             Guid someSignatureIdentityId = Guid.NewGuid();
 
             var expectedSignatureIdentityProcessingDependencyException =
@@ -89,7 +91,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // when
             ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
                 this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    someSignatureIdentityId, randomCancellationToken);
+                    someTenantId, someSignatureIdentityId, randomCancellationToken);
 
             SignatureIdentityProcessingDependencyException actualException =
                 await Assert.ThrowsAsync<SignatureIdentityProcessingDependencyException>(
@@ -119,6 +121,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             CancellationToken randomCancellationToken =
                 TestContext.Current.CancellationToken;
 
+            Guid someTenantId = Guid.NewGuid();
             Guid someSignatureIdentityId = Guid.NewGuid();
             var serviceException = new Exception(message: GetRandomString());
             serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
@@ -142,7 +145,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // when
             ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
                 this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    someSignatureIdentityId, randomCancellationToken);
+                    someTenantId, someSignatureIdentityId, randomCancellationToken);
 
             SignatureIdentityProcessingServiceException actualException =
                 await Assert.ThrowsAsync<SignatureIdentityProcessingServiceException>(
@@ -171,6 +174,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // given
             using var cancellationTokenSource = new CancellationTokenSource();
             CancellationToken inputCancellationToken = cancellationTokenSource.Token;
+            Guid someTenantId = Guid.NewGuid();
             Guid someSignatureIdentityId = Guid.NewGuid();
             var operationCanceledException = new OperationCanceledException();
             OperationCanceledException expectedException = operationCanceledException;
@@ -184,7 +188,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // when
             ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
                 this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    someSignatureIdentityId, inputCancellationToken);
+                    someTenantId, someSignatureIdentityId, inputCancellationToken);
 
             OperationCanceledException actualException =
                 await Assert.ThrowsAsync<OperationCanceledException>(
@@ -206,12 +210,13 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
         {
             // given
             var canceledToken = new CancellationToken(canceled: true);
+            Guid someTenantId = Guid.NewGuid();
             Guid someSignatureIdentityId = Guid.NewGuid();
 
             // when
             ValueTask<SignatureIdentity> revokeSignatureIdentityTask =
                 this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    someSignatureIdentityId, canceledToken);
+                    someTenantId, someSignatureIdentityId, canceledToken);
 
             // then
             await Assert.ThrowsAsync<OperationCanceledException>(

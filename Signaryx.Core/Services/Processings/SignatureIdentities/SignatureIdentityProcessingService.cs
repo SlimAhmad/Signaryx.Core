@@ -30,6 +30,7 @@ namespace Signaryx.Core.Services.Processings.SignatureIdentities
         }
 
         public ValueTask<SignatureIdentity> RevokeSignatureIdentityAsync(
+            Guid tenantId,
             Guid signatureIdentityId,
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>

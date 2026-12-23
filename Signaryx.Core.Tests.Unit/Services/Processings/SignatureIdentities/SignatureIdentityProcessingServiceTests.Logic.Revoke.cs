@@ -27,6 +27,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             SignatureIdentity retrievedSignatureIdentity =
                 CreateRandomSignatureIdentity(revokedDate: null);
 
+            Guid inputTenantId = retrievedSignatureIdentity.TenantId;
             Guid inputSignatureIdentityId = retrievedSignatureIdentity.Id;
             SignatureIdentity revokedSignatureIdentity = retrievedSignatureIdentity.DeepClone();
             revokedSignatureIdentity.RevokedDate = randomDateTimeOffset;
@@ -50,7 +51,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // when
             SignatureIdentity actualSignatureIdentity =
                 await this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    inputSignatureIdentityId, randomCancellationToken);
+                    inputTenantId, inputSignatureIdentityId, randomCancellationToken);
 
             // then
             actualSignatureIdentity.Should().BeEquivalentTo(expectedSignatureIdentity);
@@ -82,6 +83,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             SignatureIdentity retrievedSignatureIdentity =
                 CreateRandomSignatureIdentity(revokedDate: GetRandomDateTimeOffset());
 
+            Guid inputTenantId = retrievedSignatureIdentity.TenantId;
             Guid inputSignatureIdentityId = retrievedSignatureIdentity.Id;
             SignatureIdentity expectedSignatureIdentity = retrievedSignatureIdentity.DeepClone();
 
@@ -93,7 +95,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Processings.SignatureIdentities
             // when
             SignatureIdentity actualSignatureIdentity =
                 await this.signatureIdentityProcessingService.RevokeSignatureIdentityAsync(
-                    inputSignatureIdentityId, randomCancellationToken);
+                    inputTenantId, inputSignatureIdentityId, randomCancellationToken);
 
             // then
             actualSignatureIdentity.Should().BeEquivalentTo(expectedSignatureIdentity);
