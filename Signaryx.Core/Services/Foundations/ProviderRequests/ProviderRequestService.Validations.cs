@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
@@ -55,6 +56,22 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             Validate(
                 (Rule: await IsNotRecentAsync(providerRequest.UpdatedDate),
                 Parameter: nameof(ProviderRequest.UpdatedDate)));
+        }
+
+        // A request is sent once, so only its reference may be filled in.
+        private static void ValidateAgainstStorageProviderRequest(
+            ProviderRequest providerRequest,
+            ProviderRequest storageProviderRequest)
+        {
+            Validate(
+                (Rule: IsChanged(providerRequest.TenantId, storageProviderRequest.TenantId),
+                Parameter: nameof(ProviderRequest.TenantId)),
+
+                (Rule: IsChanged(providerRequest.ProviderName, storageProviderRequest.ProviderName),
+                Parameter: nameof(ProviderRequest.ProviderName)),
+
+                (Rule: IsChanged(providerRequest.CreatedDate, storageProviderRequest.CreatedDate),
+                Parameter: nameof(ProviderRequest.CreatedDate)));
         }
 
         private static void ValidateProviderRequestId(Guid providerRequestId) =>
@@ -112,6 +129,12 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
         {
             Condition = updatedDate != createdDate,
             Message = $"Must be the same as {nameof(ProviderRequest.CreatedDate)}"
+        };
+
+        private static dynamic IsChanged<T>(T value, T storageValue) => new
+        {
+            Condition = EqualityComparer<T>.Default.Equals(value, storageValue) is false,
+            Message = "Must not change"
         };
 
         private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)

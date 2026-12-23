@@ -70,6 +70,7 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                     providerRequest.Id, cancellationToken);
 
             ValidateProviderRequestIsFound(maybeProviderRequest, providerRequest.Id);
+            ValidateAgainstStorageProviderRequest(providerRequest, maybeProviderRequest);
 
             return await this.storageBroker.UpdateProviderRequestAsync(
                 providerRequest, maybeProviderRequest, cancellationToken);
