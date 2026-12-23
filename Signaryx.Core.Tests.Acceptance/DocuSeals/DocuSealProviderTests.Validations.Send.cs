@@ -1,0 +1,51 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Net;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.Abstractions.SigningProviders.Exceptions;
+using Signaryx.DocuSeal.Models.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Acceptance.DocuSeals
+{
+    public partial class DocuSealProviderTests
+    {
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnSendIfSigningRequestIsInvalidAsync()
+        {
+            // given
+            SigningRequest requestWithoutSigners = CreateSigningRequest();
+            SigningRequest requestWithoutFields = CreateSigningRequest(signingOrders: 1);
+            requestWithoutFields.Signers[0].Fields = [];
+
+            var expectedNullException = CreateValidationException(
+                new InvalidDocuSealRequestException(
+                    message: "Signing request and document are required."));
+
+            var expectedSignersException = CreateValidationException(
+                new InvalidDocuSealRequestException(
+                    message: "Signers are required, and each needs a place to sign."));
+
+            // when
+            var actualNullException = await Assert.ThrowsAsync<SigningProviderValidationException>(
+                () => SendAsync(signingRequest: null));
+
+            var actualSignersException = await Assert.ThrowsAsync<SigningProviderValidationException>(
+                () => SendAsync(requestWithoutSigners));
+
+            var actualFieldsException = await Assert.ThrowsAsync<SigningProviderValidationException>(
+                () => SendAsync(requestWithoutFields));
+
+            // then
+            actualNullException.SameExceptionAs(expectedNullException).Should().BeTrue();
+            actualSignersException.SameExceptionAs(expectedSignersException).Should().BeTrue();
+            actualFieldsException.SameExceptionAs(expectedSignersException).Should().BeTrue();
+        }
+    }
+}
