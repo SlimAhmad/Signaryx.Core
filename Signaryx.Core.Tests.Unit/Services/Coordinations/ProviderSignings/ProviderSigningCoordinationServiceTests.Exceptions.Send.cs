@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -94,6 +95,60 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             ProviderSigningCoordinationDependencyException actualException =
                 await Assert.ThrowsAsync<ProviderSigningCoordinationDependencyException>(
+                    sendSigningSessionTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowServiceExceptionOnSendIfExceptionOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            var someAction = new SigningAction();
+            someAction.TenantId = Guid.NewGuid();
+            var serviceException = new Exception(message: GetRandomString());
+            serviceException.Data.Add("ErrorCode", new List<string> { "ServiceException" });
+
+            var failedProviderSigningCoordinationServiceException =
+                new FailedProviderSigningCoordinationServiceException(
+                    message: "Failed provider signing coordination service error occurred, contact support.",
+                    innerException: serviceException,
+                    data: serviceException.Data);
+
+            var expectedException =
+                new ProviderSigningCoordinationServiceException(
+                    message: "Provider signing coordination service error occurred, contact support.",
+                    innerException: failedProviderSigningCoordinationServiceException);
+
+            this.signingSessionOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSigningSessionByIdAsync(
+                    someAction.TenantId, someAction.SigningSessionId, randomCancellationToken))
+                    .ThrowsAsync(serviceException);
+
+            // when
+            ValueTask<SigningSession> sendSigningSessionTask =
+                this.providerSigningCoordinationService.SendSigningSessionAsync(
+                    someAction, randomCancellationToken);
+
+            ProviderSigningCoordinationServiceException actualException =
+                await Assert.ThrowsAsync<ProviderSigningCoordinationServiceException>(
                     sendSigningSessionTask.AsTask);
 
             // then
