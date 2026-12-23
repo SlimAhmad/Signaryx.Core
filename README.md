@@ -414,6 +414,61 @@ string.
 - The DocuSeal page needs `Signaryx__DocuSeal__ApiKey`. DocuSeal then emails the signers you enter.
 - It has no sign-in, and it shows one-time codes on the page instead of emailing them. Never put it on the internet.
 
+### Sample API
+
+`Signaryx.Samples.Api` is a small API that sends a PDF for signing through DocuSeal and receives DocuSeal's webhooks. It
+is built in the layers of The Standard: brokers, foundation services, an orchestration service and controllers.
+
+It needs Docker, which runs its database, and a DocuSeal API key. Set its three secrets once. The first is a key that
+you make up, and callers send it in the `X-Api-Key` header. The last comes from DocuSeal in the next section, so any text
+will do until then:
+
+```
+cd Signaryx.Samples.Api.AppHost
+dotnet user-secrets set "Parameters:api-key" "<a key you choose>"
+dotnet user-secrets set "Parameters:docuseal-api-key" "<your DocuSeal API key>"
+dotnet user-secrets set "Parameters:docuseal-webhook-secret" "none yet"
+dotnet run
+```
+
+The API is then at http://localhost:5090. Send a PDF, and DocuSeal emails each signer a link:
+
+```
+curl -H "X-Api-Key: <your key>" -F "File=@offer.pdf" \
+  -F "Signers[0].Name=Ada" -F "Signers[0].Email=ada@example.com" \
+  http://localhost:5090/api/v1/signings
+```
+
+| Request | Purpose |
+|---|---|
+| `POST /api/v1/signings` | Sends a PDF. Signers sign in the order given |
+| `GET /api/v1/signings/{id}` | Shows the state that Signaryx knows |
+| `PUT /api/v1/signings/{id}/status` | Asks DocuSeal for the latest state |
+| `GET /api/v1/signings/{id}/document` | Downloads the signed PDF |
+| `POST /api/v1/tenants/{tenantId}/docuseal-webhooks` | Receives DocuSeal's webhooks |
+
+By default a signature goes on page 1. Add `Signers[0].PageNumber`, `Signers[0].Left` and `Signers[0].Top` to move it.
+The database is new on each run.
+
+### Receive DocuSeal's webhooks on your computer
+
+DocuSeal needs a public address to send webhooks to. While the API runs, open one with
+[cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/),
+which needs no account:
+
+```
+cloudflared tunnel --url http://localhost:5090
+```
+
+1. In DocuSeal's webhook settings, add
+   `https://<the address it prints>/api/v1/tenants/6f0a3c52-5a0c-4b8e-9d0e-2f3b7c1d4e5f/docuseal-webhooks`. The id is the
+   sample's only tenant. Choose the `form` and `submission` events.
+2. Copy the webhook's signing secret into `Parameters:docuseal-webhook-secret`, and start the API again.
+3. Send a PDF and sign it. `GET /api/v1/signings/{id}` then shows `Completed`, without a call to `/status`.
+
+The API refuses a webhook that is not signed with that secret. The address is public while the tunnel runs, so stop the
+tunnel when you finish.
+
 ## Projects
 
 | Project | Purpose |
@@ -428,6 +483,10 @@ string.
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
+| `Signaryx.Samples.Api` | Sample API that receives DocuSeal's webhooks |
+| `Signaryx.Samples.Api.AppHost` | .NET Aspire host that starts the sample API and its database |
+| `Signaryx.Samples.Api.Tests.Unit` | Unit tests for the sample API |
+| `Signaryx.Samples.Api.Tests.Acceptance` | Acceptance tests that call the sample API, with a stand-in for DocuSeal |
 | `Signaryx.Samples.Blazor` | Sample web application |
 | `Signaryx.Samples.Blazor.Tests.Unit` | Unit tests for the sample's view services and components |
 | `Signaryx.Infrastructure` | Generates the GitHub workflows |

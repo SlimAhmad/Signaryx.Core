@@ -50,6 +50,11 @@ namespace Signaryx.Infrastructure.Services
                         name: "Test - Blazor Sample Unit",
                         command:
                             "dotnet test Signaryx.Samples.Blazor.Tests.Unit " +
+                            "--no-build --verbosity normal")
+                    .AddTestStep(
+                        name: "Test - API Sample Unit",
+                        command:
+                            "dotnet test Signaryx.Samples.Api.Tests.Unit " +
                             "--no-build --verbosity normal"))
 
                 .AddJob("build-acceptance", job => job
@@ -63,6 +68,11 @@ namespace Signaryx.Infrastructure.Services
                         name: "Test - Core Acceptance",
                         command:
                             "dotnet test Signaryx.Core.Tests.Acceptance " +
+                            "--no-build --verbosity normal")
+                    .AddTestStep(
+                        name: "Test - API Sample Acceptance",
+                        command:
+                            "dotnet test Signaryx.Samples.Api.Tests.Acceptance " +
                             "--no-build --verbosity normal"))
 
                 .SaveToFile($"{WorkflowsPath}/build.yml");

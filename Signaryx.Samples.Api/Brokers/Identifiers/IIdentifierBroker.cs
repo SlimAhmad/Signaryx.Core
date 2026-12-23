@@ -1,0 +1,15 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System;
+using System.Threading.Tasks;
+
+namespace Signaryx.Samples.Api.Brokers.Identifiers
+{
+    public interface IIdentifierBroker
+    {
+        ValueTask<Guid> GetIdentifierAsync();
+    }
+}
