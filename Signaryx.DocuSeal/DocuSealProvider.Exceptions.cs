@@ -37,6 +37,14 @@ namespace Signaryx.DocuSeal
             {
                 throw;
             }
+            catch (Exception exception)
+            {
+                var failedDocuSealException = new FailedDocuSealException(
+                    message: "Failed DocuSeal error occurred, contact support.",
+                    innerException: exception);
+
+                throw CreateDependencyException(failedDocuSealException);
+            }
         }
 
         private static SigningProviderValidationException CreateValidationException(Xeption exception)
