@@ -19,7 +19,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
         [InlineData(null)]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task ShouldThrowValidationExceptionOnRetrieveReportIfReferenceIsInvalidAndLogItAsync(string invalidText)
+        public async Task ShouldThrowValidationExceptionOnRetrieveReportIfReferenceIsInvalidAndLogItAsync(
+            string invalidText)
         {
             // given
             CancellationToken randomCancellationToken =
