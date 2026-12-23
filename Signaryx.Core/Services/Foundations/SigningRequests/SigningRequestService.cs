@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -47,5 +48,11 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
             cancellationToken.ThrowIfCancellationRequested();
             return await this.signingProviderBroker.GetProviderNameAsync(cancellationToken);
         }, cancellationToken);
+
+        public ValueTask<SigningReport> RetrieveSigningReportAsync(
+            Guid tenantId,
+            string reference,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
