@@ -143,6 +143,41 @@ namespace Signaryx.Core.Tests.Acceptance.Documents
             actualException.InnerException.Data.Contains(nameof(Document.Hash)).Should().BeTrue();
         }
 
+        [Theory]
+        [InlineData(ClientBroker.SqlServer)]
+        [InlineData(ClientBroker.PostgreSql)]
+        public async Task ShouldThrowValidationExceptionOnAddIfOriginalDocumentBelongsToAnotherTenantAsync(
+            string databaseName)
+        {
+            // given
+            CancellationToken cancellationToken =
+                TestContext.Current.CancellationToken;
+
+            byte[] someContent = Encoding.UTF8.GetBytes("Offer letter");
+            Document existingDocument = CreateDocument();
+            Document foreignDocument = CreateDocument();
+            foreignDocument.OriginalDocumentId = existingDocument.Id;
+            foreignDocument.Version = 2;
+
+            IDocumentsClient documentsClient =
+                this.clientBroker.GetClient(databaseName).Documents;
+
+            await documentsClient.AddDocumentAsync(
+                existingDocument, new MemoryStream(someContent), cancellationToken);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                documentsClient.AddDocumentAsync(
+                    foreignDocument, new MemoryStream(someContent), cancellationToken);
+
+            DocumentClientValidationException actualException =
+                await Assert.ThrowsAsync<DocumentClientValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualException.InnerException.Data.Contains(nameof(Document.OriginalDocumentId)).Should().BeTrue();
+        }
+
         private static Document CreateDocument()
         {
             Guid documentId = Guid.NewGuid();
