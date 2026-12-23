@@ -42,6 +42,17 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
                 throw await CreateAndLogDependencyValidationExceptionAsync(
                     refusedSigningReminderException);
             }
+            catch (SigningReminderSenderDependencyException signingReminderSenderDependencyException)
+            {
+                var failedSigningReminderSenderException =
+                    new FailedSigningReminderSenderException(
+                        message: "Failed signing reminder sender error occurred, contact support.",
+                        innerException: signingReminderSenderDependencyException,
+                        data: signingReminderSenderDependencyException.Data);
+
+                throw await CreateAndLogDependencyExceptionAsync(
+                    failedSigningReminderSenderException);
+            }
         }
 
         private async ValueTask<SigningReminderValidationException>
@@ -68,6 +79,19 @@ namespace Signaryx.Core.Services.Foundations.SigningReminders
             await this.loggingBroker.LogErrorAsync(signingReminderDependencyValidationException);
 
             return signingReminderDependencyValidationException;
+        }
+
+        private async ValueTask<SigningReminderDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingReminderDependencyException =
+                new SigningReminderDependencyException(
+                    message: "Signing reminder dependency error occurred, contact support.",
+                    innerException: exception);
+
+            await this.loggingBroker.LogErrorAsync(signingReminderDependencyException);
+
+            return signingReminderDependencyException;
         }
     }
 }
