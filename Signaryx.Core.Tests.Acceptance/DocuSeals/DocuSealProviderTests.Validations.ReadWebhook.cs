@@ -45,6 +45,25 @@ namespace Signaryx.Core.Tests.Acceptance.DocuSeals
             oldException.SameExceptionAs(expectedAgeException).Should().BeTrue();
         }
 
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnReadIfWebhookIsNullAsync()
+        {
+            // given
+            var expectedException = CreateValidationException(
+                new InvalidDocuSealWebhookException(message: "Webhook body and headers are required."));
+
+            // when
+            SigningProviderValidationException nullException =
+                await CatchReadExceptionAsync(signingWebhook: null);
+
+            SigningProviderValidationException emptyException =
+                await CatchReadExceptionAsync(new SigningWebhook());
+
+            // then
+            nullException.SameExceptionAs(expectedException).Should().BeTrue();
+            emptyException.SameExceptionAs(expectedException).Should().BeTrue();
+        }
+
         private async Task<SigningProviderValidationException> CatchReadExceptionAsync(
             SigningWebhook signingWebhook)
         {
