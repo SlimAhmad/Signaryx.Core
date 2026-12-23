@@ -34,6 +34,10 @@ namespace Signaryx.Core.Brokers.Storages
                 .HasMaxLength(20)
                 .IsConcurrencyToken();
 
+            // Two reminders cannot both go out at the same moment.
+            model.Property(participant => participant.RemindedDate)
+                .IsConcurrencyToken();
+
             model.HasIndex(participant => participant.TenantId);
             model.HasIndex(participant => participant.SigningSessionId);
         }

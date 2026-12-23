@@ -23,6 +23,9 @@ namespace Signaryx.Core.Models.Services.Foundations.Participants
         /// <summary>When this person last confirmed a one-time code. Signaryx fills it in.</summary>
         public DateTimeOffset? ConfirmedDate { get; set; }
 
+        /// <summary>When this person was last reminded to sign. Signaryx fills it in.</summary>
+        public DateTimeOffset? RemindedDate { get; set; }
+
         public ParticipantStatus Status { get; set; }
         public DateTimeOffset? CompletedDate { get; set; }
         public DateTimeOffset CreatedDate { get; set; }
