@@ -119,6 +119,18 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCompletions
                 new CompareLogic().Compare(expectedDocument, actualDocument).AreEqual;
         }
 
+        // A renewed document gets an id of its own.
+        private static Expression<Func<Document, bool>> SameNewDocumentAs(Document expectedDocument)
+        {
+            var compareLogic = new CompareLogic();
+            compareLogic.Config.MembersToIgnore.Add(nameof(Document.Id));
+
+            return actualDocument =>
+                compareLogic.Compare(expectedDocument, actualDocument).AreEqual
+                    && actualDocument.Id != Guid.Empty
+                    && actualDocument.Id != expectedDocument.SigningSessionId;
+        }
+
         public static TheoryData<Xeption> DependencyValidationExceptions()
         {
             var innerException = new Xeption(message: GetRandomString());

@@ -76,7 +76,7 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
 
             // A repeated request finds the signed document. Its id is no proof, because applications choose ids too.
             Document signedDocument =
-                documentVersions.Find(documentVersion => documentVersion.SigningSessionId == signingSession.Id);
+                FindNewestSignedDocument(documentVersions, signingSession.Id);
 
             if (signedDocument is not null)
             {
@@ -98,7 +98,8 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
                 await CreateSignedContentAsync(content, signatureFields, canSealPdfs, cancellationToken);
 
             Document newDocument =
-                await CreateNextVersionAsync(document, documentVersions, signingSessionId: signingSession.Id);
+                await CreateNextVersionAsync(
+                    document, documentVersions, id: signingSession.Id, signingSessionId: signingSession.Id);
 
             return await this.documentOrchestrationService.AddDocumentAsync(
                 newDocument, signedContent, cancellationToken);
@@ -123,14 +124,67 @@ namespace Signaryx.Core.Services.Coordinations.SigningCompletions
             return await this.signatureFieldOrchestrationService.CheckPdfSignaturesAsync(content, cancellationToken);
         }, cancellationToken);
 
+        public ValueTask<Document> RenewSignedDocumentAsync(
+            Guid tenantId,
+            Guid documentId,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(documentId, cancellationToken);
+
+            ValidateTenant(document, tenantId);
+            ValidateIsSigned(document);
+
+            List<Document> documentVersions =
+                await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.OriginalDocumentId, cancellationToken);
+
+            Document newestDocument =
+                FindNewestSignedDocument(documentVersions, document.SigningSessionId.Value);
+
+            // A repeated request finds the renewed document, instead of renewing the old one again.
+            if (newestDocument.Version > document.Version)
+            {
+                return newestDocument;
+            }
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(document, cancellationToken);
+
+            await using Stream renewedContent =
+                await this.signatureFieldOrchestrationService.RenewPdfSealAsync(content, cancellationToken);
+
+            Document newDocument =
+                await CreateNextVersionAsync(
+                    document,
+                    documentVersions,
+                    id: Guid.NewGuid(),
+                    signingSessionId: document.SigningSessionId.Value);
+
+            return await this.documentOrchestrationService.AddDocumentAsync(
+                newDocument, renewedContent, cancellationToken);
+        }, cancellationToken);
+
+        // Renewing the seal of a signed document adds another version for the same session.
+        private static Document FindNewestSignedDocument(List<Document> documentVersions, Guid signingSessionId)
+        {
+            return documentVersions
+                .Where(documentVersion => documentVersion.SigningSessionId == signingSessionId)
+                    .MaxBy(documentVersion => documentVersion.Version);
+        }
+
         private async ValueTask<Document> CreateNextVersionAsync(
             Document document,
             List<Document> documentVersions,
+            Guid id,
             Guid signingSessionId)
         {
             return new Document
             {
-                Id = signingSessionId,
+                Id = id,
                 TenantId = document.TenantId,
                 OriginalDocumentId = document.OriginalDocumentId,
                 Version = documentVersions.Max(documentVersion => documentVersion.Version) + 1,
