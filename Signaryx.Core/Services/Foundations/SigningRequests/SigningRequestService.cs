@@ -62,15 +62,18 @@ namespace Signaryx.Core.Services.Foundations.SigningRequests
                 tenantId, reference, cancellationToken);
         }, cancellationToken);
 
-        public async ValueTask<string> CancelSigningRequestAsync(
+        public ValueTask<string> CancelSigningRequestAsync(
             Guid tenantId,
             string reference,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
+            ValidateReference(tenantId, reference);
+
             await this.signingProviderBroker.CancelSigningRequestAsync(
                 tenantId, reference, cancellationToken);
 
             return reference;
-        }
+        }, cancellationToken);
     }
 }
