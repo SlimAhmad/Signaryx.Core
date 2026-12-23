@@ -60,5 +60,50 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.SigningCodes
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(DependencyExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyExceptionOnSendIfDependencyErrorOccursAndLogItAsync(
+            Xeption dependencyException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningAction someAction = CreateRandomSigningAction();
+
+            var expectedException =
+                new SigningCodeCoordinationDependencyException(
+                    message: "Signing code coordination dependency error occurred, contact support.",
+                    innerException: dependencyException.InnerException as Xeption);
+
+            this.signingSessionOrchestrationServiceMock.Setup(service =>
+                service.RetrieveSignerAsync(someAction, randomCancellationToken))
+                    .ThrowsAsync(dependencyException);
+
+            // when
+            ValueTask<DateTimeOffset> sendSigningCodeTask =
+                this.signingCodeCoordinationService.SendSigningCodeAsync(
+                    someAction, randomCancellationToken);
+
+            SigningCodeCoordinationDependencyException actualException =
+                await Assert.ThrowsAsync<SigningCodeCoordinationDependencyException>(
+                    sendSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingSessionOrchestrationServiceMock.Verify(service =>
+                service.RetrieveSignerAsync(someAction, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
