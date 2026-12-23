@@ -114,14 +114,17 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             };
         }
 
-        public async ValueTask<SigningSession> RefreshSigningSessionAsync(
+        public ValueTask<SigningSession> RefreshSigningSessionAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
         {
             SigningSession signingSession =
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     tenantId, signingSessionId, cancellationToken);
+
+            ValidateHasProvider(signingSession);
 
             if (signingSession.Status is SigningSessionStatus.Expired or SigningSessionStatus.Cancelled)
             {
@@ -160,7 +163,7 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
 
                 _ => signingSession
             };
-        }
+        }, cancellationToken);
 
         // Signed people come in the order in which they signed, because the session checks whose turn it is.
         private static IEnumerable<SignerReport> FindSigned(
