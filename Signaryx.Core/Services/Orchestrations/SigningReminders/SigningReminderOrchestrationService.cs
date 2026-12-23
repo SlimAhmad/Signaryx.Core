@@ -5,11 +5,14 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningReminders;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.Participants;
+using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Foundations.Participants;
 using Signaryx.Core.Services.Foundations.SigningReminders;
 using Signaryx.Core.Services.Foundations.SigningSessions;
@@ -38,10 +41,65 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<List<Participant>> RemindSignersAsync(
+        public async ValueTask<List<Participant>> RemindSignersAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await this.signingSessionService.RetrieveSigningSessionByIdAsync(
+                    signingSessionId, cancellationToken);
+
+            List<Participant> participants =
+                await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
+                    signingSession.Id, cancellationToken);
+
+            List<Participant> remindedParticipants = [];
+
+            foreach (Participant signer in FindSigners(participants))
+            {
+                // Recorded first: a reminder that fails to send is missed until the next day, never sent twice.
+                signer.RemindedDate =
+                    await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+                Participant remindedParticipant =
+                    await this.participantService.ModifyParticipantAsync(
+                        signer, cancellationToken);
+
+                await this.signingReminderService.SendSigningReminderAsync(
+                    CreateSigningReminder(signingSession, signer), cancellationToken);
+
+                remindedParticipants.Add(remindedParticipant);
+            }
+
+            return remindedParticipants;
+        }
+
+        // Everyone with the lowest order that is still pending can sign now.
+        private static List<Participant> FindSigners(List<Participant> participants)
+        {
+            List<Participant> pendingParticipants =
+                participants.Where(participant => participant.Status == ParticipantStatus.Pending)
+                    .ToList();
+
+            return pendingParticipants.Where(participant =>
+                participant.SigningOrder == pendingParticipants.Min(pending => pending.SigningOrder))
+                    .ToList();
+        }
+
+        private static SigningReminder CreateSigningReminder(
+            SigningSession signingSession,
+            Participant participant)
+        {
+            return new SigningReminder
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ParticipantId = participant.Id,
+                Name = participant.Name,
+                Email = participant.Email,
+                ExpirationDate = signingSession.ExpirationDate
+            };
+        }
     }
 }
