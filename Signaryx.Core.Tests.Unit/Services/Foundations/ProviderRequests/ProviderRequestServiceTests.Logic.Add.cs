@@ -44,10 +44,15 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
             // then
             actualProviderRequest.Should().BeEquivalentTo(expectedProviderRequest);
 
+            this.dateTimeBrokerMock.Verify(broker =>
+                broker.GetCurrentDateTimeOffsetAsync(),
+                    Times.Once);
+
             this.storageBrokerMock.Verify(broker =>
                 broker.InsertProviderRequestAsync(inputProviderRequest, randomCancellationToken),
                     Times.Once);
 
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
             this.storageBrokerMock.VerifyNoOtherCalls();
             this.loggingBrokerMock.VerifyNoOtherCalls();
         }

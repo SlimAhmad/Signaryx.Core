@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 
@@ -11,7 +12,7 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
 {
     internal partial class ProviderRequestService
     {
-        private static void ValidateProviderRequestOnAdd(ProviderRequest providerRequest)
+        private async ValueTask ValidateProviderRequestOnAddAsync(ProviderRequest providerRequest)
         {
             ValidateProviderRequestIsNotNull(providerRequest);
 
@@ -29,6 +30,10 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
                 Parameter: nameof(ProviderRequest.Reference)),
                 (Rule: IsNotSame(providerRequest.UpdatedDate, providerRequest.CreatedDate),
                 Parameter: nameof(ProviderRequest.UpdatedDate)));
+
+            Validate(
+                (Rule: await IsNotRecentAsync(providerRequest.CreatedDate),
+                Parameter: nameof(ProviderRequest.CreatedDate)));
         }
 
         private static void ValidateProviderRequestIsNotNull(ProviderRequest providerRequest)
@@ -75,6 +80,20 @@ namespace Signaryx.Core.Services.Foundations.ProviderRequests
             Condition = updatedDate != createdDate,
             Message = $"Must be the same as {nameof(ProviderRequest.CreatedDate)}"
         };
+
+        private async ValueTask<dynamic> IsNotRecentAsync(DateTimeOffset date)
+        {
+            DateTimeOffset currentDateTime =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            TimeSpan timeDifference = (currentDateTime - date).Duration();
+
+            return new
+            {
+                Condition = timeDifference > TimeSpan.FromSeconds(60),
+                Message = "Date is not recent"
+            };
+        }
 
         private static void Validate(params (dynamic Rule, string Parameter)[] validations)
         {
