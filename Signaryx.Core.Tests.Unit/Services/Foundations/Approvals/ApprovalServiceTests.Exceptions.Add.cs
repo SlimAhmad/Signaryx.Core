@@ -155,7 +155,9 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.Approvals
             var duplicateKeyWithUniqueIndexException =
                 new DuplicateKeyWithUniqueIndexException(GetRandomString());
 
-            duplicateKeyWithUniqueIndexException.Data.Add("ErrorCode", new List<string> { "DuplicateKeyWithUniqueIndexException" });
+            duplicateKeyWithUniqueIndexException.Data.Add(
+                "ErrorCode",
+                new List<string> { "DuplicateKeyWithUniqueIndexException" });
 
             var alreadyExistsApprovalException =
                 new AlreadyExistsApprovalException(
