@@ -4,7 +4,9 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
 
@@ -28,6 +30,38 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
 
         private static void ValidateOriginalDocumentId(Guid originalDocumentId) =>
             Validate((Rule: IsInvalid(originalDocumentId), Parameter: nameof(Document.OriginalDocumentId)));
+
+        // A document of another tenant answers the same as a missing one, so its existence stays private.
+        private static void ValidateOriginalDocumentIsFound(Document document, List<Document> documentVersions)
+        {
+            Validate(
+                (Rule: IsNotFound(document.TenantId, documentVersions),
+                Parameter: nameof(Document.OriginalDocumentId)));
+        }
+
+        private static dynamic IsNotFound(Guid tenantId, List<Document> documentVersions) => new
+        {
+            Condition =
+                documentVersions.Count == 0
+                || documentVersions.Any(documentVersion => documentVersion.TenantId != tenantId),
+
+            Message = "Document was not found"
+        };
+
+        // A gap could use up the highest version and block every later one.
+        private static void ValidateVersionIsNext(Document document, List<Document> documentVersions)
+        {
+            int nextVersion =
+                documentVersions.Max(documentVersion => documentVersion.Version) + 1;
+
+            Validate((Rule: IsNotNext(document.Version, nextVersion), Parameter: nameof(Document.Version)));
+        }
+
+        private static dynamic IsNotNext(int version, int nextVersion) => new
+        {
+            Condition = version != nextVersion,
+            Message = $"Must be {nextVersion}"
+        };
 
         private static void ValidateDocumentIsNotNull(Document document)
         {

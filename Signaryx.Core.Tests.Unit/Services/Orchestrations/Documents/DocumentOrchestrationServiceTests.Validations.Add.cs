@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -159,6 +160,136 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
             this.hashServiceMock.Verify(service =>
                 service.GenerateHashAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()),
                     Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentOrchestrationValidationException))),
+                        Times.Once);
+
+            this.hashServiceMock.VerifyNoOtherCalls();
+            this.fileServiceMock.VerifyNoOtherCalls();
+            this.documentServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ShouldThrowValidationExceptionOnAddIfOriginalDocumentIsNotFoundAndLogItAsync(
+            bool belongsToAnotherTenant)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            Document originalDocument = CreateRandomDocument();
+            Document invalidDocument = CreateNextVersion(originalDocument);
+            invalidDocument.TenantId = Guid.NewGuid();
+
+            // Both cases answer the same, so nobody learns which documents another tenant has.
+            List<Document> retrievedDocuments =
+                belongsToAnotherTenant ? [originalDocument] : [];
+
+            var invalidDocumentOrchestrationException =
+                new InvalidDocumentOrchestrationException(
+                    message: "Document is invalid, fix the errors and try again.");
+
+            invalidDocumentOrchestrationException.AddData(
+                key: nameof(Document.OriginalDocumentId),
+                values: "Document was not found");
+
+            var expectedDocumentOrchestrationValidationException =
+                new DocumentOrchestrationValidationException(
+                    message: "Document orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidDocumentOrchestrationException);
+
+            this.documentServiceMock.Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    invalidDocument.OriginalDocumentId, randomCancellationToken))
+                        .ReturnsAsync(retrievedDocuments);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentOrchestrationService.AddDocumentAsync(
+                    invalidDocument, someContent, randomCancellationToken);
+
+            DocumentOrchestrationValidationException actualDocumentOrchestrationValidationException =
+                await Assert.ThrowsAsync<DocumentOrchestrationValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentOrchestrationValidationException.Should()
+                .BeEquivalentTo(expectedDocumentOrchestrationValidationException);
+
+            this.documentServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    invalidDocument.OriginalDocumentId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedDocumentOrchestrationValidationException))),
+                        Times.Once);
+
+            this.hashServiceMock.VerifyNoOtherCalls();
+            this.fileServiceMock.VerifyNoOtherCalls();
+            this.documentServiceMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Theory]
+        [InlineData(2)]
+        [InlineData(4)]
+        [InlineData(int.MaxValue)]
+        public async Task ShouldThrowValidationExceptionOnAddIfVersionIsNotNextAndLogItAsync(
+            int invalidVersion)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Stream someContent = CreateRandomStream();
+            Document originalDocument = CreateRandomDocument();
+            Document invalidDocument = CreateNextVersion(originalDocument);
+            invalidDocument.Version = invalidVersion;
+            List<Document> retrievedDocuments = [originalDocument, CreateNextVersion(originalDocument)];
+
+            var invalidDocumentOrchestrationException =
+                new InvalidDocumentOrchestrationException(
+                    message: "Document is invalid, fix the errors and try again.");
+
+            invalidDocumentOrchestrationException.AddData(
+                key: nameof(Document.Version),
+                values: "Must be 3");
+
+            var expectedDocumentOrchestrationValidationException =
+                new DocumentOrchestrationValidationException(
+                    message: "Document orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidDocumentOrchestrationException);
+
+            this.documentServiceMock.Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    invalidDocument.OriginalDocumentId, randomCancellationToken))
+                        .ReturnsAsync(retrievedDocuments);
+
+            // when
+            ValueTask<Document> addDocumentTask =
+                this.documentOrchestrationService.AddDocumentAsync(
+                    invalidDocument, someContent, randomCancellationToken);
+
+            DocumentOrchestrationValidationException actualDocumentOrchestrationValidationException =
+                await Assert.ThrowsAsync<DocumentOrchestrationValidationException>(
+                    addDocumentTask.AsTask);
+
+            // then
+            actualDocumentOrchestrationValidationException.Should()
+                .BeEquivalentTo(expectedDocumentOrchestrationValidationException);
+
+            this.documentServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    invalidDocument.OriginalDocumentId, randomCancellationToken),
+                        Times.Once);
 
             this.loggingBrokerMock.Verify(broker =>
                 broker.LogErrorAsync(It.Is(SameExceptionAs(
