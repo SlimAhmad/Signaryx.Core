@@ -50,13 +50,21 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
                 await this.signingSessionService.RetrieveSigningSessionByIdAsync(
                     signingSessionId, cancellationToken);
 
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
             List<Participant> participants =
                 await this.participantService.RetrieveParticipantsBySigningSessionIdAsync(
                     signingSession.Id, cancellationToken);
 
+            List<Participant> waitingSigners =
+                FindSigners(participants).Where(signer =>
+                    HasWaitedLongEnough(signer, signingSession, participants, currentDate))
+                        .ToList();
+
             List<Participant> remindedParticipants = [];
 
-            foreach (Participant signer in FindSigners(participants))
+            foreach (Participant signer in waitingSigners)
             {
                 // Recorded first: a reminder that fails to send is missed until the next day, never sent twice.
                 signer.RemindedDate =
@@ -85,6 +93,24 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             return pendingParticipants.Where(participant =>
                 participant.SigningOrder == pendingParticipants.Min(pending => pending.SigningOrder))
                     .ToList();
+        }
+
+        // A little less than a day, so a job that runs at the same time every day never skips one.
+        private static bool HasWaitedLongEnough(
+            Participant signer,
+            SigningSession signingSession,
+            List<Participant> participants,
+            DateTimeOffset currentDate)
+        {
+            DateTimeOffset lastDate =
+                participants.Where(participant => participant.SigningOrder < signer.SigningOrder)
+                    .Select(participant => participant.CompletedDate)
+                        .Append(signer.RemindedDate)
+                            .Append(signingSession.UpdatedDate)
+                                .Max()
+                                    .Value;
+
+            return lastDate <= currentDate.AddHours(-23);
         }
 
         private static SigningReminder CreateSigningReminder(
