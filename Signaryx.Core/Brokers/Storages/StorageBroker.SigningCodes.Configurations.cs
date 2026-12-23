@@ -31,7 +31,10 @@ namespace Signaryx.Core.Brokers.Storages
                 .IsConcurrencyToken();
 
             model.HasIndex(signingCode => signingCode.TenantId);
-            model.HasIndex(signingCode => signingCode.ParticipantId);
+
+            // Requests that arrive at the same moment cannot get around the limits on sending.
+            model.HasIndex(signingCode => new { signingCode.ParticipantId, signingCode.SendNumber })
+                .IsUnique();
         }
     }
 }

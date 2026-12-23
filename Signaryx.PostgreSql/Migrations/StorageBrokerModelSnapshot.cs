@@ -404,6 +404,9 @@ namespace Signaryx.PostgreSql.Migrations
                     b.Property<Guid>("ParticipantId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("SendNumber")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("SigningSessionId")
                         .HasColumnType("uuid");
 
@@ -418,9 +421,10 @@ namespace Signaryx.PostgreSql.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ParticipantId");
-
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("ParticipantId", "SendNumber")
+                        .IsUnique();
 
                     b.ToTable("SigningCodes", (string)null);
                 });
