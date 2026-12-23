@@ -38,9 +38,9 @@ namespace Signaryx.Core.Brokers.Storages
             model.HasIndex(document => new { document.OriginalDocumentId, document.Version })
                 .IsUnique();
 
-            // A signing session has one signed document.
-            model.HasIndex(document => document.SigningSessionId)
-                .IsUnique();
+            // Not unique, because renewing the seal of a signed document adds another version for the same session.
+            // The first one is stored under the session's id, so it can't be stored twice.
+            model.HasIndex(document => document.SigningSessionId);
         }
     }
 }
