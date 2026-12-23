@@ -123,6 +123,11 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     tenantId, signingSessionId, cancellationToken);
 
+            if (signingSession.Status is SigningSessionStatus.Expired or SigningSessionStatus.Cancelled)
+            {
+                return signingSession;
+            }
+
             SigningReport signingReport =
                 await this.providerRequestOrchestrationService.RetrieveSigningReportAsync(
                     signingSession.Id, cancellationToken);
