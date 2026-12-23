@@ -204,5 +204,25 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.ProviderSignings
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowOperationCanceledExceptionOnSendIfAlreadyCanceledAsync()
+        {
+            // given
+            var canceledToken = new CancellationToken(canceled: true);
+            var someAction = new SigningAction();
+            someAction.TenantId = Guid.NewGuid();
+
+            // when
+            ValueTask<SigningSession> sendSigningSessionTask =
+                this.providerSigningCoordinationService.SendSigningSessionAsync(
+                    someAction, canceledToken);
+
+            // then
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                sendSigningSessionTask.AsTask);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
