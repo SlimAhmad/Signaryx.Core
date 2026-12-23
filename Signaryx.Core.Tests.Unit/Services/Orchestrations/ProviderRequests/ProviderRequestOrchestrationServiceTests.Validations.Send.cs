@@ -56,5 +56,59 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnSendIfProviderIsDifferentAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someProviderName = GetRandomString();
+            var someContent = new MemoryStream();
+            string otherProviderName = GetRandomString();
+            var someSigningRequest = new SigningRequest();
+
+            var invalidProviderRequestOrchestrationException =
+                new InvalidProviderRequestOrchestrationException(
+                    message: "Provider request is invalid, fix the errors and try again.");
+
+            invalidProviderRequestOrchestrationException.AddData(
+                key: nameof(ProviderRequest.ProviderName),
+                values: $"Provider {someProviderName} is not set up");
+
+            var expectedException =
+                new ProviderRequestOrchestrationValidationException(
+                    message: "Provider request orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidProviderRequestOrchestrationException);
+
+            this.signingRequestServiceMock.Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ReturnsAsync(otherProviderName);
+
+            // when
+            ValueTask<ProviderRequest> sendSigningRequestTask =
+                this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    someProviderName, someSigningRequest, someContent, randomCancellationToken);
+
+            ProviderRequestOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<ProviderRequestOrchestrationValidationException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
