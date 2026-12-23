@@ -14,7 +14,10 @@ using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
 using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests.Exceptions;
 using Signaryx.Core.Models.Services.Foundations.SignatureFields;
+using Signaryx.Core.Models.Services.Foundations.SignatureFields.Exceptions;
+using Signaryx.Core.Models.Services.Foundations.SigningRequests.Exceptions;
 using Signaryx.Core.Services.Foundations.ProviderRequests;
 using Signaryx.Core.Services.Foundations.SignatureFields;
 using Signaryx.Core.Services.Foundations.SigningRequests;
@@ -146,6 +149,38 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
             }
 
             return filledSigningRequest;
+        }
+
+        public static TheoryData<Xeption> DependencyValidationExceptions()
+        {
+            var innerException = new Xeption(message: GetRandomString());
+
+            return new TheoryData<Xeption>
+            {
+                new ProviderRequestValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new ProviderRequestDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SignatureFieldDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningRequestValidationException(
+                    message: GetRandomString(),
+                    innerException),
+
+                new SigningRequestDependencyValidationException(
+                    message: GetRandomString(),
+                    innerException)
+            };
         }
     }
 }

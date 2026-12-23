@@ -1,0 +1,67 @@
+// ---------------------------------------------------------------
+// Copyright (c) 2026 SlimAhmad
+// Licensed under the MIT License
+// ---------------------------------------------------------------
+
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using FluentAssertions;
+using Moq;
+using Signaryx.Abstractions.SigningProviders;
+using Signaryx.Core.Models.Services.Foundations.ProviderRequests;
+using Signaryx.Core.Models.Services.Orchestrations.ProviderRequests.Exceptions;
+using Xeptions;
+
+namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.ProviderRequests
+{
+    public partial class ProviderRequestOrchestrationServiceTests
+    {
+        [Theory]
+        [MemberData(nameof(DependencyValidationExceptions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowDependencyValidationExceptionOnSendIfDependencyIsInvalidAndLogItAsync(
+            Xeption dependencyValidationException)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            string someProviderName = GetRandomString();
+            var someSigningRequest = new SigningRequest();
+            var someContent = new MemoryStream();
+
+            var expectedException =
+                new ProviderRequestOrchestrationDependencyValidationException(
+                    message: "Provider request orchestration dependency validation error occurred, fix the errors and try again.",
+                    innerException: dependencyValidationException.InnerException as Xeption);
+
+            this.signingRequestServiceMock.Setup(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken))
+                    .ThrowsAsync(dependencyValidationException);
+
+            // when
+            ValueTask<ProviderRequest> sendSigningRequestTask =
+                this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                    someProviderName, someSigningRequest, someContent, randomCancellationToken);
+
+            ProviderRequestOrchestrationDependencyValidationException actualException =
+                await Assert.ThrowsAsync<ProviderRequestOrchestrationDependencyValidationException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingRequestServiceMock.Verify(service =>
+                service.RetrieveProviderNameAsync(randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+    }
+}
