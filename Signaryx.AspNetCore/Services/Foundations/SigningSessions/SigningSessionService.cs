@@ -103,6 +103,17 @@ namespace Signaryx.AspNetCore.Services.Foundations.SigningSessions
             Guid signingSessionId,
             Guid participantId,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Validate(
+                (Rule: IsInvalid(tenantId), Parameter: nameof(tenantId)),
+                (Rule: IsInvalid(signingSessionId), Parameter: nameof(signingSessionId)),
+                (Rule: IsInvalid(participantId), Parameter: nameof(participantId)));
+
+            return await this.signaryxBroker.RetrieveSigningPageAsync(
+                tenantId, signingSessionId, participantId, cancellationToken);
+        }, cancellationToken);
     }
 }
