@@ -319,6 +319,8 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     tenantId, signingSessionId, cancellationToken);
 
+            ValidateIsAtProvider(signingSession);
+
             return await this.providerRequestOrchestrationService.RetrieveSigningPageAsync(
                 signingSession.Id, participantId, cancellationToken);
         }, cancellationToken);
