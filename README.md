@@ -341,8 +341,8 @@ DocuSeal can email the signers and collect their signatures on its own pages. Yo
 DocuSeal server. DocuSeal charges for its production API, so check
 [its prices](https://www.docuseal.com/pricing) first.
 
-> Sending, tracking, declining, cancelling and downloading were tried with a test account on docuseal.com. Webhooks were
-> only tested against a stand-in server, so try them with your own account before relying on them.
+> Sending, tracking, declining, cancelling and downloading were tried with a test account on docuseal.com. So were
+> webhooks, for a document that one person signed. Webhooks about declining were only tested against a stand-in server.
 
 Reference `Signaryx.DocuSeal` and give your API key to the client:
 
@@ -400,6 +400,8 @@ Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocu
 - `RetrieveSigningPageAsync` finds the page on which one participant signs, so that an app can open it. If your account
   has its own domain for signing pages, set `SigningAddress` on `DocuSealAccount`.
 - `updatedSession` is null when the message is about something that Signaryx did not send.
+- DocuSeal's first message can arrive before `SendSigningSessionAsync` has finished, and is then refused. Answer it with
+  an error status, such as 400, so that DocuSeal sends it again.
 - `RefreshSigningSessionAsync` asks DocuSeal for the latest state. Call it from your daily job, in case a message
   is lost.
 - `CancelSigningSessionAsync` on `ProviderSignings` cancels the request at DocuSeal too.
@@ -676,11 +678,22 @@ which needs no account:
 cloudflared tunnel --url http://localhost:5090
 ```
 
+Or use [ngrok](https://ngrok.com/download) with your own ngrok account:
+
+```
+ngrok http 5090
+```
+
 1. In DocuSeal's webhook settings, add
    `https://<the address it prints>/api/v1/tenants/6f0a3c52-5a0c-4b8e-9d0e-2f3b7c1d4e5f/docuseal-webhooks`. The id is the
    sample's only tenant. Choose the `form` and `submission` events.
-2. Copy the webhook's signing secret into `Parameters:docuseal-webhook-secret`, and start the API again.
+2. Open the webhook's **Security** settings and copy the signing secret from the **HMAC** tab. It starts with `whsec_`.
+   The **Secret** tab is for a header of your own, which the API doesn't use. Save the signing secret in
+   `Parameters:docuseal-webhook-secret`, and start the API again.
 3. Send a PDF and sign it. `GET /api/v1/signings/{id}` then shows `Completed`, without a call to `/status`.
+
+DocuSeal's first message can arrive before the API has finished sending the PDF. The API then answers 400, and DocuSeal
+sends the message again later.
 
 The API refuses a webhook that is not signed with that secret. The address is public while the tunnel runs, so stop the
 tunnel when you finish.
