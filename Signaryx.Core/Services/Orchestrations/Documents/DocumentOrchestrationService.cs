@@ -49,6 +49,8 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 List<Document> documentVersions =
                     await this.documentService.RetrieveDocumentsByOriginalDocumentIdAsync(
                         document.OriginalDocumentId, cancellationToken);
+
+                ValidateOriginalDocumentIsFound(document, documentVersions);
             }
 
             string hash =

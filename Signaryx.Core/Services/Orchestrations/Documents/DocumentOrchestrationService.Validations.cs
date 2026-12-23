@@ -4,7 +4,9 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Signaryx.Core.Models.Services.Foundations.Documents;
 using Signaryx.Core.Models.Services.Orchestrations.Documents.Exceptions;
 
@@ -28,6 +30,23 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
 
         private static void ValidateOriginalDocumentId(Guid originalDocumentId) =>
             Validate((Rule: IsInvalid(originalDocumentId), Parameter: nameof(Document.OriginalDocumentId)));
+
+        // A document of another tenant answers the same as a missing one, so its existence stays private.
+        private static void ValidateOriginalDocumentIsFound(Document document, List<Document> documentVersions)
+        {
+            Validate(
+                (Rule: IsNotFound(document.TenantId, documentVersions),
+                Parameter: nameof(Document.OriginalDocumentId)));
+        }
+
+        private static dynamic IsNotFound(Guid tenantId, List<Document> documentVersions) => new
+        {
+            Condition =
+                documentVersions.Count == 0
+                || documentVersions.Any(documentVersion => documentVersion.TenantId != tenantId),
+
+            Message = "Document was not found"
+        };
 
         private static void ValidateDocumentIsNotNull(Document document)
         {
