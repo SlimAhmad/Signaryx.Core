@@ -246,10 +246,50 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 signingAction, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<Document> CreateSignedDocumentAsync(
+        public async ValueTask<Document> CreateSignedDocumentAsync(
             Guid tenantId,
             Guid signingSessionId,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    tenantId, signingSessionId, cancellationToken);
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            List<Document> documentVersions =
+                await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.OriginalDocumentId, cancellationToken);
+
+            // Stored as it came: the vendor sealed it, and any change would break that seal.
+            await using Stream signedContent =
+                await this.providerRequestOrchestrationService.RetrieveSignedDocumentAsync(
+                    signingSession.Id, cancellationToken);
+
+            Document newDocument =
+                await CreateNextVersionAsync(document, documentVersions, signedDocumentId: signingSession.Id);
+
+            return await this.documentOrchestrationService.AddDocumentAsync(
+                newDocument, signedContent, cancellationToken);
+        }
+
+        private async ValueTask<Document> CreateNextVersionAsync(
+            Document document,
+            List<Document> documentVersions,
+            Guid signedDocumentId)
+        {
+            return new Document
+            {
+                Id = signedDocumentId,
+                TenantId = document.TenantId,
+                OriginalDocumentId = document.OriginalDocumentId,
+                Version = documentVersions.Max(documentVersion => documentVersion.Version) + 1,
+                Name = document.Name,
+                ContentType = document.ContentType,
+                CreatedDate = await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync()
+            };
+        }
     }
 }
