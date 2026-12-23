@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -92,6 +93,57 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.ProviderRequests
             invalidProviderRequestException.AddData(
                 key: nameof(ProviderRequest.CreatedDate),
                 values: "Required");
+
+            var expectedProviderRequestValidationException =
+                new ProviderRequestValidationException(
+                    message: "Provider request validation error occurred, fix the errors and try again.",
+                    innerException: invalidProviderRequestException);
+
+            // when
+            ValueTask<ProviderRequest> addProviderRequestTask =
+                this.providerRequestService.AddProviderRequestAsync(
+                    invalidProviderRequest, randomCancellationToken);
+
+            ProviderRequestValidationException actualProviderRequestValidationException =
+                await Assert.ThrowsAsync<ProviderRequestValidationException>(
+                    addProviderRequestTask.AsTask);
+
+            // then
+            actualProviderRequestValidationException.Should()
+                .BeEquivalentTo(expectedProviderRequestValidationException);
+
+            this.storageBrokerMock.Verify(broker =>
+                broker.InsertProviderRequestAsync(
+                    It.IsAny<ProviderRequest>(), It.IsAny<CancellationToken>()),
+                        Times.Never);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedProviderRequestValidationException))),
+                        Times.Once);
+
+            this.dateTimeBrokerMock.VerifyNoOtherCalls();
+            this.storageBrokerMock.VerifyNoOtherCalls();
+            this.loggingBrokerMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowValidationExceptionOnAddIfProviderNameIsTooLongAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            ProviderRequest invalidProviderRequest = CreateRandomProviderRequest(GetRandomDateTimeOffset());
+            invalidProviderRequest.ProviderName = GetRandomStringWithLengthOf(101);
+
+            var invalidProviderRequestException =
+                new InvalidProviderRequestException(
+                    message: "Provider request is invalid, fix the errors and try again.");
+
+            invalidProviderRequestException.AddData(
+                key: nameof(ProviderRequest.ProviderName),
+                values: "Must be 100 characters or fewer");
 
             var expectedProviderRequestValidationException =
                 new ProviderRequestValidationException(
