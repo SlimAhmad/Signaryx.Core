@@ -20,6 +20,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Seal the signed PDF with your certificate and a trusted timestamp, so that any later change is detected, and
   check the certificate signatures in a PDF.
 - Let DocuSeal collect the signatures instead, with your own DocuSeal account.
+- Let people sign over HTTP through ready-made ASP.NET Core endpoints, with a link that expires.
 
 ## Use it
 
@@ -352,6 +353,63 @@ Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocu
 - Use separate DocuSeal accounts for testing and production. A message about a session that the database doesn't have
   is refused, and DocuSeal keeps repeating it.
 
+### Let people sign over HTTP
+
+`Signaryx.AspNetCore` adds the endpoints that a signing page or app calls. Register them next to your
+`ISignaryxClient`:
+
+```csharp
+builder.Services.AddSingleton<ISignaryxClient>(signaryxClient);
+builder.Services.AddSignaryxEndpoints();
+
+WebApplication app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+```
+
+Each signer needs a signer token. Create one with `ISignerTokenService` for each participant of a session that has
+started, and put it in the link that you send to that person:
+
+```csharp
+string signerToken = await signerTokenService.AddSignerTokenAsync(
+    new Signer
+    {
+        TenantId = tenantId,
+        SigningSessionId = signingSession.Id,
+        ParticipantId = participant.Id
+    },
+    expirationDate: DateTimeOffset.UtcNow.AddDays(14),
+    cancellationToken);
+
+string signingLink = $"https://app.example.com/sign#{signerToken}";
+```
+
+The part after `#` stays in the browser, so the token is not written to web server logs. Your page sends it with every
+request as `Authorization: Bearer <signer token>`.
+
+| Request | Purpose | Body |
+|---|---|---|
+| `GET api/signaryx/v1/signings/current` | What the signer sees: the document's name, whose turn it is and the status | |
+| `GET api/signaryx/v1/signings/current/document` | The PDF. Once everyone has signed, the signed PDF | |
+| `POST api/signaryx/v1/signings/current/codes` | Sends a one-time code | |
+| `POST api/signaryx/v1/signings/current/confirmations` | Confirms the code | `{ "code": "123456" }` |
+| `POST api/signaryx/v1/signings/current/signatures` | Signs | `{ "image": "<PNG or JPEG in Base64>" }` |
+| `POST api/signaryx/v1/signings/current/declines` | Declines | `{ "reason": "..." }` |
+| `POST api/signaryx/v1/tenants/{tenantId}/signing-webhooks` | Receives a signing vendor's webhooks | The vendor's message |
+
+A refused request gets 400, 404, 409 or 423, a missing or expired token gets 401, and a failure gets 500.
+
+- **Whoever has the link is treated as the signer**, and can open the document. Set `RequiresCode` on the participant to
+  ask for a one-time code before signing. The code does not protect reading the document.
+- **A token can't be withdrawn** before it expires. Cancelling the session stops both signing and reading.
+- **Keep the keys that protect the tokens.** They come from ASP.NET Core Data Protection. Store them where every server
+  can read them and where they survive a restart, or all links stop working.
+- **Name your own default sign-in scheme**, as in `AddAuthentication("Cookies")`. ASP.NET Core picks one by itself only
+  while there is a single scheme, and this package adds another.
+- **Limit requests** for each address, for example with ASP.NET Core's rate limiter.
+- **For DocuSeal sessions** the endpoints show the status and the document. The person signs on DocuSeal's own page.
+
 ### What your application must do
 
 Before calling Signaryx, your application must:
@@ -475,12 +533,14 @@ tunnel when you finish.
 | Project | Purpose |
 |---|---|
 | `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers, code senders and reminder senders |
+| `Signaryx.AspNetCore` | HTTP endpoints for signers and for signing vendors |
 | `Signaryx.Core` | Brokers, services and clients |
 | `Signaryx.DocuSeal` | Collects signatures through DocuSeal |
 | `Signaryx.FileSystem` | Stores document files in a local folder |
 | `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
+| `Signaryx.AspNetCore.Tests.Unit` | Unit tests for the HTTP endpoints and their services |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases the acceptance tests need |
