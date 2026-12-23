@@ -54,6 +54,8 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
                 await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
                     signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
 
+            ValidateHasProvider(signingSession);
+
             Document document =
                 await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
                     signingSession.DocumentId, cancellationToken);
