@@ -3,12 +3,16 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Signaryx.Abstractions.SigningProviders;
 using Signaryx.Core.Brokers.DateTimes;
 using Signaryx.Core.Brokers.Loggings;
+using Signaryx.Core.Models.Services.Foundations.Documents;
+using Signaryx.Core.Models.Services.Foundations.Participants;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Core.Models.Services.Orchestrations.SigningSessions;
 using Signaryx.Core.Services.Orchestrations.Documents;
@@ -39,9 +43,66 @@ namespace Signaryx.Core.Services.Coordinations.ProviderSignings
             this.loggingBroker = loggingBroker;
         }
 
-        public ValueTask<SigningSession> SendSigningSessionAsync(
+        public async ValueTask<SigningSession> SendSigningSessionAsync(
             SigningAction signingAction,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            SigningSession signingSession =
+                await this.signingSessionOrchestrationService.RetrieveSigningSessionByIdAsync(
+                    signingAction.TenantId, signingAction.SigningSessionId, cancellationToken);
+
+            Document document =
+                await this.documentOrchestrationService.RetrieveDocumentByIdAsync(
+                    signingSession.DocumentId, cancellationToken);
+
+            List<Participant> participants =
+                await this.signingSessionOrchestrationService.RetrieveParticipantsAsync(
+                    signingSession.TenantId, signingSession.Id, cancellationToken);
+
+            await using Stream content =
+                await this.documentOrchestrationService.RetrieveDocumentContentAsync(
+                    document, cancellationToken);
+
+            signingAction.ProviderName = signingSession.ProviderName;
+
+            // Started first, because that checks that the session is complete and still open. Sending can be repeated.
+            SigningSession startedSigningSession =
+                await this.signingSessionOrchestrationService.StartSigningSessionAsync(
+                    signingAction, cancellationToken);
+
+            await this.providerRequestOrchestrationService.SendSigningRequestAsync(
+                signingSession.ProviderName,
+                CreateSigningRequest(signingSession, document, participants),
+                content,
+                cancellationToken);
+
+            return startedSigningSession;
+        }
+
+        private static SigningRequest CreateSigningRequest(
+            SigningSession signingSession,
+            Document document,
+            List<Participant> participants)
+        {
+            return new SigningRequest
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                DocumentName = document.Name,
+                ExpirationDate = signingSession.ExpirationDate,
+                Signers = participants.Select(CreateSigner).ToList()
+            };
+        }
+
+        private static SigningRequestSigner CreateSigner(Participant participant)
+        {
+            return new SigningRequestSigner
+            {
+                ParticipantId = participant.Id,
+                Name = participant.Name,
+                Email = participant.Email,
+                SigningOrder = participant.SigningOrder
+            };
+        }
     }
 }
