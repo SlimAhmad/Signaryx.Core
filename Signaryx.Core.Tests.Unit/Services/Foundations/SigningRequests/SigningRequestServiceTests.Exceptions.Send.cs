@@ -3,6 +3,7 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -102,6 +103,62 @@ namespace Signaryx.Core.Tests.Unit.Services.Foundations.SigningRequests
                 broker.SendSigningRequestAsync(
                     someSigningRequest, someContent, randomCancellationToken))
                     .ThrowsAsync(signingProviderDependencyException);
+
+            // when
+            ValueTask<string> sendSigningRequestTask =
+                this.signingRequestService.SendSigningRequestAsync(
+                    someSigningRequest, someContent, randomCancellationToken);
+
+            SigningRequestDependencyException actualException =
+                await Assert.ThrowsAsync<SigningRequestDependencyException>(
+                    sendSigningRequestTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.signingProviderBrokerMock.Verify(broker =>
+                broker.SendSigningRequestAsync(
+                    someSigningRequest, someContent, randomCancellationToken),
+                    Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task ShouldThrowDependencyExceptionOnSendIfTimeoutOccursAndLogItAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            SigningRequest someSigningRequest = CreateRandomSigningRequest();
+            var someContent = new MemoryStream();
+            var operationCanceledException = new OperationCanceledException();
+
+            var timeoutException =
+                new TimeoutException("The dependency operation timed out.");
+
+            var timeoutSigningRequestException =
+                new TimeoutSigningRequestException(
+                    message: "Failed signing request timeout error occurred, contact support.",
+                    innerException: timeoutException,
+                    data: timeoutException.Data);
+
+            var expectedException =
+                new SigningRequestDependencyException(
+                    message: "Signing request dependency error occurred, contact support.",
+                    innerException: timeoutSigningRequestException);
+
+            this.signingProviderBrokerMock.Setup(broker =>
+                broker.SendSigningRequestAsync(
+                    someSigningRequest, someContent, randomCancellationToken))
+                    .ThrowsAsync(operationCanceledException);
 
             // when
             ValueTask<string> sendSigningRequestTask =
