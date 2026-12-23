@@ -11,7 +11,10 @@ namespace Signaryx.Core.Models.Services.Orchestrations.ProviderRequests.Exceptio
 {
     public class FailedProviderRequestOrchestrationServiceException : Xeption
     {
-        public FailedProviderRequestOrchestrationServiceException(string message, Exception innerException, IDictionary data)
+        public FailedProviderRequestOrchestrationServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }

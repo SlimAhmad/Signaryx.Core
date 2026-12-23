@@ -40,7 +40,8 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             }
             catch (ProviderRequestDependencyValidationException providerRequestDependencyValidationException)
             {
-                throw await CreateAndLogDependencyValidationExceptionAsync(providerRequestDependencyValidationException);
+                throw await CreateAndLogDependencyValidationExceptionAsync(
+                    providerRequestDependencyValidationException);
             }
             catch (SignatureFieldValidationException signatureFieldValidationException)
             {
@@ -118,7 +119,8 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
         {
             var providerRequestOrchestrationDependencyValidationException =
                 new ProviderRequestOrchestrationDependencyValidationException(
-                    message: "Provider request orchestration dependency validation error occurred, fix the errors and try again.",
+                    message: "Provider request orchestration dependency validation error occurred, "
+                        + "fix the errors and try again.",
                     innerException: exception.InnerException as Xeption);
 
             await this.loggingBroker.LogErrorAsync(providerRequestOrchestrationDependencyValidationException);
