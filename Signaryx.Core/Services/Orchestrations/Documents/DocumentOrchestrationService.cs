@@ -51,6 +51,7 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                         document.OriginalDocumentId, cancellationToken);
 
                 ValidateOriginalDocumentIsFound(document, documentVersions);
+                ValidateVersionIsNext(document, documentVersions);
             }
 
             string hash =

@@ -48,6 +48,21 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             Message = "Document was not found"
         };
 
+        // A gap could use up the highest version and block every later one.
+        private static void ValidateVersionIsNext(Document document, List<Document> documentVersions)
+        {
+            int nextVersion =
+                documentVersions.Max(documentVersion => documentVersion.Version) + 1;
+
+            Validate((Rule: IsNotNext(document.Version, nextVersion), Parameter: nameof(Document.Version)));
+        }
+
+        private static dynamic IsNotNext(int version, int nextVersion) => new
+        {
+            Condition = version != nextVersion,
+            Message = $"Must be {nextVersion}"
+        };
+
         private static void ValidateDocumentIsNotNull(Document document)
         {
             if (document is null)
