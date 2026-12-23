@@ -67,7 +67,7 @@
                 <StackPanel x:Name="DeclinePanel" IsVisible="False" Spacing="8">
                     <TextBlock
                         Text="If you decline, nobody can sign this document any more. The sender sees your reason."
-                               TextWrapping="Wrap" />
+                        TextWrapping="Wrap" />
 
                     <bases:TextBoxBase x:Name="ReasonBox"
                                        MaxLength="500"
