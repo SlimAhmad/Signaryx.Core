@@ -98,10 +98,13 @@ namespace Signaryx.Core.Services.Processings.SigningSessions
                 signingSession, cancellationToken);
         }, cancellationToken);
 
-        public ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
+        public async ValueTask<List<SigningSession>> RetrieveSigningSessionsByStatusAsync(
             Guid tenantId,
             SigningSessionStatus status,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await this.signingSessionService.RetrieveSigningSessionsByStatusAsync(
+                tenantId, status, cancellationToken);
+        }
     }
 }
