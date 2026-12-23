@@ -53,6 +53,30 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             {
                 throw await CreateAndLogDependencyValidationExceptionAsync(signingReminderDependencyValidationException);
             }
+            catch (SigningSessionDependencyException signingSessionDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionDependencyException);
+            }
+            catch (SigningSessionServiceException signingSessionServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingSessionServiceException);
+            }
+            catch (ParticipantDependencyException participantDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(participantDependencyException);
+            }
+            catch (ParticipantServiceException participantServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(participantServiceException);
+            }
+            catch (SigningReminderDependencyException signingReminderDependencyException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingReminderDependencyException);
+            }
+            catch (SigningReminderServiceException signingReminderServiceException)
+            {
+                throw await CreateAndLogDependencyExceptionAsync(signingReminderServiceException);
+            }
         }
 
         private async ValueTask<SigningReminderOrchestrationValidationException>
@@ -79,6 +103,19 @@ namespace Signaryx.Core.Services.Orchestrations.SigningReminders
             await this.loggingBroker.LogErrorAsync(signingReminderOrchestrationDependencyValidationException);
 
             return signingReminderOrchestrationDependencyValidationException;
+        }
+
+        private async ValueTask<SigningReminderOrchestrationDependencyException>
+            CreateAndLogDependencyExceptionAsync(Xeption exception)
+        {
+            var signingReminderOrchestrationDependencyException =
+                new SigningReminderOrchestrationDependencyException(
+                    message: "Signing reminder orchestration dependency error occurred, contact support.",
+                    innerException: exception.InnerException as Xeption);
+
+            await this.loggingBroker.LogErrorAsync(signingReminderOrchestrationDependencyException);
+
+            return signingReminderOrchestrationDependencyException;
         }
     }
 }
