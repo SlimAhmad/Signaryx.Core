@@ -104,5 +104,55 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.SigningCodes
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task ShouldThrowValidationExceptionOnConfirmIfInputIsInvalidAndLogItAsync(string invalidCode)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Guid invalidParticipantId = Guid.Empty;
+
+            var invalidSigningCodeOrchestrationException =
+                new InvalidSigningCodeOrchestrationException(
+                    message: "Signing code is invalid, fix the errors and try again.");
+
+            invalidSigningCodeOrchestrationException.AddData(
+                key: nameof(SigningCode.ParticipantId),
+                values: "Required");
+
+            invalidSigningCodeOrchestrationException.AddData(
+                key: "code",
+                values: "Required");
+
+            var expectedException =
+                new SigningCodeOrchestrationValidationException(
+                    message: "Signing code orchestration validation error occurred, fix the errors and try again.",
+                    innerException: invalidSigningCodeOrchestrationException);
+
+            // when
+            ValueTask<SigningCode> confirmSigningCodeTask =
+                this.signingCodeOrchestrationService.ConfirmSigningCodeAsync(
+                    invalidParticipantId, invalidCode, randomCancellationToken);
+
+            SigningCodeOrchestrationValidationException actualException =
+                await Assert.ThrowsAsync<SigningCodeOrchestrationValidationException>(
+                    confirmSigningCodeTask.AsTask);
+
+            // then
+            actualException.Should()
+                .BeEquivalentTo(expectedException);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(
+                    expectedException))),
+                        Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }
