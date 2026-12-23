@@ -37,5 +37,9 @@ namespace Signaryx.Core.Services.Processings.Participants
             Guid signingSessionId,
             Guid participantId,
             CancellationToken cancellationToken = default);
+
+        ValueTask<List<Participant>> RetrieveParticipantsAsync(
+            Guid signingSessionId,
+            CancellationToken cancellationToken = default);
     }
 }
