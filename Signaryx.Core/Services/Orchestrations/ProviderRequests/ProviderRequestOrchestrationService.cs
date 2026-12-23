@@ -236,6 +236,7 @@ namespace Signaryx.Core.Services.Orchestrations.ProviderRequests
             CancellationToken cancellationToken = default) =>
         TryCatch(async () =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return await this.signingRequestService.ReadSigningWebhookAsync(
                 tenantId, signingWebhook, cancellationToken);
         }, cancellationToken);
