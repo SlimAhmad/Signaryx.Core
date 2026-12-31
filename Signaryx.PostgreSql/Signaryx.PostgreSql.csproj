@@ -48,10 +48,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
+    <ProjectReference Include="..\Signaryx\Signaryx.csproj" />
   </ItemGroup>
 
-  <!-- This package uses the internals of Signaryx.Core, so it only works with the same version. -->
+  <!-- This package uses the internals of Signaryx, so it only works with the same version. -->
   <Target Name="RequireSameCoreVersion" AfterTargets="_GetProjectReferenceVersions">
     <ItemGroup>
       <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)">

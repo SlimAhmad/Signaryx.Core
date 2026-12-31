@@ -4,7 +4,8 @@ Status: accepted, 2026-12-22
 
 ## Decision
 
-The default PDF engine package uses two libraries, and `Signaryx.Core` references neither:
+The default PDF engine uses two libraries, and the namespace `Signaryx.Core` uses neither. Since
+[decision 2](0002-fewer-packages.md) they come with the package `Signaryx`:
 
 | Job | Library | Licence |
 |---|---|---|

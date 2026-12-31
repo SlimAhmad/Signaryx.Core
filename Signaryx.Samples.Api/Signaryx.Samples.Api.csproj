@@ -14,10 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
-    <ProjectReference Include="..\Signaryx.DocuSeal\Signaryx.DocuSeal.csproj" />
-    <ProjectReference Include="..\Signaryx.FileSystem\Signaryx.FileSystem.csproj" />
-    <ProjectReference Include="..\Signaryx.Pdf\Signaryx.Pdf.csproj" />
+    <ProjectReference Include="..\Signaryx\Signaryx.csproj" />
     <ProjectReference Include="..\Signaryx.PostgreSql\Signaryx.PostgreSql.csproj" />
   </ItemGroup>
 

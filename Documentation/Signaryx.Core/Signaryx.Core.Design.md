@@ -2,6 +2,29 @@
 
 This is the target design. Services are added one operation at a time, test first.
 
+## Packages
+
+| Package | Holds |
+|---|---|
+| `Signaryx` | Everything an application needs besides a database |
+| `Signaryx.SqlServer`, `Signaryx.PostgreSql` | One database each |
+| `Signaryx.AspNetCore` | HTTP endpoints for signers and signing vendors |
+| `Signaryx.AzureBlobs` | File storage in Azure |
+| `Signaryx.Avalonia`, `Signaryx.Maui` | The signing screen, one framework each |
+
+The project `Signaryx` has one folder for each part, and a part's namespace is its folder:
+
+| Folder | Holds | May use |
+|---|---|---|
+| `Abstractions` | Contracts for providers, engines, storage and senders | Nothing else |
+| `Core` | Brokers, services, clients and models | `Abstractions` |
+| `Pdf` | The default PDF engine | `Abstractions` |
+| `FileSystem` | File storage in a local folder | `Abstractions` |
+| `DocuSeal` | The DocuSeal signing provider | `Abstractions` |
+
+`LayoutRulesTests` checks the last column on each build. Something gets a package of its own only if it brings a
+dependency that many applications don't want. See [decision 2](Decisions/0002-fewer-packages.md).
+
 ## Dependency rules
 
 | Layer | Dependencies | Allowed dependency |
@@ -18,7 +41,7 @@ This is the target design. Services are added one operation at a time, test firs
   The Standard and EventHighway.
 - A layer is added only when a flow needs it. No flow needs an UberManagement service today.
 
-`ServiceRulesTests` checks these rules against every service in `Signaryx.Core`, `Signaryx.AspNetCore`,
+`ServiceRulesTests` checks these rules against every service in `Signaryx`, `Signaryx.AspNetCore`,
 `Signaryx.Avalonia` and `Signaryx.Maui` on each build. It supports review and does not replace it.
 
 ## Services
@@ -110,7 +133,7 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 ## Web package
 
 `Signaryx.AspNetCore` is a system of its own on top of the public client, with its own brokers, services and
-controllers. It uses nothing internal to `Signaryx.Core`.
+controllers. It uses nothing internal to `Signaryx`.
 
 | Service | Layer | Dependencies |
 |---|---|---|
@@ -168,13 +191,12 @@ other's framework. The differences are:
 ## Providers
 
 Signing providers, PDF engines and databases are plugged in through contracts in
-`Signaryx.Abstractions`. Core reaches each one through a broker. Every provider package is a system of
-its own, with its own brokers, services and exposers.
+`Signaryx.Abstractions`. Core reaches each one through a broker.
 
 The default PDF engine and the rules it must follow are in
 [decision 1](Decisions/0001-pdf-engine.md).
 
-`Signaryx.Core` ships no database engine. As in EventHighway, a storage provider package supplies the
+`Signaryx` ships no database engine. As in EventHighway, a storage provider package supplies the
 engine, its migrations and the meaning of its error codes. `Signaryx.SqlServer` and `Signaryx.PostgreSql`
 report the same exceptions for the same problem, so services never need to know which one is in use.
 
@@ -255,7 +277,7 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
 
 ### Sealing the signed PDF
 
-- The application gives its certificate to the PDF engine. No certificate or key reaches Signaryx.Core or its
+- The application gives its certificate to the PDF engine. No certificate or key reaches Core or the
   database.
 - `SigningCompletionCoordinationService` asks the engine whether it can seal. If it can, it stamps first and seals
   last, because any later change to the file would break the seal.
@@ -370,7 +392,7 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   emulated vendor APIs. `ClientBroker` starts them with .NET Aspire from `Signaryx.Core.Tests.AppHost`,
   once per test run.
 - The host starts SQL Server and PostgreSQL. Tests that touch the database run against both.
-- Provider packages are tested here too, because they need the real resource.
+- Providers and engines are tested here too, because they need the real resource.
 - The endpoints of `Signaryx.AspNetCore` are tested over HTTP, on a real web server that `ApiBroker` starts.
 - The screens of `Signaryx.Avalonia` and `Signaryx.Maui` are tested against the real endpoints, without showing a
   window. `AvaloniaScreenBroker` and `MauiScreenBroker` type and click in place of a person. The .NET MAUI tests don't
