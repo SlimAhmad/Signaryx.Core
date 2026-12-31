@@ -6,15 +6,15 @@
     <Nullable>disable</Nullable>
     <NoWarn>CS1998;CS1591</NoWarn>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageId>Signaryx.Core</PackageId>
-    <Title>Signaryx.Core</Title>
+    <PackageId>Signaryx</PackageId>
+    <Title>Signaryx</Title>
     <Authors>SlimAhmad</Authors>
-    <Product>Signaryx.Core</Product>
+    <Product>Signaryx</Product>
     <Version>0.1.0</Version>
     <AssemblyVersion>0.1.0.0</AssemblyVersion>
     <FileVersion>0.1.0.0</FileVersion>
     <IsPackable>true</IsPackable>
-    <Description>Standard-compliant, vendor-independent .NET library for electronic and digital document signing.</Description>
+    <Description>Vendor-independent .NET library for signing documents: electronic signatures, signing sessions and certificate signatures on PDFs.</Description>
     <Copyright>Copyright (c) 2026 SlimAhmad</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -25,7 +25,7 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <PackageTags>signing;pdf;electronic-signature;digital-signature</PackageTags>
+    <PackageTags>signing;pdf;electronic-signature;digital-signature;docuseal</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -51,11 +51,10 @@
     <PackageReference Include="EFxceptions.Core" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <PackageReference Include="SimpleSign.PAdES" Version="0.19.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageReference Include="Xeption" Version="2.9.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Signaryx.Abstractions\Signaryx.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

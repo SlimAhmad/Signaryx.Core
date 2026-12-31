@@ -51,7 +51,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Signaryx.Core\Signaryx.Core.csproj" />
+    <ProjectReference Include="..\Signaryx\Signaryx.csproj" />
   </ItemGroup>
 
 </Project>

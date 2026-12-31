@@ -39,7 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Signaryx.Abstractions\Signaryx.Abstractions.csproj" />
+    <ProjectReference Include="..\Signaryx\Signaryx.csproj" />
   </ItemGroup>
 
 </Project>

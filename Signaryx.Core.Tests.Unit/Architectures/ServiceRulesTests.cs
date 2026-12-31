@@ -20,7 +20,7 @@ namespace Signaryx.Core.Tests.Unit.Architectures
 {
     public class ServiceRulesTests
     {
-        private static readonly Assembly coreAssembly = Assembly.Load("Signaryx.Core");
+        private static readonly Assembly coreAssembly = Assembly.Load("Signaryx");
 
         [Fact]
         public void ShouldFollowDependencyRulesInCoreServices()

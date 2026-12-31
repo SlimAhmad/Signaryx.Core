@@ -28,8 +28,8 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 
 ## Use it
 
-Reference `Signaryx.Core`, `Signaryx.FileSystem`, `Signaryx.Pdf`, and `Signaryx.SqlServer` or
-`Signaryx.PostgreSql`. Create one client when the application starts and share it:
+Reference `Signaryx.SqlServer` or `Signaryx.PostgreSql`. Each brings in `Signaryx`, which holds everything else this
+example needs. Create one client when the application starts and share it:
 
 ```csharp
 ISignaryxClient signaryxClient = new SignaryxClient(
@@ -344,7 +344,7 @@ DocuSeal server. DocuSeal charges for its production API, so check
 > Sending, tracking, declining, cancelling and downloading were tried with a test account on docuseal.com. So were
 > webhooks, for a document that one person signed. Webhooks about declining were only tested against a stand-in server.
 
-Reference `Signaryx.DocuSeal` and give your API key to the client:
+DocuSeal support is part of `Signaryx`. Give your API key to the client:
 
 ```csharp
 var docuSealProvider = new DocuSealProvider(
@@ -702,20 +702,16 @@ tunnel when you finish.
 
 | Project | Purpose |
 |---|---|
-| `Signaryx.Abstractions` | Contracts for signing providers, PDF engines, storage providers, code senders and reminder senders |
+| `Signaryx` | The library: contracts, brokers, services and clients, the default PDF engine, file storage in a local folder, and DocuSeal |
 | `Signaryx.AspNetCore` | HTTP endpoints for signers and for signing vendors |
 | `Signaryx.Avalonia` | Signing screen and signature pad for Avalonia apps |
 | `Signaryx.AzureBlobs` | Stores document files in Azure Blob Storage |
-| `Signaryx.Core` | Brokers, services and clients |
-| `Signaryx.DocuSeal` | Collects signatures through DocuSeal |
-| `Signaryx.FileSystem` | Stores document files in a local folder |
-| `Signaryx.Pdf` | Default PDF engine, which stamps images on PDFs, seals them and checks their signatures |
 | `Signaryx.Maui` | Signing screen and signature pad for .NET MAUI apps |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.AspNetCore.Tests.Unit` | Unit tests for the HTTP endpoints and their services |
 | `Signaryx.Avalonia.Tests.Unit` | Unit tests for the signing screen and its services |
-| `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules |
+| `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules and the rules that keep the parts of `Signaryx` apart |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases and the Azure Storage emulator the acceptance tests need |
 | `Signaryx.Maui.Tests.Unit` | Unit tests for the .NET MAUI signing screen and its services |
@@ -754,7 +750,7 @@ dotnet Signaryx.Infrastructure.dll
 ## Publish the packages
 
 Every package has the same version. `Signaryx.SqlServer` and `Signaryx.PostgreSql` accept only the
-`Signaryx.Core` of their own version, because they use its internals.
+`Signaryx` of their own version, because they use its internals.
 
 The `Release` workflow publishes them. It runs only when a tag that starts with `v` is pushed, never on a merge. It
 checks that the tag is on `main` and matches the version of every package, runs all tests, and then pushes the packages
