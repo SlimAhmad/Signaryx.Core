@@ -11,6 +11,7 @@ using Application = Microsoft.Maui.Controls.Application;
 
 namespace Signaryx.Maui.Tests.Unit.Views.Bases
 {
+    [Collection(nameof(ApplicationTestCollection))]
     public class KeyboardSpaceTests
     {
         [Fact]
