@@ -3,7 +3,6 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Brokers.Loggings;
@@ -39,6 +38,49 @@ namespace Signaryx.Core.Services.Managements.ApprovedSignings
         public ValueTask<SigningSession> ApproveAndSendDocumentAsync(
             ApprovedSigning approvedSigning,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SigningSession signingSession = approvedSigning.SigningSession;
+
+            Document stampedDocument =
+                await this.approvalCoordinationService.ApproveDocumentAsync(
+                    approvedSigning.Approval,
+                    approvedSigning.Stamp,
+                    stampedDocumentId: signingSession.DocumentId,
+                    cancellationToken);
+
+            signingSession.DocumentHash = stampedDocument.Hash;
+
+            SigningSession createdSigningSession =
+                await this.signingRequestCoordinationService.CreateSigningSessionAsync(
+                    signingSession,
+                    approvedSigning.Participants,
+                    approvedSigning.SignatureFields,
+                    cancellationToken);
+
+            return await SendAsync(createdSigningSession, cancellationToken);
+        }, cancellationToken);
+
+        private async ValueTask<SigningSession> SendAsync(
+            SigningSession signingSession,
+            CancellationToken cancellationToken)
+        {
+            var signingAction = new SigningAction
+            {
+                TenantId = signingSession.TenantId,
+                SigningSessionId = signingSession.Id,
+                ActorId = signingSession.CreatedBy
+            };
+
+            if (signingSession.ProviderName is null)
+            {
+                return await this.signingRequestCoordinationService.StartSigningSessionAsync(
+                    signingAction, cancellationToken);
+            }
+
+            return await this.providerSigningCoordinationService.SendSigningSessionAsync(
+                signingAction, cancellationToken);
+        }
     }
 }
