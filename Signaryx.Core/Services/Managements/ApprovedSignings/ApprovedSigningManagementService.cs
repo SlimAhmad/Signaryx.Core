@@ -41,6 +41,7 @@ namespace Signaryx.Core.Services.Managements.ApprovedSignings
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateApprovedSigning(approvedSigning);
             SigningSession signingSession = approvedSigning.SigningSession;
 
             Document stampedDocument =
