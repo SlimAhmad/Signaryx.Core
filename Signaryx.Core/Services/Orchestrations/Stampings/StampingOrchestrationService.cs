@@ -68,7 +68,16 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         public ValueTask<Approval> VerifyApprovalAsync(
             Approval approval,
             CancellationToken cancellationToken = default) =>
-            throw new System.NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            List<Approval> existingApprovals =
+                await this.approvalService.RetrieveApprovalsByDocumentIdAsync(
+                    approval.DocumentId, cancellationToken);
+
+            return existingApprovals[0];
+        }, cancellationToken);
 
         // A stamp that failed halfway can be tried again: the approval that was already recorded is used.
         private async ValueTask EnsureApprovalAsync(
