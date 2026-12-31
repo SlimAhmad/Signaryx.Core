@@ -122,7 +122,10 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 | `ProviderSignings` | `ProviderSigningCoordinationService` |
 | `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
 
-- The application creates one `SignaryxClient` with its database, file storage, PDF engine and, if it uses
+- `AddSignaryx` registers one `SignaryxClient` for the application, and `SignaryxBuilder` chooses what it works with.
+  Packages add their own choices as extension methods in the namespace `Signaryx`, so one `using` finds them all.
+- The client is created when the application starts, so a missing setting or an unreachable database shows then.
+- An application without dependency injection creates one `SignaryxClient` with its database, file storage, PDF engine and, if it uses
   codes, reminders or a signing vendor, their senders and provider, and shares it.
 - Every call opens its own dependency injection scope, so two calls never share a database context.
 - The constructor applies missing migrations, as EventHighway does.

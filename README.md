@@ -29,20 +29,37 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 ## Use it
 
 Reference `Signaryx.SqlServer` or `Signaryx.PostgreSql`. Each brings in `Signaryx`, which holds everything else this
-example needs. Create one client when the application starts and share it:
+example needs. Then set it up where your application registers its services:
 
 ```csharp
-ISignaryxClient signaryxClient = new SignaryxClient(
-    storageBrokerProvider: new SqlServerStorageBrokerProvider(connectionString),
-    fileStorageProvider: new FileSystemStorageProvider(rootPath: "/var/signaryx"),
-    pdfEngine: new PdfEngine(),
-    loggerFactory: loggerFactory);
+using Signaryx;
+
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx");
 ```
 
-Creating the client applies missing database migrations, so its database user must be allowed to change tables.
-`loggerFactory` is optional.
+Inject `ISignaryxClient` wherever you need it. One client serves the whole application.
 
-To keep the files in Azure Blob Storage instead of a local folder, reference `Signaryx.AzureBlobs` and give the client a
+When the application starts, Signaryx applies missing database migrations, so its database user must be allowed to
+change tables. A missing setting or an unreachable database stops the application at that point.
+
+These calls choose the rest. All of them are optional:
+
+| Call | Purpose | Package |
+|---|---|---|
+| `UseSqlServer` | SQL Server instead of PostgreSQL | `Signaryx.SqlServer` |
+| `UseAzureBlobs` | Files in Azure instead of a local folder | `Signaryx.AzureBlobs` |
+| `UsePdfSeal` | [Seals signed PDFs](#seal-signed-pdfs-with-a-certificate) with your certificate | `Signaryx` |
+| `UseSigningCodeSender` | Sends [one-time codes](#ask-a-signer-for-a-one-time-code) | `Signaryx` |
+| `UseSigningReminderSender` | Sends [reminders](#remind-signers-and-close-expired-sessions) | `Signaryx` |
+| `AddDocuSeal` | Lets [DocuSeal](#sign-through-docuseal) collect signatures | `Signaryx` |
+| `AddEndpoints` | Lets people [sign over HTTP](#let-people-sign-over-http) | `Signaryx.AspNetCore` |
+| `UseStorage`, `UseFileStorage`, `UsePdfEngine`, `UseSigningProvider` | Your own implementation of a contract | `Signaryx` |
+
+An application without dependency injection can create a `SignaryxClient` itself and share it.
+
+To keep the files in Azure Blob Storage instead of a local folder, reference `Signaryx.AzureBlobs` and choose a
 container. This example signs in with [Azure.Identity](https://www.nuget.org/packages/Azure.Identity), so there is no
 key to store:
 
@@ -51,10 +68,9 @@ var blobContainerClient = new BlobContainerClient(
     new Uri("https://<account>.blob.core.windows.net/<container>"),
     new DefaultAzureCredential());
 
-ISignaryxClient signaryxClient = new SignaryxClient(
-    storageBrokerProvider: new SqlServerStorageBrokerProvider(connectionString),
-    fileStorageProvider: new AzureBlobStorageProvider(blobContainerClient),
-    pdfEngine: new PdfEngine());
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseAzureBlobs(blobContainerClient);
 ```
 
 A connection string works too: `new BlobContainerClient(blobConnectionString, "<container>")`. Create the container first,
@@ -157,11 +173,13 @@ await using Stream signedPdf =
 
 ### Seal signed PDFs with a certificate
 
-Give the PDF engine a certificate, and `CreateSignedDocumentAsync` seals the PDF after drawing the signatures:
+Set up a certificate, and `CreateSignedDocumentAsync` seals the PDF after drawing the signatures:
 
 ```csharp
-var pdfEngine = new PdfEngine(
-    new PdfSealOptions
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx")
+    .UsePdfSeal(new PdfSealOptions
     {
         Certificate = certificate,
         IssuerCertificates = [issuerCertificate],
@@ -222,7 +240,7 @@ if (renewBeforeDate < DateTimeOffset.UtcNow.AddMonths(3))
 
 ### Ask a signer for a one-time code
 
-Implement `ISigningCodeSender` with your own email or text message service, and give it to the client:
+Implement `ISigningCodeSender` with your own email or text message service:
 
 ```csharp
 public class EmailSigningCodeSender : ISigningCodeSender
@@ -240,12 +258,13 @@ public class EmailSigningCodeSender : ISigningCodeSender
 ```
 
 ```csharp
-ISignaryxClient signaryxClient = new SignaryxClient(
-    storageBrokerProvider,
-    fileStorageProvider,
-    pdfEngine,
-    signingCodeSender: new EmailSigningCodeSender());
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx")
+    .UseSigningCodeSender<EmailSigningCodeSender>();
 ```
+
+The sender is created once for the whole application, so it can't inject scoped services.
 
 Set `RequiresCode = true` on a `Participant` when you create the session. That person can then sign or decline only
 after confirming a code. `signingAction` is the same as for signing:
@@ -267,7 +286,7 @@ await signaryxClient.SigningCodes.ConfirmSigningCodeAsync(
 
 ### Remind signers and close expired sessions
 
-Implement `ISigningReminderSender` in the same way as `ISigningCodeSender`, and give it to the client:
+Implement `ISigningReminderSender` in the same way as `ISigningCodeSender`:
 
 ```csharp
 public class EmailSigningReminderSender : ISigningReminderSender
@@ -285,11 +304,10 @@ public class EmailSigningReminderSender : ISigningReminderSender
 ```
 
 ```csharp
-ISignaryxClient signaryxClient = new SignaryxClient(
-    storageBrokerProvider,
-    fileStorageProvider,
-    pdfEngine,
-    signingReminderSender: new EmailSigningReminderSender());
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx")
+    .UseSigningReminderSender<EmailSigningReminderSender>();
 ```
 
 Signaryx runs nothing in the background. Run a job like this from your own scheduler, for example once a day for each
@@ -344,30 +362,25 @@ DocuSeal server. DocuSeal charges for its production API, so check
 > Sending, tracking, declining, cancelling and downloading were tried with a test account on docuseal.com. So were
 > webhooks, for a document that one person signed. Webhooks about declining were only tested against a stand-in server.
 
-DocuSeal support is part of `Signaryx`. Give your API key to the client:
+DocuSeal support is part of `Signaryx`. Add your account:
 
 ```csharp
-var docuSealProvider = new DocuSealProvider(
-    new DocuSealAccount
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx")
+    .AddDocuSeal(new DocuSealAccount
     {
         ApiKey = docuSealApiKey,
         ApiAddress = "https://api.docuseal.com",
         WebhookSecret = docuSealWebhookSecret
     });
-
-ISignaryxClient signaryxClient = new SignaryxClient(
-    storageBrokerProvider,
-    fileStorageProvider,
-    pdfEngine,
-    signingProvider: docuSealProvider);
 ```
 
 Keep the key and the secret in a vault or in environment variables. Signaryx never stores them. If each tenant has its
 own DocuSeal account, pass a function that finds it:
 
 ```csharp
-var docuSealProvider = new DocuSealProvider(
-    (tenantId, cancellationToken) => FindDocuSealAccountAsync(tenantId, cancellationToken));
+.AddDocuSeal((tenantId, cancellationToken) => FindDocuSealAccountAsync(tenantId, cancellationToken))
 ```
 
 Set `ProviderName = "DocuSeal"` on the `SigningSession` and create it as usual, with a signature field for every
@@ -413,12 +426,13 @@ Document signedDocument = await signaryxClient.ProviderSignings.CreateSignedDocu
 
 ### Let people sign over HTTP
 
-`Signaryx.AspNetCore` adds the endpoints that a signing page or app calls. Register them next to your
-`ISignaryxClient`:
+`Signaryx.AspNetCore` adds the endpoints that a signing page or app calls. Add them to the setup:
 
 ```csharp
-builder.Services.AddSingleton<ISignaryxClient>(signaryxClient);
-builder.Services.AddSignaryxEndpoints();
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx")
+    .AddEndpoints();
 
 WebApplication app = builder.Build();
 app.UseAuthentication();
