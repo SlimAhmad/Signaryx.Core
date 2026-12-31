@@ -20,9 +20,29 @@ namespace Signaryx.Core.Clients.ApprovedSignings
         public ApprovedSigningsClient(IServiceScopeFactory serviceScopeFactory) =>
             this.serviceScopeFactory = serviceScopeFactory;
 
-        public ValueTask<SigningSession> ApproveAndSendDocumentAsync(
+        public async ValueTask<SigningSession> ApproveAndSendDocumentAsync(
             ApprovedSigning approvedSigning,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync(service =>
+                service.ApproveAndSendDocumentAsync(approvedSigning, cancellationToken), cancellationToken);
+        }
+
+        // Every call gets its own services and database context, so one client can serve many requests at once.
+        private async ValueTask<T> ExecuteAsync<T>(
+            Func<IApprovedSigningManagementService, ValueTask<T>> operation,
+            CancellationToken cancellationToken)
+        {
+            return await TryCatch(async () =>
+            {
+                await using AsyncServiceScope serviceScope =
+                    this.serviceScopeFactory.CreateAsyncScope();
+
+                IApprovedSigningManagementService approvedSigningManagementService =
+                    serviceScope.ServiceProvider.GetRequiredService<IApprovedSigningManagementService>();
+
+                return await operation(approvedSigningManagementService);
+            }, cancellationToken);
+        }
     }
 }
