@@ -18,5 +18,9 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
             Stream content,
             PdfStamp stamp,
             CancellationToken cancellationToken = default);
+
+        ValueTask<Approval> VerifyApprovalAsync(
+            Approval approval,
+            CancellationToken cancellationToken = default);
     }
 }

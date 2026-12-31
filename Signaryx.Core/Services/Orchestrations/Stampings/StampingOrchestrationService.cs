@@ -65,6 +65,11 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 cancellationToken);
         }, cancellationToken);
 
+        public ValueTask<Approval> VerifyApprovalAsync(
+            Approval approval,
+            CancellationToken cancellationToken = default) =>
+            throw new System.NotImplementedException();
+
         // A stamp that failed halfway can be tried again: the approval that was already recorded is used.
         private async ValueTask EnsureApprovalAsync(
             Approval approval,
