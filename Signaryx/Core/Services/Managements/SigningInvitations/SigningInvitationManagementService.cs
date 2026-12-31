@@ -44,7 +44,29 @@ namespace Signaryx.Core.Services.Managements.SigningInvitations
         public ValueTask<SigningSession> SendDocumentAsync(
             SigningInvitation signingInvitation,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateSigningInvitation(signingInvitation);
+
+            DateTimeOffset currentDate =
+                await this.dateTimeBroker.GetCurrentDateTimeOffsetAsync();
+
+            Document document =
+                await this.signingRequestCoordinationService.EnsureDocumentAsync(
+                    CreateDocument(signingInvitation, currentDate),
+                    signingInvitation.Content,
+                    cancellationToken);
+
+            SigningSession createdSigningSession =
+                await this.signingRequestCoordinationService.CreateSigningSessionAsync(
+                    CreateSigningSession(signingInvitation, document, currentDate),
+                    CreateParticipants(signingInvitation, currentDate),
+                    CreateSignatureFields(signingInvitation, currentDate),
+                    cancellationToken);
+
+            return await SendAsync(createdSigningSession, cancellationToken);
+        }, cancellationToken);
 
         private async ValueTask<SigningSession> SendAsync(
             SigningSession signingSession,
