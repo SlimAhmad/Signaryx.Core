@@ -5,9 +5,6 @@
   <Folder Name="/Documentation/Signaryx.Core/">
     <File Path="Documentation/Signaryx.Core/Signaryx.Core.Design.md" />
   </Folder>
-  <Folder Name="/Signaryx.Abstractions/">
-    <Project Path="Signaryx.Abstractions/Signaryx.Abstractions.csproj" />
-  </Folder>
   <Folder Name="/Signaryx.AspNetCore/">
     <Project Path="Signaryx.AspNetCore.Tests.Unit/Signaryx.AspNetCore.Tests.Unit.csproj" />
     <Project Path="Signaryx.AspNetCore/Signaryx.AspNetCore.csproj" />
@@ -19,24 +16,15 @@
   <Folder Name="/Signaryx.AzureBlobs/">
     <Project Path="Signaryx.AzureBlobs/Signaryx.AzureBlobs.csproj" />
   </Folder>
-  <Folder Name="/Signaryx.Core/">
+  <Folder Name="/Signaryx/">
     <Project Path="Signaryx.Core.Tests.Acceptance/Signaryx.Core.Tests.Acceptance.csproj" />
     <Project Path="Signaryx.Core.Tests.AppHost/Signaryx.Core.Tests.AppHost.csproj" />
     <Project Path="Signaryx.Core.Tests.Unit/Signaryx.Core.Tests.Unit.csproj" />
-    <Project Path="Signaryx.Core/Signaryx.Core.csproj" />
-  </Folder>
-  <Folder Name="/Signaryx.DocuSeal/">
-    <Project Path="Signaryx.DocuSeal/Signaryx.DocuSeal.csproj" />
-  </Folder>
-  <Folder Name="/Signaryx.FileSystem/">
-    <Project Path="Signaryx.FileSystem/Signaryx.FileSystem.csproj" />
+    <Project Path="Signaryx/Signaryx.csproj" />
   </Folder>
   <Folder Name="/Signaryx.Maui/">
     <Project Path="Signaryx.Maui.Tests.Unit/Signaryx.Maui.Tests.Unit.csproj" />
     <Project Path="Signaryx.Maui/Signaryx.Maui.csproj" />
-  </Folder>
-  <Folder Name="/Signaryx.Pdf/">
-    <Project Path="Signaryx.Pdf/Signaryx.Pdf.csproj" />
   </Folder>
   <Folder Name="/Signaryx.PostgreSql/">
     <Project Path="Signaryx.PostgreSql/Signaryx.PostgreSql.csproj" />
