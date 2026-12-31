@@ -49,7 +49,13 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             Document document,
             Stream content,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.documentOrchestrationService.EnsureDocumentAsync(
+                document, content, cancellationToken);
+        }, cancellationToken);
 
         public ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,

@@ -54,6 +54,14 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
                 ValidateVersionIsNext(document, documentVersions);
             }
 
+            return await StoreDocumentAsync(document, content, cancellationToken);
+        }, cancellationToken);
+
+        private async ValueTask<Document> StoreDocumentAsync(
+            Document document,
+            Stream content,
+            CancellationToken cancellationToken)
+        {
             string hash =
                 await this.hashService.GenerateHashAsync(content, cancellationToken);
 
@@ -70,13 +78,36 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
 
             return await this.documentService.AddDocumentAsync(
                 document, cancellationToken);
-        }, cancellationToken);
+        }
 
         public ValueTask<Document> EnsureDocumentAsync(
             Document document,
             Stream content,
             CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateDocumentOnAdd(document, content);
+
+            List<Document> documentVersions =
+                await this.documentService.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    document.Id, cancellationToken);
+
+            Document existingDocument =
+                documentVersions.Find(documentVersion => documentVersion.Id == document.Id);
+
+            if (existingDocument is null)
+            {
+                return await StoreDocumentAsync(document, content, cancellationToken);
+            }
+
+            string hash =
+                await this.hashService.GenerateHashAsync(content, cancellationToken);
+
+            ValidateAgainstExistingDocument(document, hash, existingDocument);
+
+            return existingDocument;
+        }, cancellationToken);
 
         public ValueTask<Document> RetrieveDocumentByIdAsync(
             Guid documentId,
