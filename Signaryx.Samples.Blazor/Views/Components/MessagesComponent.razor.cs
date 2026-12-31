@@ -11,7 +11,7 @@ using Signaryx.Samples.Blazor.Services.Views.MessageViews;
 
 namespace Signaryx.Samples.Blazor.Views.Components
 {
-    public partial class MessagesComponent : ViewComponentBase
+    public partial class MessagesComponent : ComponentBase
     {
         private List<Message> messages = [];
 

@@ -41,6 +41,8 @@ jobs:
       run: dotnet test Signaryx.Avalonia.Tests.Unit --no-build --configuration Release --verbosity normal
     - name: Test - MAUI Unit
       run: dotnet test Signaryx.Maui.Tests.Unit --no-build --configuration Release --verbosity normal
+    - name: Test - Blazor Unit
+      run: dotnet test Signaryx.Blazor.Tests.Unit --no-build --configuration Release --verbosity normal
     - name: Test - Core Acceptance
       run: dotnet test Signaryx.Core.Tests.Acceptance --no-build --configuration Release --verbosity normal
     - name: Keep the packages

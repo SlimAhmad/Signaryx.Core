@@ -1,0 +1,33 @@
+<div class="pages" @ref="this.container">
+    @if (this.isUnreadable)
+    {
+        <p role="alert">This document can't be shown.</p>
+    }
+    else if (this.isLoading)
+    {
+        <p>Loading the document…</p>
+    }
+    @foreach (PdfPageImage page in this.pages)
+    {
+        <div class="page @(OnPagePicked.HasDelegate ? "pickable" : "")"
+             style="@FormatPageStyle(page)"
+             data-number="@(page.Number)">
+            <img src="@(page.Source)" alt="Page @(page.Number)" draggable="false" />
+            @foreach (PageMark mark in Marks.Where(mark => mark.PageNumber == page.Number))
+            {
+                @if (OnMarkChanged.HasDelegate)
+                {
+                    <div class="mark movable" style="@FormatMarkStyle(mark)" data-index="@mark.Index" tabindex="0"
+                         role="group" aria-label="@($"{mark.Label}: arrow keys move, Shift and arrow keys resize")">
+                        <span>@mark.Label</span>
+                        <div class="handle"></div>
+                    </div>
+                }
+                else
+                {
+                    <div class="mark" style="@FormatMarkStyle(mark)"><span>@mark.Label</span></div>
+                }
+            }
+        </div>
+    }
+</div>

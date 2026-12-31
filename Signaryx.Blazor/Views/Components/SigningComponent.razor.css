@@ -1,0 +1,57 @@
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.quiet {
+    color: var(--signaryx-quiet, #5a6680);
+}
+
+p {
+    margin: 0 0 12px;
+}
+
+.code {
+    align-items: end;
+}
+
+.pad {
+    margin: 12px 0;
+}
+
+.fields {
+    align-items: end;
+}
+
+.decline {
+    align-items: end;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--signaryx-line, #d6dce8);
+}
+
+.Signed,
+.Completed {
+    margin: 0;
+    color: var(--signaryx-good, #17704a);
+    font-weight: 600;
+}
+
+.Declined,
+.Expired,
+.Cancelled {
+    margin: 0;
+    color: var(--signaryx-bad, #b3261e);
+    font-weight: 600;
+}
+
+.again {
+    margin-top: 16px;
+}
+
+a {
+    color: var(--signaryx-accent, #1f4fd8);
+    font-weight: 600;
+}

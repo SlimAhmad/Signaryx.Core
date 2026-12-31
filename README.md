@@ -25,6 +25,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
   check the certificate signatures in a PDF.
 - Let DocuSeal collect the signatures instead, with your own DocuSeal account.
 - Let people sign over HTTP through ready-made ASP.NET Core endpoints, with a link that expires.
+- Put ready-made Blazor components in your web application to send, sign, approve and follow documents.
 - Let people read and sign inside your own Avalonia or .NET MAUI app, on desktop or mobile.
 
 ## Use it
@@ -56,6 +57,7 @@ These calls choose the rest. All of them are optional:
 | `UseSigningReminderSender` | Sends [reminders](#remind-signers-and-close-expired-sessions) | `Signaryx` |
 | `AddDocuSeal` | Lets [DocuSeal](#sign-through-docuseal) collect signatures | `Signaryx` |
 | `AddEndpoints` | Lets people [sign over HTTP](#let-people-sign-over-http) | `Signaryx.AspNetCore` |
+| `AddComponents` | Adds [Blazor components](#show-signaryx-in-a-blazor-app) | `Signaryx.Blazor` |
 | `UseStorage`, `UseFileStorage`, `UsePdfEngine`, `UseSigningProvider` | Your own implementation of a contract | `Signaryx` |
 
 An application without dependency injection can create a `SignaryxClient` itself and share it.
@@ -581,6 +583,71 @@ A refused request gets 400, 404, 409 or 423, a missing or expired token gets 401
 - **For DocuSeal sessions** the endpoints show the status, the document and the address of DocuSeal's page, where the
   person signs. Whoever has that address can sign, so give it only to that person.
 
+### Show Signaryx in a Blazor app
+
+`Signaryx.Blazor` has the screens for the whole flow. Reference it and add one call to your setup:
+
+```csharp
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+
+builder.Services.AddSignaryx()
+    .UsePostgreSql(connectionString)
+    .UseFileSystem("/var/signaryx")
+    .AddComponents();
+```
+
+Add the namespace to `_Imports.razor`:
+
+```razor
+@using Signaryx.Blazor.Views.Components
+```
+
+Then put a component on a page that renders on the server:
+
+```razor
+@page "/sign/{SigningSessionId:guid}"
+@rendermode InteractiveServer
+
+<SigningComponent TenantId="tenantId" SigningSessionId="SigningSessionId" ParticipantId="participantId"
+                  OnAnswered="signingView => ShowThanks(signingView)" />
+```
+
+| Component | What people do with it | Tells your page |
+|---|---|---|
+| `AgreementComponent` | Choose a PDF and its signers, place the signatures, and send it | `OnSent` |
+| `SigningComponent` | Read a document, confirm a one-time code, then sign or decline | `OnCodeSent`, `OnAnswered` |
+| `TrackingComponent` | Follow who signed, read the audit trail, send reminders or cancel | `OnStatusRead`, `OnReminded` |
+| `SignedDocumentComponent` | Create the signed PDF, check its seal and download it | `OnCreated` |
+| `SavedSignatureComponent` | Draw, type or upload a signature and save it for approvals | `OnSaved` |
+| `ApprovalComponent` | Place a saved signature on a document and approve it | `OnApproved` |
+
+- **Confirm who the person is, and what they may do, before you show a component.** It acts for the `TenantId`,
+  `ParticipantId`, `SenderId`, `ActorId`, `UserId` or `ApproverId` that your page passes. Take these from the signed-in
+  user, never from the address of the page.
+- The components need interactive server rendering. They don't work in Blazor WebAssembly, because they call Signaryx
+  directly. For an app on the signer's device, use the [HTTP endpoints](#let-people-sign-over-http).
+- `ProviderName="DocuSeal"` on `AgreementComponent` sends the document through DocuSeal. `SigningComponent` then links to
+  DocuSeal's page.
+- `AgreementComponent` gives people 7 days to sign and accepts PDFs of up to 10 MB. Change this with `DaysToSign` and
+  `MaximumDocumentSize`.
+- `SigningComponent` records `IpAddress` and `UserAgent` in the audit trail if you pass them.
+- Nobody can send, sign or approve a PDF that can't be shown to them.
+- The texts are in English only.
+
+The styles arrive through your application's own `<application name>.styles.css`, which Blazor's project template already
+links. To use your own colours, set any of these variables:
+
+```css
+:root {
+    --signaryx-accent: #1f4fd8;
+    --signaryx-ink: #16213a;
+    --signaryx-line: #d6dce8;
+}
+```
+
+The others are `--signaryx-quiet`, `--signaryx-good`, `--signaryx-warn`, `--signaryx-bad`, and
+`--signaryx-signer-1` to `--signaryx-signer-3`.
+
 ### Let people sign inside an Avalonia app
 
 `Signaryx.Avalonia` has the whole signing screen as one control. The app talks only to your API, which hosts the
@@ -682,7 +749,8 @@ exception and can be repeated.
 
 `Signaryx.Samples.Blazor` is a small web application that uses the whole library: placing signatures, several signers,
 one-time codes, reminders, declines, the audit trail, the sealed PDF and its certificate check, approvals with a saved
-signature, and DocuSeal. Its pages are examples to copy from. They are not part of any package.
+signature, and DocuSeal. Its pages are built from the components of
+[Signaryx.Blazor](#show-signaryx-in-a-blazor-app).
 
 Choose who signs, in what order, and where. Click the page to place a signature, drag its box to move it, and drag the
 corner to resize it:
@@ -817,11 +885,13 @@ tunnel when you finish.
 | `Signaryx.AspNetCore` | HTTP endpoints for signers and for signing vendors |
 | `Signaryx.Avalonia` | Signing screen and signature pad for Avalonia apps |
 | `Signaryx.AzureBlobs` | Stores document files in Azure Blob Storage |
+| `Signaryx.Blazor` | Components for Blazor web applications: send, sign, follow, approve |
 | `Signaryx.Maui` | Signing screen and signature pad for .NET MAUI apps |
 | `Signaryx.PostgreSql` | PostgreSQL storage provider and its migrations |
 | `Signaryx.SqlServer` | SQL Server storage provider and its migrations |
 | `Signaryx.AspNetCore.Tests.Unit` | Unit tests for the HTTP endpoints and their services |
 | `Signaryx.Avalonia.Tests.Unit` | Unit tests for the signing screen and its services |
+| `Signaryx.Blazor.Tests.Unit` | Unit tests for the Blazor components and their view services |
 | `Signaryx.Core.Tests.Unit` | Unit tests, including the service dependency rules and the rules that keep the parts of `Signaryx` apart |
 | `Signaryx.Core.Tests.Acceptance` | Acceptance tests that use the library through its public client |
 | `Signaryx.Core.Tests.AppHost` | .NET Aspire host that starts the databases and the Azure Storage emulator the acceptance tests need |
@@ -832,7 +902,7 @@ tunnel when you finish.
 | `Signaryx.Samples.Api.Tests.Acceptance` | Acceptance tests that call the sample API, with a stand-in for DocuSeal |
 | `Signaryx.Samples.Avalonia` | Sample desktop app with the signing screen |
 | `Signaryx.Samples.Blazor` | Sample web application |
-| `Signaryx.Samples.Blazor.Tests.Unit` | Unit tests for the sample's view services and components |
+| `Signaryx.Samples.Blazor.Tests.Unit` | Unit tests for the sample's own view services and component |
 | `Signaryx.Samples.Maui` | Sample Android app with the signing screen. Not in the solution |
 | `Signaryx.Infrastructure` | Generates the GitHub workflows |
 

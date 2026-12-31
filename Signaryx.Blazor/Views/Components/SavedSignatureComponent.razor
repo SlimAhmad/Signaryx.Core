@@ -1,0 +1,25 @@
+@inherits ViewComponentBase
+
+<PanelBase Title="Saved signature">
+    <div class="row fields">
+        <TextBoxBase Label="Name" @bind-Value="this.name" />
+        <TextBoxBase Label="Title" @bind-Value="this.title" />
+    </div>
+    @if (this.uploadedImage is null)
+    {
+        <SignaturePad @ref="this.signaturePad" />
+    }
+    else
+    {
+        <p>Using your picture, @this.uploadedName.</p>
+    }
+    <div class="row fields">
+        <ButtonBase Label="Write the name" OnClick="WriteNameAsync" />
+        <ButtonBase Label="Clear" OnClick="ClearAsync" />
+        <FilePickerBase Label="Upload a picture" Accept="image/png,image/jpeg"
+                        MaximumSize="MaximumImageSize" OnPicked="UseImage" />
+    </div>
+    <ButtonBase Label="@(IsBusy ? "Saving…" : "Save signature")"
+                IsPrimary="true" IsDisabled="IsBusy" OnClick="SaveAsync" />
+    <div class="errors"><ErrorsBase Errors="Errors" /></div>
+</PanelBase>

@@ -1,7 +1,4 @@
-@inherits ViewComponentBase
-
-<section class="panel">
-    <h2>Messages</h2>
+<PanelBase Title="Messages">
     <p class="quiet">What your application would email. This sample only shows them here.</p>
     @if (this.messages.Count == 0)
     {
@@ -14,4 +11,4 @@
             <p>@message.Body</p>
         </article>
     }
-</section>
+</PanelBase>

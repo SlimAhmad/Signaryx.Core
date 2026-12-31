@@ -4,8 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <!-- BL0016: the canvas and page wrappers let browser errors reach the component that uses them. -->
-    <NoWarn>CS1998;CA1416;BL0016</NoWarn>
+    <NoWarn>CS1998</NoWarn>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -15,12 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="PDFtoImage" Version="6.1.0" />
-    <PackageReference Include="Xeption" Version="2.9.0" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Signaryx\Signaryx.csproj" />
+    <ProjectReference Include="..\Signaryx.Blazor\Signaryx.Blazor.csproj" />
     <ProjectReference Include="..\Signaryx.PostgreSql\Signaryx.PostgreSql.csproj" />
     <ProjectReference Include="..\Signaryx.SqlServer\Signaryx.SqlServer.csproj" />
   </ItemGroup>

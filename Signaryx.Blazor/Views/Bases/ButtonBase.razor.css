@@ -1,0 +1,27 @@
+button {
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 0 16px;
+    border: 1px solid var(--signaryx-line, #d6dce8);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--signaryx-ink, #16213a);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button.primary {
+    border-color: var(--signaryx-accent, #1f4fd8);
+    background: var(--signaryx-accent, #1f4fd8);
+    color: #fff;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+button:focus-visible {
+    outline: 3px solid #9db6f5;
+}
