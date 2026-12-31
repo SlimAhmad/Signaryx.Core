@@ -11,7 +11,10 @@ namespace Signaryx.Core.Models.Services.Managements.ApprovedSignings.Exceptions
 {
     public class FailedApprovedSigningManagementServiceException : Xeption
     {
-        public FailedApprovedSigningManagementServiceException(string message, Exception innerException, IDictionary data)
+        public FailedApprovedSigningManagementServiceException(
+            string message,
+            Exception innerException,
+            IDictionary data)
             : base(message, innerException, data)
         { }
     }
