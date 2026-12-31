@@ -35,6 +35,7 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         public const string PostgreSql = "PostgreSqlDB";
         private const string AzureBlobs = "AzureBlobs";
         private static readonly TimeSpan startupTimeout = TimeSpan.FromMinutes(5);
+        private readonly Dictionary<string, string> connectionStrings = new();
         private readonly Dictionary<string, IStorageBrokerProvider> storageBrokerProviders = new();
         private readonly Dictionary<string, ISignaryxClient> clients = new();
         private DistributedApplication distributedApplication;
@@ -68,13 +69,17 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
             this.distributedApplication = await builder.BuildAsync(cancellationToken);
             await this.distributedApplication.StartAsync(cancellationToken);
 
+            this.connectionStrings[SqlServer] =
+                await GetConnectionStringAsync(SqlServer, cancellationToken);
+
             this.storageBrokerProviders[SqlServer] =
-                new SqlServerStorageBrokerProvider(
-                    await GetConnectionStringAsync(SqlServer, cancellationToken));
+                new SqlServerStorageBrokerProvider(this.connectionStrings[SqlServer]);
+
+            this.connectionStrings[PostgreSql] =
+                await GetConnectionStringAsync(PostgreSql, cancellationToken);
 
             this.storageBrokerProviders[PostgreSql] =
-                new PostgreSqlStorageBrokerProvider(
-                    await GetConnectionStringAsync(PostgreSql, cancellationToken));
+                new PostgreSqlStorageBrokerProvider(this.connectionStrings[PostgreSql]);
 
             AzureBlobsConnectionString =
                 await GetConnectionStringAsync(AzureBlobs, cancellationToken);
@@ -99,6 +104,9 @@ namespace Signaryx.Core.Tests.Acceptance.Brokers
         // One client serves every test, as it would serve every request of an application.
         public ISignaryxClient GetClient(string databaseName) =>
             this.clients[databaseName];
+
+        public string GetConnectionString(string databaseName) =>
+            this.connectionStrings[databaseName];
 
         // Uses the same database and files as the other client, with a certificate to seal PDFs.
         public ISignaryxClient CreateSealingClient(string databaseName, Uri timestampServer = null)

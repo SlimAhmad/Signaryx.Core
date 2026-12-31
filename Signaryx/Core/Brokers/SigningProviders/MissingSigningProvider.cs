@@ -58,7 +58,8 @@ namespace Signaryx.Core.Brokers.SigningProviders
         private static SigningProviderDependencyException CreateException()
         {
             return new SigningProviderDependencyException(
-                message: "No signing provider is set up. Pass one to the SignaryxClient constructor.");
+                message: "No signing provider is set up. Call AddDocuSeal or UseSigningProvider," +
+                    " or pass one to the SignaryxClient constructor.");
         }
     }
 }

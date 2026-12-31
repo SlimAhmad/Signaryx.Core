@@ -3,11 +3,13 @@
 // Licensed under the MIT License
 // ---------------------------------------------------------------
 
+using System.IO;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Signaryx.DocuSeal.Models.Accounts;
 using Signaryx.Samples.Api.Authentications;
 using Signaryx.Samples.Api.Brokers.DateTimes;
 using Signaryx.Samples.Api.Brokers.Identifiers;
@@ -26,12 +28,10 @@ namespace Signaryx.Samples.Api
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
             AddControllers(builder);
+            AddSignaryx(builder);
             AddBrokers(builder.Services);
             AddServices(builder.Services);
             WebApplication application = builder.Build();
-
-            // Creating the broker creates the tables, so a wrong setting shows now and not on the first request.
-            application.Services.GetRequiredService<ISignaryxBroker>();
             application.UseAuthentication();
             application.UseAuthorization();
             application.MapControllers();
@@ -53,9 +53,20 @@ namespace Signaryx.Samples.Api
             builder.Services.AddAuthorization();
         }
 
+        private static void AddSignaryx(WebApplicationBuilder builder)
+        {
+            string filesFolder = builder.Configuration["FilesFolder"]
+                ?? Path.Combine(Path.GetTempPath(), "signaryx-samples-api");
+
+            builder.Services.AddSignaryx()
+                .UsePostgreSql(builder.Configuration.GetConnectionString("SignaryxDB"))
+                .UseFileSystem(filesFolder)
+                .AddDocuSeal(builder.Configuration.GetSection("DocuSeal").Get<DocuSealAccount>());
+        }
+
         private static void AddBrokers(IServiceCollection services)
         {
-            services.AddSingleton<ISignaryxBroker, SignaryxBroker>();
+            services.AddTransient<ISignaryxBroker, SignaryxBroker>();
             services.AddTransient<IDateTimeBroker, DateTimeBroker>();
             services.AddTransient<IIdentifierBroker, IdentifierBroker>();
             services.AddTransient<ILoggingBroker, LoggingBroker>();

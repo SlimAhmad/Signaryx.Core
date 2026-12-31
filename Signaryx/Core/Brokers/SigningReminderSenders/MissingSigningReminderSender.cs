@@ -18,7 +18,8 @@ namespace Signaryx.Core.Brokers.SigningReminderSenders
             CancellationToken cancellationToken = default)
         {
             throw new SigningReminderSenderDependencyException(
-                message: "No signing reminder sender is set up. Pass one to the SignaryxClient constructor.");
+                message: "No signing reminder sender is set up. Call UseSigningReminderSender," +
+                    " or pass one to the SignaryxClient constructor.");
         }
     }
 }

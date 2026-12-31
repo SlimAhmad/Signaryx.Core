@@ -18,7 +18,8 @@ namespace Signaryx.Core.Brokers.SigningCodeSenders
             CancellationToken cancellationToken = default)
         {
             throw new SigningCodeSenderDependencyException(
-                message: "No signing code sender is set up. Pass one to the SignaryxClient constructor.");
+                message: "No signing code sender is set up. Call UseSigningCodeSender," +
+                    " or pass one to the SignaryxClient constructor.");
         }
     }
 }
