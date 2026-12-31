@@ -4,7 +4,6 @@
 // ---------------------------------------------------------------
 
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Signaryx.Core.Models.Services.Foundations.Approvals.Exceptions;
@@ -17,15 +16,13 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
 {
     internal partial class StampingOrchestrationService
     {
-        private delegate ValueTask<Stream> ReturningPdfFunction();
-
-        private async ValueTask<Stream> TryCatch(
-            ReturningPdfFunction returningPdfFunction,
+        private async ValueTask<T> TryCatch<T>(
+            Func<ValueTask<T>> returningFunction,
             CancellationToken cancellationToken)
         {
             try
             {
-                return await returningPdfFunction();
+                return await returningFunction();
             }
             catch (NullStampingOrchestrationException nullStampingOrchestrationException)
             {

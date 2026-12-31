@@ -65,6 +65,24 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 cancellationToken);
         }, cancellationToken);
 
+        public ValueTask<Approval> VerifyApprovalAsync(
+            Approval approval,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateIsNotNull(approval, name: "Approval");
+
+            List<Approval> existingApprovals =
+                await this.approvalService.RetrieveApprovalsByDocumentIdAsync(
+                    approval.DocumentId, cancellationToken);
+
+            ValidateIsApproved(existingApprovals);
+            ValidateExistingApprovals(existingApprovals, approval);
+
+            return existingApprovals[0];
+        }, cancellationToken);
+
         // A stamp that failed halfway can be tried again: the approval that was already recorded is used.
         private async ValueTask EnsureApprovalAsync(
             Approval approval,

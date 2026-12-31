@@ -120,5 +120,61 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Fact]
+        public async Task ShouldReturnStampedDocumentOnApproveIfItIsAlreadyStoredAsync()
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document retrievedDocument = CreateRandomDocument();
+            Approval inputApproval = CreateRandomApproval(retrievedDocument);
+            PdfStamp inputStamp = CreateRandomStamp();
+            Document stampedDocument = CreateRandomDocument();
+            stampedDocument.Version = retrievedDocument.Version + 1;
+            stampedDocument.SigningSessionId = null;
+            Document signedDocument = CreateRandomDocument();
+            signedDocument.Version = stampedDocument.Version + 1;
+            Document expectedDocument = stampedDocument.DeepClone();
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(
+                    inputApproval.DocumentId, randomCancellationToken))
+                        .ReturnsAsync(retrievedDocument);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken))
+                        .ReturnsAsync([retrievedDocument, stampedDocument, signedDocument]);
+
+            this.stampingOrchestrationServiceMock.Setup(service =>
+                service.VerifyApprovalAsync(inputApproval, randomCancellationToken))
+                    .ReturnsAsync(inputApproval);
+
+            // when
+            Document actualDocument =
+                await this.approvalCoordinationService.ApproveDocumentAsync(
+                    inputApproval, inputStamp, stampedDocument.Id, randomCancellationToken);
+
+            // then
+            actualDocument.Should().BeEquivalentTo(expectedDocument);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(
+                    inputApproval.DocumentId, randomCancellationToken),
+                        Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken),
+                        Times.Once);
+
+            this.stampingOrchestrationServiceMock.Verify(service =>
+                service.VerifyApprovalAsync(inputApproval, randomCancellationToken),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
     }
 }

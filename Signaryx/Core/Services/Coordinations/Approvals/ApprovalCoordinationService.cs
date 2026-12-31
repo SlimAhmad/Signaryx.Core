@@ -59,6 +59,18 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
                 await this.documentOrchestrationService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.OriginalDocumentId, cancellationToken);
 
+            Document existingStampedDocument =
+                FindStampedDocument(document, stampedDocumentId, documentVersions);
+
+            // A repeated request gets the version that the first one stored, so nothing is stamped twice.
+            if (existingStampedDocument is not null)
+            {
+                await this.stampingOrchestrationService.VerifyApprovalAsync(
+                    approval, cancellationToken);
+
+                return existingStampedDocument;
+            }
+
             ValidateIsLatestVersion(document, documentVersions);
 
             await using Stream content =
@@ -75,6 +87,17 @@ namespace Signaryx.Core.Services.Coordinations.Approvals
             return await this.documentOrchestrationService.AddDocumentAsync(
                 stampedDocument, stampedContent, cancellationToken);
         }, cancellationToken);
+
+        private static Document FindStampedDocument(
+            Document document,
+            Guid stampedDocumentId,
+            List<Document> documentVersions)
+        {
+            return documentVersions.Find(documentVersion =>
+                documentVersion.Id == stampedDocumentId
+                    && documentVersion.Version == document.Version + 1
+                    && documentVersion.SigningSessionId is null);
+        }
 
         private async ValueTask<Document> CreateNextVersionAsync(Document document, Guid nextDocumentId)
         {

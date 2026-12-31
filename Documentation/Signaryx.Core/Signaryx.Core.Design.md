@@ -95,7 +95,7 @@ dependency that many applications don't want. See [decision 2](Decisions/0002-fe
 | `SigningRequestCoordinationService` | Document, SigningSession, SignatureField | Checks the document and signatures, then runs its signing session |
 | `SigningCompletionCoordinationService` | Document, SigningSession, SignatureField | Creates and stores the signed document |
 | `SigningCodeCoordinationService` | SigningSession, SigningCode | Confirms a participant with a one-time code |
-| `ApprovalCoordinationService` | Document, Stamping, later SigningSession | Records an approval and stores the stamped version |
+| `ApprovalCoordinationService` | Document, Stamping | Records an approval and stores the stamped version |
 | `ProviderSigningCoordinationService` | Document, SigningSession, ProviderRequest | Runs a session whose signatures a vendor collects |
 
 Both signing coordinations have three dependencies, so signing vendors have a coordination of their own.
@@ -104,7 +104,7 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 
 | Service | Coordinations | Purpose |
 |---|---|---|
-| `ApprovedSigningManagementService` | Approval, SigningRequest | Approves, stamps, then sends to the customer |
+| `ApprovedSigningManagementService` | Approval, SigningRequest, ProviderSigning | Approves, stamps, then sends to the other signers |
 
 ### Clients
 
@@ -120,7 +120,7 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 | `SigningReminders` | `SigningReminderOrchestrationService` |
 | `SignedDocuments` | `SigningCompletionCoordinationService` |
 | `ProviderSignings` | `ProviderSigningCoordinationService` |
-| `ApprovedSignings` (not built) | `ApprovedSigningManagementService` |
+| `ApprovedSignings` | `ApprovedSigningManagementService` |
 
 - The application creates one `SignaryxClient` with its database, file storage, PDF engine and, if it uses
   codes, reminders or a signing vendor, their senders and provider, and shares it.
@@ -232,13 +232,25 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   database allows one approval per document version, so a changed document needs a new one.
 - `StampingOrchestrationService` stamps only if the approver owns the signature, both belong to the same tenant,
   and the signature is effective and not revoked. It records the approval before stamping.
-- Repeating the same approval stamps again and adds no second approval, so a failed stamp can be retried.
+- Repeating the same approval adds no second approval. If the stamped version was not stored, it is stamped again. If it
+  was, that version is returned as it is, even if the repeated request asks for another position.
   Approving the same version with other details is refused.
 - `ApprovalCoordinationService` refuses an approval whose hash or tenant does not match the stored document, then
   stamps that document and stores the result as its next version. The original version stays as it was.
 - `DocumentOrchestrationService` hashes a stored file again when it opens it, and refuses a file that changed.
 - A version that already has a newer one can't be approved. This is checked before the approval is recorded.
 - The application must confirm who the approver is before calling Signaryx.
+
+### Approving and sending in one request
+
+- `ApprovedSigningManagementService` approves and stamps the document, creates a session for the stamped version, then
+  starts it. A session with a `ProviderName` is sent to that vendor instead.
+- The application chooses the stamped version's id and puts it in `SigningSession.DocumentId`. That is what makes the
+  request repeatable. Signaryx fills in `DocumentHash`, because the hash is not known before stamping.
+- An approval can't be undone, so missing parts, another tenant and a reused id are refused before it is recorded.
+  Problems with the participants or signature fields are found afterwards. Correct them and repeat the request.
+- `CreatedBy` of the session is recorded as the person who started it.
+- The approval itself is in the `Approvals` table, not in the session's audit trail.
 
 ## Signing sessions
 
