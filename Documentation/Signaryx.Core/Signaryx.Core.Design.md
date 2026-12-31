@@ -105,6 +105,7 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 | Service | Coordinations | Purpose |
 |---|---|---|
 | `ApprovedSigningManagementService` | Approval, SigningRequest, ProviderSigning | Approves, stamps, then sends to the other signers |
+| `SigningInvitationManagementService` | SigningRequest, ProviderSigning | Stores a PDF, then sends it to its signers |
 
 ### Clients
 
@@ -121,6 +122,7 @@ Both signing coordinations have three dependencies, so signing vendors have a co
 | `SignedDocuments` | `SigningCompletionCoordinationService` |
 | `ProviderSignings` | `ProviderSigningCoordinationService` |
 | `ApprovedSignings` | `ApprovedSigningManagementService` |
+| `SigningInvitations` | `SigningInvitationManagementService` |
 
 - `AddSignaryx` registers one `SignaryxClient` for the application, and `SignaryxBuilder` chooses what it works with.
   Packages add their own choices as extension methods in the namespace `Signaryx`, so one `using` finds them all.
@@ -254,6 +256,18 @@ dotnet ef migrations add <Name> --project Signaryx.PostgreSql --startup-project 
   Problems with the participants or signature fields are found afterwards. Correct them and repeat the request.
 - `CreatedBy` of the session is recorded as the person who started it.
 - The approval itself is in the `Approvals` table, not in the session's audit trail.
+
+### Sending a document in one request
+
+- `SigningInvitationManagementService` stores the PDF, creates a session for it and starts it, or sends it to the vendor
+  in `ProviderName`. It fills in the tenant, dates, versions and statuses that the separate calls ask for.
+- The ids are chosen when the `SigningInvitation`, its signers and their places are created. Sending the same object
+  again is therefore safe.
+- A repeated request reuses the stored document if the tenant and the content's hash are the same, and is refused
+  otherwise. A changed PDF therefore needs a new invitation.
+- Missing parts are refused before the document is stored. Problems with a signer's details or place are found
+  afterwards. Correct them and repeat the request.
+- `SentBy` is recorded as the person who created and started the session.
 
 ## Signing sessions
 

@@ -78,7 +78,63 @@ A connection string works too: `new BlobContainerClient(blobConnectionString, "<
 and keep it private. The identity needs the `Storage Blob Data Contributor` role on it. Changing from one storage to the
 other doesn't move the files that are already stored.
 
-This example stores a document and has one person sign it:
+One call stores a PDF and opens it for people to sign:
+
+```csharp
+var signer = new InvitedSigner
+{
+    Name = "Ada Obi",
+    Email = "ada@example.com",
+    Places = [new SignaturePlace { Left = 0.1, Top = 0.8 }]
+};
+
+SigningSession sentSession = await signaryxClient.SigningInvitations.SendDocumentAsync(
+    new SigningInvitation
+    {
+        TenantId = tenantId,
+        DocumentName = "Offer letter.pdf",
+        Content = pdfStream,
+        SentBy = "hr@example.com",
+        Signers = [signer]
+    },
+    cancellationToken);
+```
+
+When Ada signs, pass on their signature and create the signed PDF:
+
+```csharp
+await signaryxClient.SigningSessions.SignDocumentAsync(
+    new SigningAction
+    {
+        TenantId = tenantId,
+        SigningSessionId = sentSession.Id,
+        ParticipantId = signer.Id,
+        ActorId = signer.Email
+    },
+    signatureImage,
+    cancellationToken);
+
+Document signedDocument = await signaryxClient.SignedDocuments.CreateSignedDocumentAsync(
+    tenantId, sentSession.Id, cancellationToken);
+
+await using Stream signedPdf =
+    await signaryxClient.Documents.RetrieveDocumentContentAsync(signedDocument, cancellationToken);
+```
+
+- `Left` and `Top` are fractions of the page, from its top left corner. A place is on page 1, 0.3 wide and 0.08 high,
+  unless you set `PageNumber`, `Width` and `Height`.
+- Everyone can sign at the same time. Set `SigningOrder` to have people sign one after another.
+- Optional settings are `ExpirationDate`, `RequiresCode` for a [one-time code](#ask-a-signer-for-a-one-time-code), and
+  `ProviderName` to send the document through a vendor, such as [DocuSeal](#sign-through-docuseal).
+- Signaryx doesn't email the signers itself. When no vendor is used, your application tells them that it is their turn.
+- `pdfStream` must be seekable. If a call fails halfway, send the same `SigningInvitation` object again. The document is
+  not stored twice.
+- `signatureImage` is a PNG or JPEG of up to 1 MB. A signer without a place can sign too, with `signatureImage: null`,
+  and leaves no mark on the PDF.
+
+### Send a document step by step
+
+Use the separate calls when the document is already stored, or to choose every id and date yourself:
 
 ```csharp
 DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -150,27 +206,9 @@ await signaryxClient.SigningSessions.StartSigningSessionAsync(
         ActorId = "hr@example.com"
     },
     cancellationToken);
-
-SigningSession completedSession = await signaryxClient.SigningSessions.SignDocumentAsync(
-    new SigningAction
-    {
-        TenantId = tenantId,
-        SigningSessionId = signingSession.Id,
-        ParticipantId = participant.Id,
-        ActorId = "ada@example.com"
-    },
-    signatureImage,
-    cancellationToken);
-
-Document signedDocument = await signaryxClient.SignedDocuments.CreateSignedDocumentAsync(
-    tenantId, signingSession.Id, cancellationToken);
-
-await using Stream signedPdf =
-    await signaryxClient.Documents.RetrieveDocumentContentAsync(signedDocument, cancellationToken);
 ```
 
-`signatureImage` is a PNG or JPEG of up to 1 MB. A participant without a signature field can sign too, with
-`signatureImage: null`, and leaves no mark on the PDF.
+The person then signs in the same way as above.
 
 ### Approve with a saved signature and send
 
@@ -218,7 +256,7 @@ SigningSession sentSession = await signaryxClient.ApprovedSignings.ApproveAndSen
     cancellationToken);
 ```
 
-`signingSession`, `participant` and `signatureField` are the same as in the first example, with one difference: set
+`signingSession`, `participant` and `signatureField` are the same as in the step-by-step example, with one difference: set
 `signingSession.DocumentId` to a new id. The stamped version gets that id, and Signaryx fills in `DocumentHash`.
 
 - **Confirm who the approver is, and that they may approve, before calling this.** Signaryx checks that the saved

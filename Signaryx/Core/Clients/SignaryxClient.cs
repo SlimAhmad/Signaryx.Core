@@ -31,6 +31,7 @@ using Signaryx.Core.Clients.ProviderSignings;
 using Signaryx.Core.Clients.SignatureIdentities;
 using Signaryx.Core.Clients.SignedDocuments;
 using Signaryx.Core.Clients.SigningCodes;
+using Signaryx.Core.Clients.SigningInvitations;
 using Signaryx.Core.Clients.SigningReminders;
 using Signaryx.Core.Clients.SigningSessions;
 using Signaryx.Core.Services.Coordinations.Approvals;
@@ -55,6 +56,7 @@ using Signaryx.Core.Services.Foundations.SigningReminders;
 using Signaryx.Core.Services.Foundations.SigningRequests;
 using Signaryx.Core.Services.Foundations.SigningSessions;
 using Signaryx.Core.Services.Managements.ApprovedSignings;
+using Signaryx.Core.Services.Managements.SigningInvitations;
 using Signaryx.Core.Services.Orchestrations.Documents;
 using Signaryx.Core.Services.Orchestrations.ProviderRequests;
 using Signaryx.Core.Services.Orchestrations.SignatureFields;
@@ -127,6 +129,7 @@ namespace Signaryx.Core.Clients
         public ISignatureIdentitiesClient SignatureIdentities { get; private set; }
         public IApprovalsClient Approvals { get; private set; }
         public IApprovedSigningsClient ApprovedSignings { get; private set; }
+        public ISigningInvitationsClient SigningInvitations { get; private set; }
         public ISigningSessionsClient SigningSessions { get; private set; }
         public ISignedDocumentsClient SignedDocuments { get; private set; }
         public ISigningCodesClient SigningCodes { get; private set; }
@@ -145,6 +148,7 @@ namespace Signaryx.Core.Clients
             this.SignatureIdentities = serviceProvider.GetRequiredService<ISignatureIdentitiesClient>();
             this.Approvals = serviceProvider.GetRequiredService<IApprovalsClient>();
             this.ApprovedSignings = serviceProvider.GetRequiredService<IApprovedSigningsClient>();
+            this.SigningInvitations = serviceProvider.GetRequiredService<ISigningInvitationsClient>();
             this.SigningSessions = serviceProvider.GetRequiredService<ISigningSessionsClient>();
             this.SignedDocuments = serviceProvider.GetRequiredService<ISignedDocumentsClient>();
             this.SigningCodes = serviceProvider.GetRequiredService<ISigningCodesClient>();
@@ -241,6 +245,7 @@ namespace Signaryx.Core.Clients
         private static void RegisterManagementServices(IServiceCollection services)
         {
             services.AddTransient<IApprovedSigningManagementService, ApprovedSigningManagementService>();
+            services.AddTransient<ISigningInvitationManagementService, SigningInvitationManagementService>();
         }
 
         private static void RegisterClients(IServiceCollection services)
@@ -249,6 +254,7 @@ namespace Signaryx.Core.Clients
             services.AddSingleton<ISignatureIdentitiesClient, SignatureIdentitiesClient>();
             services.AddSingleton<IApprovalsClient, ApprovalsClient>();
             services.AddSingleton<IApprovedSigningsClient, ApprovedSigningsClient>();
+            services.AddSingleton<ISigningInvitationsClient, SigningInvitationsClient>();
             services.AddSingleton<ISigningSessionsClient, SigningSessionsClient>();
             services.AddSingleton<ISignedDocumentsClient, SignedDocumentsClient>();
             services.AddSingleton<ISigningCodesClient, SigningCodesClient>();

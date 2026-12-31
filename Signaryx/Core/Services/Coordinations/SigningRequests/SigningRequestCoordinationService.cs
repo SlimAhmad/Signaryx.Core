@@ -45,6 +45,18 @@ namespace Signaryx.Core.Services.Coordinations.SigningRequests
             this.loggingBroker = loggingBroker;
         }
 
+        public ValueTask<Document> EnsureDocumentAsync(
+            Document document,
+            Stream content,
+            CancellationToken cancellationToken = default) =>
+        TryCatch(async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.documentOrchestrationService.EnsureDocumentAsync(
+                document, content, cancellationToken);
+        }, cancellationToken);
+
         public ValueTask<SigningSession> CreateSigningSessionAsync(
             SigningSession signingSession,
             List<Participant> participants,

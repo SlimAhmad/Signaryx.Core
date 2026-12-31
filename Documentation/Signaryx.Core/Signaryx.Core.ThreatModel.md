@@ -52,6 +52,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - **Take the tenant from the signed-in user**, never from the request.
 - **Compare `TenantId`** after `RetrieveDocumentByIdAsync`, which returns a document of any tenant. Pass only a
   document retrieved this way to `RetrieveDocumentContentAsync`.
+- **Decide who may send a document.** `SigningInvitations` asks people to sign at once, and records `SentBy` as given.
 - **Create new ids itself**, and don't accept them from a user. A document that already has the id of a session keeps
   that session's signed document from being stored.
 - **Limit the size of uploads.** Signaryx sets no limit on PDFs, and opens them in memory.

@@ -90,6 +90,24 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             Message = "Does not match the stored content"
         };
 
+        private static void ValidateAgainstExistingDocument(
+            Document document,
+            string contentHash,
+            Document existingDocument)
+        {
+            Validate(
+                (Rule: IsNotSameTenant(document.TenantId, existingDocument.TenantId),
+                Parameter: nameof(Document.TenantId)),
+
+                (Rule: IsNotSameHash(existingDocument.Hash, contentHash), Parameter: nameof(Document.Hash)));
+        }
+
+        private static dynamic IsNotSameTenant(Guid tenantId, Guid existingTenantId) => new
+        {
+            Condition = tenantId != existingTenantId,
+            Message = "Does not match the existing document"
+        };
+
         private static dynamic IsInvalid(Guid id) => new
         {
             Condition = id == Guid.Empty,
