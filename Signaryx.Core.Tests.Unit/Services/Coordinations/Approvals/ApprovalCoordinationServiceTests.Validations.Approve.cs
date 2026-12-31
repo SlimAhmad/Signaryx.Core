@@ -261,5 +261,82 @@ namespace Signaryx.Core.Tests.Unit.Services.Coordinations.Approvals
 
             VerifyNoOtherCalls();
         }
+
+        [Theory]
+        [MemberData(nameof(NotStampedVersions), DisableDiscoveryEnumeration = true)]
+        public async Task ShouldThrowValidationExceptionOnApproveIfStampedIdBelongsToOtherVersionAndLogItAsync(
+            Action<Document> changeDocument)
+        {
+            // given
+            CancellationToken randomCancellationToken =
+                TestContext.Current.CancellationToken;
+
+            Document retrievedDocument = CreateRandomDocument();
+            Approval someApproval = CreateRandomApproval(retrievedDocument);
+            PdfStamp someStamp = CreateRandomStamp();
+            Document otherDocument = CreateRandomDocument();
+            otherDocument.Version = retrievedDocument.Version + 1;
+            otherDocument.SigningSessionId = null;
+            changeDocument(otherDocument);
+
+            var invalidApprovalCoordinationException =
+                new InvalidApprovalCoordinationException(
+                    message: "Approval is invalid, fix the errors and try again.");
+
+            invalidApprovalCoordinationException.AddData(
+                key: nameof(Approval.DocumentId),
+                values: "Document has a newer version");
+
+            var expectedException =
+                new ApprovalCoordinationValidationException(
+                    message: "Approval coordination validation error occurred, fix the errors and try again.",
+                    innerException: invalidApprovalCoordinationException);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken))
+                    .ReturnsAsync(retrievedDocument);
+
+            this.documentOrchestrationServiceMock.Setup(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken))
+                        .ReturnsAsync([retrievedDocument, otherDocument]);
+
+            // when
+            ValueTask<Document> approveDocumentTask =
+                this.approvalCoordinationService.ApproveDocumentAsync(
+                    someApproval, someStamp, otherDocument.Id, randomCancellationToken);
+
+            ApprovalCoordinationValidationException actualException =
+                await Assert.ThrowsAsync<ApprovalCoordinationValidationException>(
+                    approveDocumentTask.AsTask);
+
+            // then
+            actualException.Should().BeEquivalentTo(expectedException);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentByIdAsync(someApproval.DocumentId, randomCancellationToken),
+                    Times.Once);
+
+            this.documentOrchestrationServiceMock.Verify(service =>
+                service.RetrieveDocumentsByOriginalDocumentIdAsync(
+                    retrievedDocument.OriginalDocumentId, randomCancellationToken),
+                        Times.Once);
+
+            this.loggingBrokerMock.Verify(broker =>
+                broker.LogErrorAsync(It.Is(SameExceptionAs(expectedException))),
+                    Times.Once);
+
+            VerifyNoOtherCalls();
+        }
+
+        // Neither a signed document nor a later version is the stamped version of the approved one.
+        public static TheoryData<Action<Document>> NotStampedVersions()
+        {
+            return new TheoryData<Action<Document>>
+            {
+                document => document.SigningSessionId = Guid.NewGuid(),
+                document => document.Version++
+            };
+        }
     }
 }
