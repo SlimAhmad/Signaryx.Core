@@ -602,15 +602,67 @@ Add the namespace to `_Imports.razor`:
 @using Signaryx.Blazor.Views.Components
 ```
 
-Then put a component on a page that renders on the server:
+Then put a component on a page that renders on the server. This page lets the signed-in person sign, and only as
+themselves. It assumes that your sign-in confirms email addresses and adds a `tenant_id` claim:
 
 ```razor
 @page "/sign/{SigningSessionId:guid}"
 @rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Signaryx.Core.Clients
+@using Signaryx.Core.Models.Clients.SigningSessions.Exceptions
+@using Signaryx.Core.Models.Services.Foundations.Participants
+@inject ISignaryxClient SignaryxClient
 
-<SigningComponent TenantId="tenantId" SigningSessionId="SigningSessionId" ParticipantId="participantId"
-                  OnAnswered="signingView => ShowThanks(signingView)" />
+@if (participant is not null)
+{
+    <SigningComponent TenantId="participant.TenantId" SigningSessionId="SigningSessionId"
+                      ParticipantId="participant.Id" />
+}
+else if (isChecked)
+{
+    <p>You are not asked to sign this document.</p>
+}
+
+@code {
+    private Participant participant;
+    private bool isChecked;
+
+    [Parameter]
+    public Guid SigningSessionId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal user = (await AuthenticationState).User;
+        Guid tenantId = Guid.Parse(user.FindFirst("tenant_id").Value);
+        string email = user.FindFirst(ClaimTypes.Email).Value;
+
+        try
+        {
+            List<Participant> participants =
+                await SignaryxClient.SigningSessions.RetrieveParticipantsAsync(tenantId, SigningSessionId);
+
+            participant = participants.SingleOrDefault(participant =>
+                string.Equals(participant.Email, email, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (SigningSessionClientValidationException)
+        {
+            // There is no such agreement in this person's tenant.
+        }
+
+        isChecked = true;
+    }
+}
 ```
+
+`[Authorize]` needs `AuthorizeRouteView` in your router and `AddCascadingAuthenticationState()` in your setup, as in
+Blazor's project template with accounts.
 
 | Component | What people do with it | Tells your page |
 |---|---|---|
