@@ -71,10 +71,14 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         TryCatch(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ValidateIsNotNull(approval, name: "Approval");
 
             List<Approval> existingApprovals =
                 await this.approvalService.RetrieveApprovalsByDocumentIdAsync(
                     approval.DocumentId, cancellationToken);
+
+            ValidateIsApproved(existingApprovals);
+            ValidateExistingApprovals(existingApprovals, approval);
 
             return existingApprovals[0];
         }, cancellationToken);

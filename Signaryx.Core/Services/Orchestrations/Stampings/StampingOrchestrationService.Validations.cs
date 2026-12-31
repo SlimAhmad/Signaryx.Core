@@ -45,6 +45,13 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
                 Parameter: nameof(Approval.SignatureIdentityId)));
         }
 
+        private static void ValidateIsApproved(List<Approval> existingApprovals)
+        {
+            Validate(
+                (Rule: IsNotApproved(existingApprovals),
+                Parameter: nameof(Approval.DocumentId)));
+        }
+
         private static void ValidateExistingApprovals(
             List<Approval> existingApprovals,
             Approval approval)
@@ -80,6 +87,12 @@ namespace Signaryx.Core.Services.Orchestrations.Stampings
         {
             Condition = signatureIdentity.RevokedDate <= currentDate,
             Message = "Signature is revoked"
+        };
+
+        private static dynamic IsNotApproved(List<Approval> existingApprovals) => new
+        {
+            Condition = existingApprovals.Count == 0,
+            Message = "Document is not approved"
         };
 
         private static dynamic IsApprovedDifferently(
