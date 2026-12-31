@@ -47,6 +47,8 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 ## What the application must do
 
 - **Confirm who the person is** before each call. Signaryx records the signer or approver it is given.
+- **Decide who may approve.** Signaryx checks that an approver owns the saved signature, not their role. An approval
+  that is sent on with `ApprovedSignings` asks other people to sign at once.
 - **Take the tenant from the signed-in user**, never from the request.
 - **Compare `TenantId`** after `RetrieveDocumentByIdAsync`, which returns a document of any tenant. Pass only a
   document retrieved this way to `RetrieveDocumentContentAsync`.

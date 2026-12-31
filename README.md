@@ -15,6 +15,7 @@ signatures (drawn, typed, uploaded, multi-party) and cryptographic PDF signature
 - Store documents as versions that never change, on SQL Server or PostgreSQL. Their files go in a local folder or in
   Azure Blob Storage.
 - Save a person's signature, approve a document with it, and get back a stamped version of the PDF.
+- Approve a document and send the stamped version to the other people to sign, in one call.
 - Run a signing session for several people, in order or at the same time, with declines, cancelling and an
   audit trail.
 - Ask a signer to confirm a one-time code before signing or declining.
@@ -154,6 +155,64 @@ await using Stream signedPdf =
 
 `signatureImage` is a PNG or JPEG of up to 1 MB. A participant without a signature field can sign too, with
 `signatureImage: null`, and leaves no mark on the PDF.
+
+### Approve with a saved signature and send
+
+A manager's signature can be saved once and then applied each time they approve a document. Save it first:
+
+```csharp
+SignatureIdentity signatureIdentity =
+    await signaryxClient.SignatureIdentities.AddSignatureIdentityAsync(
+        new SignatureIdentity
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            UserId = managerId,
+            Name = "Ada Obi",
+            Title = "Business Development Manager",
+            Image = signatureImage,
+            EffectiveDate = now,
+            CreatedDate = now
+        },
+        cancellationToken);
+```
+
+When the manager approves, one call stamps their signature on the document, stores the result as its next version, and
+opens that version for the other people to sign:
+
+```csharp
+SigningSession sentSession = await signaryxClient.ApprovedSignings.ApproveAndSendDocumentAsync(
+    new ApprovedSigning
+    {
+        Approval = new Approval
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            DocumentId = storedDocument.Id,
+            DocumentHash = storedDocument.Hash,
+            SignatureIdentityId = signatureIdentity.Id,
+            ApproverId = managerId,
+            CreatedDate = now
+        },
+        Stamp = new PdfStamp { PageNumber = 1, Left = 0.6, Top = 0.8, Width = 0.3, Height = 0.08 },
+        SigningSession = signingSession,
+        Participants = [participant],
+        SignatureFields = [signatureField]
+    },
+    cancellationToken);
+```
+
+`signingSession`, `participant` and `signatureField` are the same as in the first example, with one difference: set
+`signingSession.DocumentId` to a new id. The stamped version gets that id, and Signaryx fills in `DocumentHash`.
+
+- **Confirm who the approver is, and that they may approve, before calling this.** Signaryx checks that the saved
+  signature belongs to `ApproverId`, is in effect and is not revoked. It doesn't know your roles.
+- Set `ProviderName` on the session to send the stamped version through a vendor, such as
+  [DocuSeal](#sign-through-docuseal).
+- Signaryx doesn't email the signers itself. When no vendor is used, your application tells them that it is their turn.
+- An approval can't be undone. If a later step fails, for example because a signature field is on a missing page,
+  correct it and repeat the call with the same ids. The signature is not stamped twice.
+- To approve without sending, call `Approvals.ApproveDocumentAsync`. It returns the stamped version.
 
 ### Seal signed PDFs with a certificate
 
