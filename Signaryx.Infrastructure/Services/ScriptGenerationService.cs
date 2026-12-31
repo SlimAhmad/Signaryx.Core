@@ -62,6 +62,11 @@ namespace Signaryx.Infrastructure.Services
                             "dotnet test Signaryx.Maui.Tests.Unit " +
                             "--no-build --verbosity normal")
                     .AddTestStep(
+                        name: "Test - Blazor Unit",
+                        command:
+                            "dotnet test Signaryx.Blazor.Tests.Unit " +
+                            "--no-build --verbosity normal")
+                    .AddTestStep(
                         name: "Test - Blazor Sample Unit",
                         command:
                             "dotnet test Signaryx.Samples.Blazor.Tests.Unit " +
@@ -227,6 +232,15 @@ namespace Signaryx.Infrastructure.Services
 
                         Run =
                             "dotnet test Signaryx.Maui.Tests.Unit " +
+                            "--no-build --configuration Release --verbosity normal"
+                    },
+
+                    new GithubTask
+                    {
+                        Name = "Test - Blazor Unit",
+
+                        Run =
+                            "dotnet test Signaryx.Blazor.Tests.Unit " +
                             "--no-build --configuration Release --verbosity normal"
                     },
 

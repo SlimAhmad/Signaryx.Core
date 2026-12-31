@@ -10,6 +10,7 @@ This is the target design. Services are added one operation at a time, test firs
 | `Signaryx.SqlServer`, `Signaryx.PostgreSql` | One database each |
 | `Signaryx.AspNetCore` | HTTP endpoints for signers and signing vendors |
 | `Signaryx.AzureBlobs` | File storage in Azure |
+| `Signaryx.Blazor` | Blazor components for sending, signing, following and approving |
 | `Signaryx.Avalonia`, `Signaryx.Maui` | The signing screen, one framework each |
 
 The project `Signaryx` has one folder for each part, and a part's namespace is its folder:
@@ -42,7 +43,8 @@ dependency that many applications don't want. See [decision 2](Decisions/0002-fe
 - A layer is added only when a flow needs it. No flow needs an UberManagement service today.
 
 `ServiceRulesTests` checks these rules against every service in `Signaryx`, `Signaryx.AspNetCore`,
-`Signaryx.Avalonia` and `Signaryx.Maui` on each build. It supports review and does not replace it.
+`Signaryx.Avalonia` and `Signaryx.Maui` on each build. In `Signaryx.Blazor` they
+check that every view service uses only brokers. This supports review and does not replace it.
 
 ## Services
 
@@ -160,6 +162,33 @@ controllers. It uses nothing internal to `Signaryx`.
 - Requests are limited to 2 MB, and webhooks to 1 MB. Responses are never cached.
 - The webhook endpoint needs no sign-in, because the vendor's signature is checked. It returns no data.
 - `page` returns the address of the signing vendor's page, only while the session is in progress.
+
+## Blazor package
+
+`Signaryx.Blazor` is a system of its own on top of the public client, with its own brokers, view services and views. It
+runs on the server, inside the application, so it needs no HTTP endpoints. It uses nothing internal to `Signaryx`.
+
+| Component | View service | Broker |
+|---|---|---|
+| `AgreementComponent` | `AgreementViewService` | `ISignaryxBroker` |
+| `SigningComponent` | `SigningViewService` | `ISignaryxBroker` |
+| `TrackingComponent` | `TrackingViewService` | `ISignaryxBroker` |
+| `SignedDocumentComponent` | `SignedDocumentViewService` | `ISignaryxBroker` |
+| `SavedSignatureComponent` | `SavedSignatureViewService` | `ISignaryxBroker` |
+| `ApprovalComponent` | `ApprovalViewService` | `ISignaryxBroker` |
+
+- Each component has one view service, and `ServiceRulesTests` checks that. The bases wrap one control each: buttons, text
+  boxes, file pickers, the document's pages and `SignaturePad`.
+- `AgreementViewService`, `SavedSignatureViewService` and `ApprovalViewService` also use an identifier broker, a support
+  broker that only makes new ids.
+- The view services are internal. An application that needs more than the components uses `ISignaryxClient`.
+- The components take ids and never ask who the person is. The application decides that before it shows them.
+- What `SigningComponent` offers is only a hint. Signaryx checks turn, code and status again when the person signs.
+- `TrackingComponent` and `SigningComponent` ask the vendor for news only while the session is in progress.
+- PDFium draws the pages on the server, away from the circuit's own work. A PDF it can't draw can't be sent, signed or
+  approved.
+- Scripts exist only for what .NET can't do in a browser: drawing, dragging and reading the canvas. Each belongs to one
+  base and loads when it is needed.
 
 ## Avalonia package
 

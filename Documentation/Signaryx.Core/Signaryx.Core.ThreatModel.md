@@ -42,6 +42,7 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 | A signer changes ids to reach another signing | With `Signaryx.AspNetCore`, the ids come only from the protected signer token. Changed and expired tokens are refused. |
 | An app is taken apart to find secrets | `Signaryx.Avalonia` and `Signaryx.Maui` hold only the address of the API and the signer's own token. |
 | A signer token is read on the network | `Signaryx.Avalonia` and `Signaryx.Maui` refuse an address without HTTPS, except on the same device. |
+| A person opens a page of another person's signing | `Signaryx.Blazor` shows whatever ids the page gives it, so the application must check them. It refuses a participant or document of another session or tenant. |
 | A vendor key leaks | Keys come from the application, and are never stored. They are sent over HTTPS, or to the same machine, and never to a redirected address. |
 
 ## What the application must do
@@ -50,6 +51,8 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - **Decide who may approve.** Signaryx checks that an approver owns the saved signature, not their role. An approval
   that is sent on with `ApprovedSignings` asks other people to sign at once.
 - **Take the tenant from the signed-in user**, never from the request.
+- **Check access before showing a `Signaryx.Blazor` component.** Its ids decide for whom it acts. An id in the address of a
+  page proves nothing.
 - **Compare `TenantId`** after `RetrieveDocumentByIdAsync`, which returns a document of any tenant. Pass only a
   document retrieved this way to `RetrieveDocumentContentAsync`.
 - **Decide who may send a document.** `SigningInvitations` asks people to sign at once, and records `SentBy` as given.
@@ -87,8 +90,11 @@ review of the code on 23 December 2026. No outside security firm has reviewed Si
 - The default PDF engine relies on PDFsharp and SimpleSign to read untrusted PDFs. SimpleSign is new, so follow its updates.
 - `Signaryx.Avalonia` and `Signaryx.Maui` draw the PDF on the signer's device with PDFium, which is native code. Update
   them when PDFium gets security fixes.
-- The address of a signing vendor's page lets whoever has it sign. Both apps' packages can open it in the browser, which
-  may keep it in its history.
+- `Signaryx.Blazor` draws PDFs with PDFium in the process of the web application, also those that a user has just uploaded.
+  A security hole in PDFium would therefore reach the server. Update it quickly, and show `AgreementComponent` only to
+  people you know.
+- The address of a signing vendor's page lets whoever has it sign. The app packages and
+  `Signaryx.Blazor` can open it in the browser, which may keep it in its history.
 - Never tried: webhooks from a real DocuSeal account, a public timestamp server, and a certificate from a public issuer.
 
 Signaryx does not decide whether a signature is legally valid. That depends on the country and the kind of document.

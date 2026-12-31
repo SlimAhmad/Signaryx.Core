@@ -1,0 +1,14 @@
+section {
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--signaryx-line, #d6dce8);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--signaryx-ink, #16213a);
+}
+
+h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    line-height: 1.5;
+}

@@ -1,0 +1,45 @@
+@inherits ViewComponentBase
+
+<SplitBase>
+    <Side>
+        @if (this.documentView is null)
+        {
+            @if (Errors.Count == 0)
+            {
+                <PanelBase><p class="quiet">Loading…</p></PanelBase>
+            }
+        }
+        else if (this.isApproved is false)
+        {
+            <PanelBase Title="@($"Approve {this.documentView.Name}")">
+                <p class="quiet">
+                    Click the page where your saved signature goes. Drag the box to move it, or its corner to resize it.
+                </p>
+                <ButtonBase Label="@(IsBusy ? "Approving…" : "Approve document")" IsPrimary="true"
+                            IsDisabled="@(IsBusy || this.isShown is false)" OnClick="ApproveAsync" />
+            </PanelBase>
+        }
+        else
+        {
+            <PanelBase Title="Approved">
+                <p>
+                    The saved signature is on version @this.documentView.Version of @this.documentView.Name.
+                    The earlier version is kept.
+                </p>
+                <p class="quiet">SHA-256 <code>@this.documentView.Hash</code></p>
+            </PanelBase>
+        }
+        <ErrorsBase Errors="Errors" />
+    </Side>
+    <Document>
+        @if (this.documentView is not null && this.isApproved is false)
+        {
+            <PdfPagesBase Content="this.documentView.Content" Marks="CreateMarks()" OnShown="ChangeShown"
+                          OnPagePicked="PlaceSignature" OnMarkChanged="ChangeSignature" />
+        }
+        else if (this.documentView is not null)
+        {
+            <PdfPagesBase Content="this.documentView.Content" />
+        }
+    </Document>
+</SplitBase>

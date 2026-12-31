@@ -1,0 +1,27 @@
+label {
+    display: grid;
+    flex: 1 1 140px;
+    gap: 4px;
+    min-width: 0;
+}
+
+span {
+    color: var(--signaryx-quiet, #5a6680);
+    font-size: 13px;
+}
+
+input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--signaryx-line, #d6dce8);
+    border-radius: 6px;
+    color: var(--signaryx-ink, #16213a);
+    font: inherit;
+}
+
+input:focus-visible {
+    border-color: var(--signaryx-accent, #1f4fd8);
+    outline: 2px solid #c5d3fa;
+}

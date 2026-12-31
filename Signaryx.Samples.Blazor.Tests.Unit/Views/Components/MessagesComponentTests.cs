@@ -14,7 +14,7 @@ using Signaryx.Samples.Blazor.Views.Components;
 
 namespace Signaryx.Samples.Blazor.Tests.Unit.Views.Components
 {
-    public class MessagesComponentTests : ComponentTests
+    public class MessagesComponentTests : BunitContext
     {
         private readonly Mock<IMessageViewService> messageViewServiceMock = new Mock<IMessageViewService>();
 

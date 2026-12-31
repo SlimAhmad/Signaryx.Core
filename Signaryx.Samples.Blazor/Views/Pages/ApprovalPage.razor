@@ -2,5 +2,16 @@
 
 <PageTitle>Approve with a saved signature</PageTitle>
 <h1>Approve with a saved signature</h1>
-<p class="quiet">One person approves, and their saved signature goes on the document.</p>
-<ApprovalComponent DocumentName="@SampleDocument.Name" Content="@SampleDocument.Content" />
+
+@if (this.documentId is null)
+{
+    <p class="quiet">First the approver saves a signature. They need to do this only once.</p>
+    <SavedSignatureComponent TenantId="SampleTenant.Id" UserId="@ApproverId" Name="Ngozi Eze"
+                             Title="Managing Director" OnSaved="OpenDocumentAsync" />
+}
+else
+{
+    <p class="quiet">One person approves, and their saved signature goes on the document.</p>
+    <ApprovalComponent TenantId="SampleTenant.Id" DocumentId="this.documentId.Value"
+                       SignatureIdentityId="this.signatureIdentityId" ApproverId="@ApproverId" />
+}

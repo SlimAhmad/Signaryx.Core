@@ -1,0 +1,18 @@
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 660px);
+    gap: 24px;
+    align-items: start;
+}
+
+.side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 960px) {
+    .split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

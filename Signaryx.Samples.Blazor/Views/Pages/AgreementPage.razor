@@ -7,8 +7,9 @@
 @if (this.agreement is null)
 {
     <p class="quiet">Choose who signs, in what order, and where.</p>
-    <AgreementComponent @key="ProviderName" DocumentName="@SampleDocument.Name" Content="@SampleDocument.Content"
-                        ProviderName="@ProviderName" OnSent="Open" />
+    <AgreementComponent @key="ProviderName" TenantId="SampleTenant.Id" SenderId="@SampleTenant.SenderEmail"
+                        DocumentName="@SampleDocument.Name" Content="@SampleDocument.Content"
+                        Signers="CreateSigners()" ProviderName="@ProviderName" OnSent="Open" />
 }
 else
 {
@@ -32,16 +33,18 @@ else
     <div class="stack">
         @if (this.signer is null)
         {
-            <TrackingComponent Agreement="this.agreement" OnStatusChanged="ChangeStatus" OnReminded="ShowNewMessages" />
+            <TrackingComponent TenantId="SampleTenant.Id" SigningSessionId="this.agreement.Id"
+                               ActorId="@SampleTenant.SenderEmail" OnStatusRead="ChangeStatus"
+                               OnReminded="ShowNewMessages" />
             @if (this.agreement.Status == SigningSessionStatus.Completed)
             {
-                <SignedDocumentComponent Agreement="this.agreement" />
+                <SignedDocumentComponent TenantId="SampleTenant.Id" SigningSessionId="this.agreement.Id" />
             }
         }
         else
         {
-            <SigningComponent @key="this.signer.Id" Agreement="this.agreement" Signer="this.signer"
-                              OnCodeSent="ShowNewMessages" OnAnswered="ChangeStatus" />
+            <SigningComponent @key="this.signer.Id" TenantId="SampleTenant.Id" SigningSessionId="this.agreement.Id"
+                              ParticipantId="this.signer.Id" OnCodeSent="ShowNewMessages" />
         }
 
         @if (this.agreement.ProviderName is null)

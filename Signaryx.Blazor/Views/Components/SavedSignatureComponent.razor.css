@@ -1,0 +1,22 @@
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.quiet {
+    color: var(--signaryx-quiet, #5a6680);
+}
+
+p {
+    margin: 0 0 12px;
+}
+
+.fields {
+    margin: 12px 0;
+}
+
+.errors {
+    margin-top: 12px;
+}

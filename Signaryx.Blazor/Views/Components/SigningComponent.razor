@@ -1,0 +1,99 @@
+@inherits ViewComponentBase
+
+<SplitBase>
+    <Side>
+        @if (this.signingView is not null)
+        {
+            <PanelBase Title="@FormatTitle(this.signingView)">
+                @switch (this.signingView.State)
+                {
+                    case SigningViewState.Waiting:
+                        <p class="quiet">It isn't your turn to sign yet. You can already read the document.</p>
+                        <ButtonBase Label="Check again" IsDisabled="IsBusy" OnClick="RefreshAsync" />
+                        break;
+                    case SigningViewState.SigningWithProvider:
+                        <p class="quiet">You sign this document on the page of @this.signingView.ProviderName.</p>
+                        <div class="row">
+                            @if (this.signingPage is null)
+                            {
+                                <ButtonBase Label="Find my page" IsPrimary="true" IsDisabled="IsBusy"
+                                            OnClick="FindSigningPageAsync" />
+                            }
+                            else
+                            {
+                                <a href="@this.signingPage" target="_blank" rel="noopener noreferrer">
+                                    Open @this.signingView.ProviderName
+                                </a>
+                            }
+                            <ButtonBase Label="I signed, check again" IsDisabled="IsBusy" OnClick="RefreshAsync" />
+                        </div>
+                        break;
+                    case SigningViewState.Signing when this.isAskingForCode is false:
+                        <div class="row fields">
+                            <TextBoxBase Label="Type your name, or draw below" @bind-Value="this.typedName" />
+                            <ButtonBase Label="Write it" OnClick="WriteNameAsync" />
+                        </div>
+                        @if (this.uploadedImage is null)
+                        {
+                            <div class="pad"><SignaturePad @ref="this.signaturePad" /></div>
+                        }
+                        else
+                        {
+                            <p class="pad">Using your picture, @this.uploadedName.</p>
+                        }
+                        <div class="row">
+                            <ButtonBase Label="Clear" OnClick="ClearAsync" />
+                            <FilePickerBase Label="Upload a picture" Accept="image/png,image/jpeg"
+                                            MaximumSize="MaximumImageSize" OnPicked="UseImage" />
+                            <ButtonBase Label="@(IsBusy ? "Signing…" : "Sign document")" IsPrimary="true"
+                                        IsDisabled="@(IsBusy || this.isShown is false)" OnClick="SignAsync" />
+                        </div>
+                        <div class="row decline">
+                            <TextBoxBase Label="Or say why you decline" @bind-Value="this.declineReason" />
+                            <ButtonBase Label="Decline" IsDisabled="IsBusy" OnClick="DeclineAsync" />
+                        </div>
+                        @if (this.signingView.RequiresCode)
+                        {
+                            <div class="again">
+                                <ButtonBase Label="My code expired" IsDisabled="IsBusy" OnClick="AskForCode" />
+                            </div>
+                        }
+                        break;
+                    case SigningViewState.Signing:
+                    case SigningViewState.ConfirmingCode:
+                        <p class="quiet">First confirm that you can read messages sent to @this.signingView.SignerEmail.</p>
+                        @if (this.codeExpirationDate is null)
+                        {
+                            <ButtonBase Label="Send me a code" IsPrimary="true" IsDisabled="IsBusy"
+                                        OnClick="SendCodeAsync" />
+                        }
+                        else
+                        {
+                            <div class="row code">
+                                <TextBoxBase Label="6-digit code" InputMode="numeric" AutoComplete="one-time-code"
+                                             @bind-Value="this.code" />
+                                <ButtonBase Label="Confirm" IsPrimary="true" IsDisabled="IsBusy"
+                                            OnClick="ConfirmCodeAsync" />
+                                <ButtonBase Label="Send a new code" IsDisabled="IsBusy" OnClick="SendCodeAsync" />
+                            </div>
+                        }
+                        break;
+                    default:
+                        <p class="@this.signingView.State" role="status">@FormatState(this.signingView.State)</p>
+                        break;
+                }
+            </PanelBase>
+        }
+        else if (Errors.Count == 0)
+        {
+            <PanelBase><p class="quiet">Loading…</p></PanelBase>
+        }
+        <ErrorsBase Errors="Errors" />
+    </Side>
+    <Document>
+        @if (this.content is not null)
+        {
+            <PdfPagesBase Content="this.content" Marks="CreateMarks()" OnShown="ChangeShown" />
+        }
+    </Document>
+</SplitBase>

@@ -13,6 +13,7 @@ package, `Signaryx`. The databases, `Signaryx.AspNetCore`, `Signaryx.AzureBlobs`
 - Almost every application needs the PDF engine and a place for files. DocuSeal support adds no dependency.
 - What stays separate brings a large dependency that others don't want: a database driver, the Azure SDK, ASP.NET Core
   or a user interface framework.
+- `Signaryx.Blazor` stays separate for the same reason. It needs ASP.NET Core and PDFium.
 - Nothing was published yet, so no one has to change their code.
 
 ## Consequences

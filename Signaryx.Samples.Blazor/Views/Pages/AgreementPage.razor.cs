@@ -4,10 +4,11 @@
 // ---------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Components;
+using Signaryx.Blazor.Models.Views.AgreementViews;
 using Signaryx.Core.Models.Services.Foundations.SigningSessions;
 using Signaryx.Samples.Blazor.Models.Documents;
-using Signaryx.Samples.Blazor.Models.Views.AgreementViews;
 
 namespace Signaryx.Samples.Blazor.Views.Pages
 {
@@ -52,5 +53,25 @@ namespace Signaryx.Samples.Blazor.Views.Pages
 
         private void ChangeStatus(SigningSessionStatus status) =>
             this.agreement.Status = status;
+
+        private List<SignerView> CreateSigners()
+        {
+            return
+            [
+                new SignerView
+                {
+                    Name = "Ada Obi",
+                    Email = "ada@acme.example",
+                    SigningOrder = 1
+                },
+                new SignerView
+                {
+                    Name = "Tunde Bello",
+                    Email = "tunde@mail.example",
+                    SigningOrder = 2,
+                    RequiresCode = ProviderName is null
+                }
+            ];
+        }
     }
 }
