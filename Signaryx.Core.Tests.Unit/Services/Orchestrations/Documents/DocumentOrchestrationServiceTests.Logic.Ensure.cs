@@ -93,6 +93,8 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
             inputDocument.Hash = null;
             Document expectedDocument = existingDocument.DeepClone();
             Stream inputContent = CreateRandomStream();
+            inputContent.Position = inputContent.Length;
+            long actualHashPosition = -1;
 
             this.documentServiceMock.Setup(service =>
                 service.RetrieveDocumentsByOriginalDocumentIdAsync(
@@ -101,6 +103,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
 
             this.hashServiceMock.Setup(service =>
                 service.GenerateHashAsync(inputContent, randomCancellationToken))
+                    .Callback(() => actualHashPosition = inputContent.Position)
                     .ReturnsAsync(existingDocument.Hash);
 
             // when
@@ -110,6 +113,7 @@ namespace Signaryx.Core.Tests.Unit.Services.Orchestrations.Documents
 
             // then
             actualDocument.Should().BeEquivalentTo(expectedDocument);
+            actualHashPosition.Should().Be(0);
 
             this.documentServiceMock.Verify(service =>
                 service.RetrieveDocumentsByOriginalDocumentIdAsync(

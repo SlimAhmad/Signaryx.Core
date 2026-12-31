@@ -10,6 +10,7 @@ using Signaryx.Core.Clients.ProviderSignings;
 using Signaryx.Core.Clients.SignatureIdentities;
 using Signaryx.Core.Clients.SignedDocuments;
 using Signaryx.Core.Clients.SigningCodes;
+using Signaryx.Core.Clients.SigningInvitations;
 using Signaryx.Core.Clients.SigningReminders;
 using Signaryx.Core.Clients.SigningSessions;
 
@@ -17,6 +18,9 @@ namespace Signaryx.Core.Clients
 {
     public interface ISignaryxClient
     {
+        /// <summary>Sends a PDF to its signers in one call.</summary>
+        ISigningInvitationsClient SigningInvitations { get; }
+
         /// <summary>Stores and opens documents.</summary>
         IDocumentsClient Documents { get; }
 

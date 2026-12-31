@@ -89,6 +89,9 @@ namespace Signaryx.Core.Services.Orchestrations.Documents
             cancellationToken.ThrowIfCancellationRequested();
             ValidateDocumentOnAdd(document, content);
 
+            // A repeated request can bring a stream that the first attempt already read.
+            content.Position = 0;
+
             List<Document> documentVersions =
                 await this.documentService.RetrieveDocumentsByOriginalDocumentIdAsync(
                     document.Id, cancellationToken);
